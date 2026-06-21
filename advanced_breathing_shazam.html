@@ -1,0 +1,724 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>שאזם נשימות מתקדם - אווטאר רפואי דיגיטלי</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #0c1445 0%, #1a2980 50%, #26d0ce 100%);
+            min-height: 100vh;
+            color: white;
+            overflow-x: hidden;
+        }
+
+        .container {
+            max-width: 1800px;
+            margin: 0 auto;
+            padding: 20px;
+            position: relative;
+            z-index: 2;
+        }
+
+        .header {
+            text-align: center;
+            padding: 2rem 0;
+            background: rgba(255,255,255,0.05);
+            backdrop-filter: blur(20px);
+            border-radius: 25px;
+            margin-bottom: 2rem;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .title {
+            font-size: 3rem;
+            margin-bottom: 1rem;
+            background: linear-gradient(45deg, #64b5f6, #42a5f5, #1e88e5, #26d0ce);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            animation: glow 3s ease-in-out infinite alternate;
+        }
+
+        @keyframes glow {
+            from { filter: drop-shadow(0 0 20px rgba(100, 181, 246, 0.5)); }
+            to { filter: drop-shadow(0 0 40px rgba(100, 181, 246, 0.8)); }
+        }
+
+        .main-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 2rem;
+            margin: 2rem 0;
+        }
+
+        .panel {
+            background: rgba(255,255,255,0.08);
+            backdrop-filter: blur(25px);
+            border-radius: 25px;
+            padding: 2rem;
+            border: 2px solid rgba(255,255,255,0.1);
+            box-shadow: 0 25px 50px rgba(0,0,0,0.3);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .panel::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: conic-gradient(from 0deg, transparent, rgba(100, 181, 246, 0.03), transparent);
+            animation: rotate 15s linear infinite;
+        }
+
+        @keyframes rotate {
+            100% { transform: rotate(360deg); }
+        }
+
+        .panel-content {
+            position: relative;
+            z-index: 2;
+        }
+
+        .panel-title {
+            font-size: 1.5rem;
+            margin-bottom: 1.5rem;
+            text-align: center;
+            color: #64b5f6;
+            font-weight: bold;
+        }
+
+        /* אווטאר הריאות */
+        .avatar-container {
+            position: relative;
+            width: 100%;
+            height: 400px;
+            margin: 2rem auto;
+            perspective: 1000px;
+        }
+
+        .body-outline {
+            position: absolute;
+            left: 50%;
+            top: 50%;
+            transform: translate(-50%, -50%);
+            width: 200px;
+            height: 350px;
+            border: 2px solid rgba(255,255,255,0.3);
+            border-radius: 50% 50% 50% 50% / 30% 30% 70% 70%;
+            background: linear-gradient(180deg, rgba(100, 181, 246, 0.1), rgba(38, 208, 206, 0.1));
+        }
+
+        .lung {
+            position: absolute;
+            background: linear-gradient(145deg, #ff6b6b 0%, #ee5a52 50%, #e53935 100%);
+            border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
+            box-shadow: 
+                0 15px 35px rgba(255, 107, 107, 0.4),
+                inset 0 5px 15px rgba(255, 255, 255, 0.2),
+                inset 0 -5px 15px rgba(0, 0, 0, 0.3);
+            transition: all 1.5s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+            transform-style: preserve-3d;
+        }
+
+        .lung-left {
+            left: 30px;
+            top: 80px;
+            width: 70px;
+            height: 120px;
+            transform-origin: center bottom;
+        }
+
+        .lung-right {
+            right: 30px;
+            top: 80px;
+            width: 70px;
+            height: 120px;
+            transform-origin: center bottom;
+        }
+
+        .lung-inhale {
+            transform: scale(1.6) translateY(-15px) rotateX(8deg);
+            background: linear-gradient(145deg, #ffaaaa 0%, #ff8888 50%, #ff6666 100%);
+            box-shadow: 
+                0 25px 60px rgba(255, 107, 107, 0.8),
+                inset 0 10px 25px rgba(255, 255, 255, 0.4),
+                0 0 80px rgba(255, 107, 107, 0.6);
+        }
+
+        .lung-exhale {
+            transform: scale(0.6) translateY(15px) rotateX(-8deg);
+            background: linear-gradient(145deg, #cc4444 0%, #bb3333 50%, #aa2222 100%);
+            box-shadow: 
+                0 8px 20px rgba(0, 0, 0, 0.7),
+                inset 0 -5px 15px rgba(0, 0, 0, 0.5);
+        }
+
+        .heart {
+            position: absolute;
+            left: 50%;
+            top: 60px;
+            transform: translateX(-50%);
+            width: 30px;
+            height: 30px;
+            background: linear-gradient(45deg, #e91e63, #ad1457);
+            border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
+            animation: heartbeat 1.2s ease-in-out infinite;
+        }
+
+        @keyframes heartbeat {
+            0%, 100% { transform: translateX(-50%) scale(1); }
+            50% { transform: translateX(-50%) scale(1.1); }
+        }
+
+        .airways {
+            position: absolute;
+            left: 50%;
+            top: 20px;
+            transform: translateX(-50%);
+            width: 15px;
+            height: 80px;
+            background: linear-gradient(180deg, #81c784, #66bb6a, #4caf50);
+            border-radius: 8px;
+        }
+
+        .bronchi {
+            position: absolute;
+            width: 12px;
+            height: 50px;
+            background: linear-gradient(145deg, #81c784, #4caf50, #388e3c);
+            border-radius: 6px;
+        }
+
+        .bronchi-left {
+            left: 60px;
+            top: 80px;
+            transform: rotate(-25deg);
+        }
+
+        .bronchi-right {
+            right: 60px;
+            top: 80px;
+            transform: rotate(25deg);
+        }
+
+        /* בחירת קצבי נשימה */
+        .breathing-techniques {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 1rem;
+        }
+
+        .technique-card {
+            background: rgba(255,255,255,0.1);
+            border-radius: 15px;
+            padding: 1.5rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border: 2px solid transparent;
+            text-align: center;
+        }
+
+        .technique-card:hover {
+            border-color: rgba(100, 181, 246, 0.5);
+            transform: translateY(-5px);
+            box-shadow: 0 15px 30px rgba(100, 181, 246, 0.3);
+        }
+
+        .technique-card.selected {
+            border-color: #4CAF50;
+            background: rgba(76, 175, 80, 0.2);
+            transform: translateY(-3px);
+        }
+
+        .technique-title {
+            font-weight: bold;
+            margin-bottom: 0.5rem;
+            color: #64b5f6;
+        }
+
+        .technique-desc {
+            font-size: 0.9rem;
+            opacity: 0.8;
+            margin-bottom: 0.5rem;
+        }
+
+        .technique-params {
+            font-size: 0.8rem;
+            color: #26d0ce;
+            font-weight: bold;
+        }
+
+        /* מערכת ההקלטה והזיהוי */
+        .recording-section {
+            text-align: center;
+        }
+
+        .record-button {
+            background: linear-gradient(45deg, #e91e63 0%, #ad1457 100%);
+            width: 120px;
+            height: 120px;
+            border-radius: 50%;
+            border: none;
+            color: white;
+            font-size: 3rem;
+            cursor: pointer;
+            transition: all 0.4s ease;
+            box-shadow: 0 15px 40px rgba(233, 30, 99, 0.4);
+            margin: 2rem auto;
+            display: block;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .record-button::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: conic-gradient(from 0deg, transparent, rgba(255,255,255,0.1), transparent);
+            animation: rotate 2s linear infinite;
+        }
+
+        .record-button.recording {
+            background: linear-gradient(45deg, #f44336 0%, #d32f2f 100%);
+            animation: record-pulse 1s ease-in-out infinite;
+        }
+
+        .record-button.analyzing {
+            background: linear-gradient(45deg, #ff9800 0%, #f57c00 100%);
+            animation: analyze-spin 2s linear infinite;
+        }
+
+        .record-button.identified {
+            background: linear-gradient(45deg, #4CAF50 0%, #388E3C 100%);
+            animation: success-glow 1s ease-in-out 3;
+        }
+
+        @keyframes record-pulse {
+            0%, 100% { transform: scale(1); box-shadow: 0 15px 40px rgba(244, 67, 54, 0.4); }
+            50% { transform: scale(1.05); box-shadow: 0 20px 60px rgba(244, 67, 54, 0.8); }
+        }
+
+        @keyframes analyze-spin {
+            100% { transform: rotate(360deg); }
+        }
+
+        @keyframes success-glow {
+            0%, 100% { box-shadow: 0 15px 40px rgba(76, 175, 80, 0.4); }
+            50% { box-shadow: 0 25px 80px rgba(76, 175, 80, 0.8); }
+        }
+
+        .breathing-status {
+            margin: 2rem 0;
+            padding: 1.5rem;
+            background: rgba(0,0,0,0.3);
+            border-radius: 15px;
+            text-align: center;
+            min-height: 100px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+
+        .status-icon {
+            font-size: 3rem;
+            margin-bottom: 1rem;
+        }
+
+        .status-text {
+            font-size: 1.1rem;
+            font-weight: bold;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+            background: rgba(255,255,255,0.2);
+            border-radius: 4px;
+            margin: 1rem 0;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #4CAF50, #8BC34A);
+            border-radius: 4px;
+            transition: width 0.3s ease;
+            width: 0%;
+        }
+
+        /* מערכת בקרה */
+        .control-panel {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+            margin: 2rem 0;
+        }
+
+        .control-button {
+            background: linear-gradient(45deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 1rem;
+            border-radius: 15px;
+            font-size: 1rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 8px 25px rgba(102, 126, 234, 0.4);
+        }
+
+        .control-button:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 12px 35px rgba(102, 126, 234, 0.6);
+        }
+
+        .control-button.active {
+            background: linear-gradient(45deg, #4CAF50 0%, #388E3C 100%);
+        }
+
+        /* נתוני ביופידבק */
+        .biofeedback {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 1rem;
+            margin: 2rem 0;
+        }
+
+        .bio-metric {
+            background: rgba(255,255,255,0.1);
+            padding: 1rem;
+            border-radius: 10px;
+            text-align: center;
+        }
+
+        .bio-value {
+            font-size: 2rem;
+            font-weight: bold;
+            color: #64b5f6;
+            margin-bottom: 0.5rem;
+        }
+
+        .bio-label {
+            font-size: 0.9rem;
+            opacity: 0.8;
+        }
+
+        .bio-trend {
+            font-size: 1.2rem;
+            margin-top: 0.5rem;
+        }
+
+        .trend-up { color: #4CAF50; }
+        .trend-down { color: #f44336; }
+        .trend-stable { color: #ff9800; }
+
+        /* ויזואליזציה של דפוס נשימה */
+        .breathing-wave {
+            height: 100px;
+            background: rgba(0,0,0,0.3);
+            border-radius: 10px;
+            margin: 1rem 0;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .wave-line {
+            position: absolute;
+            bottom: 50%;
+            left: 0;
+            width: 100%;
+            height: 2px;
+            background: #4CAF50;
+        }
+
+        .wave-pulse {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(0deg, rgba(76,175,80,0.3), transparent);
+            transform-origin: bottom;
+            animation: wave-pulse 3s ease-in-out infinite;
+        }
+
+        @keyframes wave-pulse {
+            0%, 100% { transform: scaleY(0.3); }
+            50% { transform: scaleY(1); }
+        }
+
+        @media (max-width: 1200px) {
+            .main-grid {
+                grid-template-columns: 1fr 1fr;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .main-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .avatar-container {
+                height: 300px;
+            }
+            
+            .body-outline {
+                width: 150px;
+                height: 250px;
+            }
+            
+            .lung-left, .lung-right {
+                width: 50px;
+                height: 90px;
+            }
+        }
+
+        /* סאונד ויזואלי */
+        .audio-controls {
+            display: flex;
+            justify-content: center;
+            gap: 1rem;
+            margin: 2rem 0;
+        }
+
+        .audio-button {
+            background: rgba(255,255,255,0.1);
+            border: 2px solid rgba(255,255,255,0.3);
+            color: white;
+            padding: 0.8rem 1.5rem;
+            border-radius: 25px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 0.9rem;
+        }
+
+        .audio-button:hover {
+            background: rgba(255,255,255,0.2);
+            border-color: rgba(255,255,255,0.5);
+        }
+
+        .audio-button.active {
+            background: rgba(76, 175, 80, 0.3);
+            border-color: #4CAF50;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1 class="title">🫁 שאזם נשימות - אווטאר רפואי דיגיטלי</h1>
+            <p style="font-size: 1.2rem; opacity: 0.9;">
+                מערכת זיהוי ביומטרי מתקדמת עם טיפול נשימה אישי ומעקב רפואי בזמן אמת
+            </p>
+        </div>
+
+        <div class="main-grid">
+            <!-- אווטאר הגוף והריאות -->
+            <div class="panel">
+                <div class="panel-content">
+                    <h2 class="panel-title">האווטאר הרפואי שלך</h2>
+                    
+                    <div class="avatar-container">
+                        <div class="body-outline">
+                            <div class="airways"></div>
+                            <div class="bronchi bronchi-left"></div>
+                            <div class="bronchi bronchi-right"></div>
+                            <div class="lung lung-left" id="lungLeft"></div>
+                            <div class="lung lung-right" id="lungRight"></div>
+                            <div class="heart"></div>
+                        </div>
+                    </div>
+
+                    <div class="audio-controls">
+                        <button class="audio-button" onclick="toggleBreathingSound()" id="soundBtn">
+                            🔊 סאונד נשימות
+                        </button>
+                        <button class="audio-button" onclick="toggleNatureSound()" id="natureBtn">
+                            🌊 צלילי טבע
+                        </button>
+                    </div>
+
+                    <div class="biofeedback">
+                        <div class="bio-metric">
+                            <div class="bio-value" id="heartRate">72</div>
+                            <div class="bio-label">דופק</div>
+                            <div class="bio-trend trend-stable" id="heartTrend">━</div>
+                        </div>
+                        <div class="bio-metric">
+                            <div class="bio-value" id="breathRate">16</div>
+                            <div class="bio-label">נשימות/דקה</div>
+                            <div class="bio-trend trend-stable" id="breathTrend">━</div>
+                        </div>
+                        <div class="bio-metric">
+                            <div class="bio-value" id="oxygenLevel">98</div>
+                            <div class="bio-label">רוויה %</div>
+                            <div class="bio-trend trend-up" id="oxygenTrend">↗</div>
+                        </div>
+                        <div class="bio-metric">
+                            <div class="bio-value" id="stressLevel">מתון</div>
+                            <div class="bio-label">רמת לחץ</div>
+                            <div class="bio-trend trend-down" id="stressTrend">↙</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- בחירת טכניקות נשימה -->
+            <div class="panel">
+                <div class="panel-content">
+                    <h2 class="panel-title">טכניקות נשימה טיפוליות</h2>
+                    
+                    <div class="breathing-techniques">
+                        <div class="technique-card" onclick="selectTechnique('relaxation')" id="tech-relaxation">
+                            <div class="technique-title">🧘‍♀️ נשימת הרגעה</div>
+                            <div class="technique-desc">4-7-8 קלאסי להורדת חרדה</div>
+                            <div class="technique-params">4 שניות שאיפה | 7 שניות עצירה | 8 שניות נשיפה</div>
+                        </div>
+                        
+                        <div class="technique-card" onclick="selectTechnique('focus')" id="tech-focus">
+                            <div class="technique-title">🎯 נשימת ריכוז</div>
+                            <div class="technique-desc">נשימת קופסה לשיפור פוקוס</div>
+                            <div class="technique-params">4-4-4-4 | קצב אחיד ומבוקר</div>
+                        </div>
+                        
+                        <div class="technique-card" onclick="selectTechnique('energy')" id="tech-energy">
+                            <div class="technique-title">⚡ נשימת אנרגיה</div>
+                            <div class="technique-desc">ווין הוף מתוקן</div>
+                            <div class="technique-params">30 נשימות עמוקות + עצירה</div>
+                        </div>
+                        
+                        <div class="technique-card" onclick="selectTechnique('sleep')" id="tech-sleep">
+                            <div class="technique-title">😴 נשימת שינה</div>
+                            <div class="technique-desc">נשיפה מוארכת להרגעה</div>
+                            <div class="technique-params">4-2-8 | דגש על נשיפה איטית</div>
+                        </div>
+                    </div>
+
+                    <div class="control-panel">
+                        <button class="control-button" onclick="startBreathing()" id="startBtn">
+                            ▶️ התחל תרגול
+                        </button>
+                        <button class="control-button" onclick="pauseBreathing()" id="pauseBtn">
+                            ⏸️ השהה
+                        </button>
+                    </div>
+
+                    <div class="breathing-wave">
+                        <div class="wave-line"></div>
+                        <div class="wave-pulse" id="wavePulse"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- מערכת זיהוי והקלטה -->
+            <div class="panel">
+                <div class="panel-content">
+                    <h2 class="panel-title">זיהוי ביומטרי חכם</h2>
+                    
+                    <button class="record-button" onclick="toggleRecording()" id="recordBtn">
+                        🎙️
+                    </button>
+
+                    <div class="breathing-status" id="breathingStatus">
+                        <div class="status-icon">🎤</div>
+                        <div class="status-text">לחץ להקלטת דפוס הנשימה שלך</div>
+                        <small>המערכת תלמד את הדפוס הייחודי שלך</small>
+                    </div>
+
+                    <div class="progress-bar">
+                        <div class="progress-fill" id="progressFill"></div>
+                    </div>
+                    <div style="text-align: center; margin-top: 0.5rem;">
+                        <small>התקדמות זיהוי: <span id="progressText">0%</span></small>
+                    </div>
+
+                    <div style="background: rgba(255,255,255,0.1); border-radius: 15px; padding: 1.5rem; margin: 2rem 0;">
+                        <h3 style="margin-bottom: 1rem; color: #64b5f6;">הפרמטרים הייחודיים שלך:</h3>
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; font-size: 0.9rem;">
+                            <div>📊 <strong>קצב בסיסי:</strong> <span id="baseRate">16 bpm</span></div>
+                            <div>📈 <strong>עומק ממוצע:</strong> <span id="avgDepth">500ml</span></div>
+                            <div>⏱️ <strong>פאוזות:</strong> <span id="pausePattern">0.8s</span></div>
+                            <div>🔊 <strong>חתימה אקוסטית:</strong> <span id="acousticSig">ייחודית</span></div>
+                        </div>
+                    </div>
+
+                    <div style="background: rgba(76, 175, 80, 0.1); border-radius: 15px; padding: 1rem; margin: 1rem 0; border: 1px solid rgba(76, 175, 80, 0.3);">
+                        <h4 style="color: #4CAF50; margin-bottom: 0.5rem;">💡 הצעות לשיפור:</h4>
+                        <div style="font-size: 0.9rem;" id="suggestions">
+                            בחר טכניקת נשימה והתחל תרגול לקבלת הצעות מותאמות אישית
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- סטטוס כללי -->
+        <div class="panel" style="margin-top: 2rem;">
+            <div class="panel-content">
+                <h2 class="panel-title">מצב המערכת - חיבור לקופת החולים</h2>
+                <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 2rem; text-align: center;">
+                    <div>
+                        <div style="font-size: 2rem; margin-bottom: 0.5rem;">🏥</div>
+                        <div style="font-weight: bold; color: #4CAF50;">מחובר</div>
+                        <small>קופת חולים כללית</small>
+                    </div>
+                    <div>
+                        <div style="font-size: 2rem; margin-bottom: 0.5rem;">📊</div>
+                        <div style="font-weight: bold; color: #4CAF50;">סונכרן</div>
+                        <small>נתונים רפואיים</small>
+                    </div>
+                    <div>
+                        <div style="font-size: 2rem; margin-bottom: 0.5rem;">🔒</div>
+                        <div style="font-weight: bold; color: #4CAF50;">מוצפן</div>
+                        <small>בטיחות מידע</small>
+                    </div>
+                    <div>
+                        <div style="font-size: 2rem; margin-bottom: 0.5rem;">👨‍⚕️</div>
+                        <div style="font-weight: bold; color: #64b5f6;">זמין</div>
+                        <small>ייעוץ רפואי</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let selectedTechnique = null;
+        let isBreathing = false;
+        let isRecording = false;
+        let breathingInterval = null;
+        let recordingProgress = 0;
+        let breathingSounds = false;
+        let natureSounds = false;
+        
+        const techniques = {
+            relaxation: {
+                name: 'נשימת הרגעה',
+                inhale: 4000,
+                hold: 7000,
+                exhale: 8000,
+                pattern: [4, 7, 8],
+                description: 'מפחיתה חרדה ומרגיעה',
+                suggestions: ['נסה להאריך את הנשיפה', 'התמקד בהרפיית השרירים', 'תרגל לפני השינה']
+            },
+            focus: {
+                name: 'נשימת ריכוז',
+                inhale: 4000,
+                hold: 4000,
+                exhale: 4000,
+                pattern: [4, 4, 4, 4],
+                description: 'משפרת ריכוז ובהירות מחשבה',

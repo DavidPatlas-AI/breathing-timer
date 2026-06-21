@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>שאזם נשימות - המהפכה הבאה בזיהוי ביומטרי</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            color: white;
+            overflow-x: hidden;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 20px;
+        }
+
+        header {
+            padding: 2rem 0;
+            text-align: center;
+            position: relative;
+        }
+
+        .logo {
+            font-size: 3rem;
+            font-weight: bold;
+            margin-bottom: 1rem;
+            background: linear-gradient(45deg, #fff, #a8edea);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .tagline {
+            font-size: 1.5rem;
+            opacity: 0.9;
+            margin-bottom: 2rem;
+        }
+
+        .hero-section {
+            text-align: center;
+            padding: 4rem 0;
+            position: relative;
+        }
+
+        .breathing-animation {
+            width: 200px;
+            height: 200px;
+            margin: 2rem auto;
+            position: relative;
+            animation: breathe 4s ease-in-out infinite;
+        }
+
+        .breathing-circle {
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(255,255,255,0.3) 0%, rgba(255,255,255,0.1) 100%);
+            border: 3px solid rgba(255,255,255,0.5);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+        }
+
+        @keyframes breathe {
+            0%, 100% { transform: scale(1); opacity: 0.7; }
+            50% { transform: scale(1.2); opacity: 1; }
+        }
+
+        .main-content {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 2rem;
+            padding: 4rem 0;
+        }
+
+        .feature-card {
+            background: rgba(255,255,255,0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 2rem;
+            text-align: center;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+            border: 1px solid rgba(255,255,255,0.2);
+        }
+
+        .feature-card:hover {
+            transform: translateY(-10px);
+            box-shadow: 0 20px 40px rgba(0,0,0,0.2);
+        }
+
+        .feature-icon {
+            font-size: 3rem;
+            margin-bottom: 1rem;
+        }
+
+        .feature-title {
+            font-size: 1.5rem;
+            margin-bottom: 1rem;
+            font-weight: bold;
+        }
+
+        .feature-description {
+            font-size: 1rem;
+            line-height: 1.6;
+            opacity: 0.9;
+        }
+
+        .stats-section {
+            background: rgba(255,255,255,0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 3rem;
+            margin: 4rem 0;
+            text-align: center;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 2rem;
+            margin-top: 2rem;
+        }
+
+        .stat-item {
+            text-align: center;
+        }
+
+        .stat-number {
+            font-size: 3rem;
+            font-weight: bold;
+            color: #a8edea;
+            display: block;
+        }
+
+        .stat-label {
+            font-size: 1rem;
+            opacity: 0.8;
+            margin-top: 0.5rem;
+        }
+
+        .cta-section {
+            text-align: center;
+            padding: 4rem 0;
+        }
+
+        .cta-button {
+            display: inline-block;
+            background: linear-gradient(45deg, #ff6b6b, #feca57);
+            color: white;
+            padding: 1rem 2rem;
+            border-radius: 50px;
+            text-decoration: none;
+            font-size: 1.2rem;
+            font-weight: bold;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+
+        .cta-button:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 40px rgba(0,0,0,0.3);
+        }
+
+        .comparison-section {
+            background: rgba(0,0,0,0.2);
+            border-radius: 20px;
+            padding: 3rem;
+            margin: 4rem 0;
+        }
+
+        .comparison-title {
+            text-align: center;
+            font-size: 2rem;
+            margin-bottom: 2rem;
+        }
+
+        .comparison-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 2rem;
+            align-items: center;
+        }
+
+        .comparison-item {
+            text-align: center;
+            padding: 2rem;
+            background: rgba(255,255,255,0.1);
+            border-radius: 15px;
+        }
+
+        .floating-elements {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: -1;
+        }
+
+        .floating-circle {
+            position: absolute;
+            border-radius: 50%;
+            background: rgba(255,255,255,0.1);
+            animation: float 6s ease-in-out infinite;
+        }
+
+        .floating-circle:nth-child(1) {
+            width: 80px;
+            height: 80px;
+            top: 20%;
+            left: 10%;
+            animation-delay: 0s;
+        }
+
+        .floating-circle:nth-child(2) {
+            width: 120px;
+            height: 120px;
+            top: 60%;
+            right: 10%;
+            animation-delay: 2s;
+        }
+
+        .floating-circle:nth-child(3) {
+            width: 60px;
+            height: 60px;
+            top: 80%;
+            left: 20%;
+            animation-delay: 4s;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0px) rotate(0deg); }
+            50% { transform: translateY(-20px) rotate(180deg); }
+        }
+
+        @media (max-width: 768px) {
+            .logo {
+                font-size: 2rem;
+            }
+            
+            .tagline {
+                font-size: 1.2rem;
+            }
+            
+            .comparison-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="floating-elements">
+        <div class="floating-circle"></div>
+        <div class="floating-circle"></div>
+        <div class="floating-circle"></div>
+    </div>
+
+    <div class="container">
+        <header>
+            <div class="logo">🫁 שאזם נשימות</div>
+            <div class="tagline">המהפכה הבאה בזיהוי ביומטרי - כל נשימה מספרת סיפור</div>
+        </header>
+
+        <div class="hero-section">
+            <div class="breathing-animation">
+                <div class="breathing-circle">
+                    נושם...
+                </div>
+            </div>
+            <h1 style="font-size: 2.5rem; margin: 2rem 0;">
+                זיהוי אנשים באמצעות דפוסי נשימה
+            </h1>
+            <p style="font-size: 1.2rem; opacity: 0.9; max-width: 600px; margin: 0 auto;">
+                כמו שלכל אדם יש טביעת אצבע ייחודית, כך לכל אדם יש דפוס נשימה ייחודי. 
+                אנחנו הופכים את הנשימה למפתח הזיהוי החכם ביותר.
+            </p>
+        </div>
+
+        <div class="main-content">
+            <div class="feature-card">
+                <div class="feature-icon">🎵</div>
+                <div class="feature-title">כמו שאזם למוזיקה</div>
+                <div class="feature-description">
+                    שאזם מזהה שירים בשניות ספורות. אנחנו עושים את אותו הדבר עם נשימות - 
+                    מזהים אנשים רק באמצעות מיקרופון, ללא מצלמות או חיישנים נוספים.
+                </div>
+            </div>
+
+            <div class="feature-card">
+                <div class="feature-icon">🏥</div>
+                <div class="feature-title">יישום רפואי מתקדם</div>
+                <div class="feature-description">
+                    אווטאר תלת-ממדי של הגוף שמציג בזמן אמת את מצב המטופל, 
+                    משולב עם טכניקות ווין הוף להורדת לחץ וטיפול דיגיטלי.
+                </div>
+            </div>
+
+            <div class="feature-card">
+                <div class="feature-icon">🔒</div>
+                <div class="feature-title">ביטחון ופרטיות</div>
+                <div class="feature-description">
+                    טכנולוגיה שיכולה לשנות את עולם הבטחון, אבל גם מעוררת שאלות חשובות 
+                    על פרטיות. אנחנו מובילים את הדיון על השימוש האתי.
+                </div>
+            </div>
+        </div>
+
+        <div class="comparison-section">
+            <div class="comparison-title">השוואה: שאזם מוזיקה vs שאזם נשימות</div>
+            <div class="comparison-grid">
+                <div class="comparison-item">
+                    <h3>🎵 שאזם מוזיקה</h3>
+                    <p>מזהה מלחנים ושירים<br>
+                    מבוסס על מאגר של מיליוני שירים<br>
+                    זיהוי תוך שניות<br>
+                    שימוש בטביעת אצבע אקוסטית</p>
+                </div>
+                <div class="comparison-item">
+                    <h3>🫁 שאזם נשימות</h3>
+                    <p>מזהה אנשים לפי דפוסי נשימה<br>
+                    מבוסס על מאגר של דפוסים ביומטריים<br>
+                    זיהוי תוך שניות<br>
+                    שימוש בטביעת אצבע ביולוגית</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="stats-section">
+            <h2>המספרים מדברים בעד עצמם</h2>
+            <div class="stats-grid">
+                <div class="stat-item">
+                    <span class="stat-number">100%</span>
+                    <div class="stat-label">דפוס נשימה ייחודי לכל אדם</div>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-number">24/7</span>
+                    <div class="stat-label">נשימה מתמשכת - זיהוי בכל עת</div>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-number">0</span>
+                    <div class="stat-label">מצלמות נדרשות</div>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-number">∞</span>
+                    <div class="stat-label">יישומים אפשריים</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="cta-section">
+            <h2 style="margin-bottom: 2rem;">מוכן לנשום את העתיד?</h2>
+            <p style="margin-bottom: 2rem; font-size: 1.1rem;">
+                הצטרף למהפכה הטכנולוגית החדשה. בואו נשנה יחד את הדרך שבה אנחנו חושבים על זיהוי ביומטרי.
+            </p>
+            <a href="#demo" class="cta-button">צפה בדמו אינטראקטיבי</a>
+        </div>
+    </div>
+
+    <script>
+        // Animation for breathing circle
+        const breathingCircle = document.querySelector('.breathing-circle');
+        let isInhaling = true;
+        
+        setInterval(() => {
+            if (isInhaling) {
+                breathingCircle.textContent = 'שואף...';
+            } else {
+                breathingCircle.textContent = 'נושף...';
+            }
+            isInhaling = !isInhaling;
+        }, 2000);
+
+        // Smooth scrolling for CTA button
+        document.querySelector('.cta-button').addEventListener('click', function(e) {
+            e.preventDefault();
+            // For now, just show an alert - we'll add the demo page next
+            alert('הדמו האינטראקטיבי בבנייה! בינתיים אתה יכול לראות את הדף הזה.');
+        });
+
+        // Add some dynamic breathing pattern visualization
+        function createBreathingPattern() {
+            const pattern = document.createElement('div');
+            pattern.style.position = 'fixed';
+            pattern.style.top = Math.random() * 100 + '%';
+            pattern.style.left = Math.random() * 100 + '%';
+            pattern.style.width = '10px';
+            pattern.style.height = '10px';
+            pattern.style.backgroundColor = 'rgba(255,255,255,0.3)';
+            pattern.style.borderRadius = '50%';
+            pattern.style.pointerEvents = 'none';
+            pattern.style.zIndex = '-1';
+            pattern.style.animation = 'breathe 2s ease-out forwards';
+            
+            document.body.appendChild(pattern);
+            
+            setTimeout(() => {
+                pattern.remove();
+            }, 2000);
+        }
+
+        // Create breathing patterns every few seconds
+        setInterval(createBreathingPattern, 3000);
+    </script>
+</body>
+</html>

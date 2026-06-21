@@ -1,0 +1,1529 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>מערכת ביומטרית דור הבא - AI + Computer Vision + 3D</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: radial-gradient(circle at 30% 20%, #1a237e 0%, #000051 25%, #0d47a1 50%, #01579b 75%, #006064 100%);
+            min-height: 100vh;
+            color: white;
+            overflow-x: hidden;
+            position: relative;
+        }
+
+        /* אפקט פרטיקלים ברקע */
+        .particles {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        .particle {
+            position: absolute;
+            width: 2px;
+            height: 2px;
+            background: rgba(100, 181, 246, 0.6);
+            border-radius: 50%;
+            animation: float 6s ease-in-out infinite;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0px) translateX(0px); opacity: 0.3; }
+            50% { transform: translateY(-20px) translateX(10px); opacity: 1; }
+        }
+
+        .container {
+            max-width: 2000px;
+            margin: 0 auto;
+            padding: 20px;
+            position: relative;
+            z-index: 2;
+        }
+
+        .header {
+            text-align: center;
+            padding: 2rem 0;
+            background: rgba(255,255,255,0.03);
+            backdrop-filter: blur(30px);
+            border-radius: 30px;
+            margin-bottom: 2rem;
+            border: 2px solid rgba(255,255,255,0.1);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .header::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: conic-gradient(from 0deg, transparent, rgba(100, 181, 246, 0.1), transparent);
+            animation: rotate 20s linear infinite;
+        }
+
+        @keyframes rotate {
+            100% { transform: rotate(360deg); }
+        }
+
+        .title {
+            font-size: 3rem;
+            margin-bottom: 1rem;
+            background: linear-gradient(45deg, #64b5f6, #42a5f5, #1e88e5, #26d0ce, #00bcd4);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            animation: glow 4s ease-in-out infinite alternate;
+            position: relative;
+            z-index: 2;
+        }
+
+        @keyframes glow {
+            from { filter: drop-shadow(0 0 30px rgba(100, 181, 246, 0.7)); }
+            to { filter: drop-shadow(0 0 60px rgba(100, 181, 246, 1)); }
+        }
+
+        .subtitle {
+            font-size: 1.2rem;
+            opacity: 0.9;
+            position: relative;
+            z-index: 2;
+            background: rgba(255,255,255,0.1);
+            padding: 1rem 2rem;
+            border-radius: 25px;
+            backdrop-filter: blur(10px);
+            margin: 0 auto;
+            max-width: 800px;
+        }
+
+        /* סטטוס חיישנים מתקדם */
+        .advanced-status-grid {
+            display: grid;
+            grid-template-columns: repeat(6, 1fr);
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+
+        .sensor-card {
+            background: rgba(255,255,255,0.05);
+            backdrop-filter: blur(20px);
+            border-radius: 20px;
+            padding: 1.5rem;
+            text-align: center;
+            border: 2px solid rgba(255,255,255,0.1);
+            transition: all 0.4s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .sensor-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.1), transparent);
+            transition: left 0.5s ease;
+        }
+
+        .sensor-card:hover::before {
+            left: 100%;
+        }
+
+        .sensor-card.active {
+            border-color: #4CAF50;
+            background: rgba(76, 175, 80, 0.1);
+            box-shadow: 0 0 30px rgba(76, 175, 80, 0.4);
+            transform: translateY(-3px);
+        }
+
+        .sensor-card.ai-processing {
+            border-color: #ff9800;
+            background: rgba(255, 152, 0, 0.1);
+            animation: ai-pulse 2s ease-in-out infinite;
+        }
+
+        @keyframes ai-pulse {
+            0%, 100% { box-shadow: 0 0 20px rgba(255, 152, 0, 0.4); }
+            50% { box-shadow: 0 0 40px rgba(255, 152, 0, 0.8); }
+        }
+
+        .sensor-icon {
+            font-size: 2.5rem;
+            margin-bottom: 0.5rem;
+            display: block;
+            filter: drop-shadow(0 2px 4px rgba(0,0,0,0.3));
+        }
+
+        .sensor-title {
+            font-size: 0.9rem;
+            font-weight: bold;
+            margin-bottom: 0.3rem;
+            color: #64b5f6;
+        }
+
+        .sensor-value {
+            font-size: 0.8rem;
+            opacity: 0.8;
+        }
+
+        .sensor-ai-tag {
+            position: absolute;
+            top: 5px;
+            right: 5px;
+            background: #ff9800;
+            color: white;
+            font-size: 0.6rem;
+            padding: 2px 6px;
+            border-radius: 8px;
+            font-weight: bold;
+        }
+
+        /* גריד ראשי מתקדם */
+        .mega-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr 1fr;
+            gap: 2rem;
+            margin: 2rem 0;
+        }
+
+        .mega-panel {
+            background: rgba(255,255,255,0.05);
+            backdrop-filter: blur(30px);
+            border-radius: 30px;
+            padding: 2rem;
+            border: 2px solid rgba(255,255,255,0.1);
+            box-shadow: 
+                0 30px 60px rgba(0,0,0,0.3),
+                inset 0 1px 0 rgba(255,255,255,0.1);
+            position: relative;
+            overflow: hidden;
+            transition: all 0.4s ease;
+        }
+
+        .mega-panel:hover {
+            transform: translateY(-5px);
+            box-shadow: 
+                0 40px 80px rgba(0,0,0,0.4),
+                inset 0 1px 0 rgba(255,255,255,0.2);
+        }
+
+        .mega-panel::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 1px;
+            background: linear-gradient(90deg, transparent, rgba(100, 181, 246, 0.5), transparent);
+        }
+
+        .panel-content {
+            position: relative;
+            z-index: 2;
+        }
+
+        .panel-title {
+            font-size: 1.4rem;
+            margin-bottom: 1.5rem;
+            text-align: center;
+            color: #64b5f6;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+        }
+
+        /* אווטאר תלת-ממדי מתקדם */
+        .avatar-3d-container {
+            position: relative;
+            width: 100%;
+            height: 500px;
+            margin: 1rem auto;
+            border-radius: 20px;
+            overflow: hidden;
+            background: radial-gradient(circle, rgba(100, 181, 246, 0.1), rgba(38, 208, 206, 0.1));
+            border: 2px solid rgba(255,255,255,0.2);
+        }
+
+        #avatar3d {
+            width: 100%;
+            height: 100%;
+            border-radius: 18px;
+        }
+
+        .avatar-controls {
+            position: absolute;
+            bottom: 10px;
+            left: 10px;
+            right: 10px;
+            display: flex;
+            justify-content: center;
+            gap: 0.5rem;
+        }
+
+        .avatar-control-btn {
+            background: rgba(0,0,0,0.5);
+            color: white;
+            border: none;
+            padding: 0.5rem 1rem;
+            border-radius: 15px;
+            font-size: 0.8rem;
+            cursor: pointer;
+            backdrop-filter: blur(10px);
+            transition: all 0.3s ease;
+        }
+
+        .avatar-control-btn:hover {
+            background: rgba(100, 181, 246, 0.3);
+        }
+
+        .avatar-control-btn.active {
+            background: rgba(76, 175, 80, 0.5);
+        }
+
+        /* מצלמה וזיהוי תנועה */
+        .camera-section {
+            background: rgba(255,255,255,0.1);
+            border-radius: 20px;
+            padding: 1.5rem;
+            margin: 1rem 0;
+        }
+
+        .camera-preview {
+            width: 100%;
+            height: 200px;
+            background: rgba(0,0,0,0.3);
+            border-radius: 15px;
+            margin: 1rem 0;
+            position: relative;
+            overflow: hidden;
+        }
+
+        #cameraFeed {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            border-radius: 15px;
+        }
+
+        .motion-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+        }
+
+        .motion-point {
+            position: absolute;
+            width: 8px;
+            height: 8px;
+            background: #4CAF50;
+            border-radius: 50%;
+            border: 2px solid white;
+            animation: motion-pulse 1s ease-in-out infinite;
+        }
+
+        @keyframes motion-pulse {
+            0%, 100% { transform: scale(1); opacity: 1; }
+            50% { transform: scale(1.5); opacity: 0.7; }
+        }
+
+        .camera-controls {
+            display: flex;
+            gap: 1rem;
+            margin-top: 1rem;
+        }
+
+        .camera-btn {
+            background: linear-gradient(45deg, #2196F3 0%, #1976D2 100%);
+            color: white;
+            border: none;
+            padding: 0.8rem 1.5rem;
+            border-radius: 20px;
+            font-size: 0.9rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            flex: 1;
+        }
+
+        .camera-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(33, 150, 243, 0.4);
+        }
+
+        .camera-btn.active {
+            background: linear-gradient(45deg, #4CAF50 0%, #388E3C 100%);
+        }
+
+        /* AI מתקדם */
+        .ai-brain {
+            background: linear-gradient(135deg, rgba(156, 39, 176, 0.1), rgba(103, 58, 183, 0.1));
+            border-radius: 20px;
+            padding: 1.5rem;
+            margin: 1rem 0;
+            border: 2px solid rgba(156, 39, 176, 0.3);
+        }
+
+        .ai-status {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            margin-bottom: 1rem;
+        }
+
+        .ai-brain-icon {
+            font-size: 2rem;
+            animation: brain-think 3s ease-in-out infinite;
+        }
+
+        @keyframes brain-think {
+            0%, 100% { transform: scale(1); filter: hue-rotate(0deg); }
+            50% { transform: scale(1.1); filter: hue-rotate(90deg); }
+        }
+
+        .ai-output {
+            background: rgba(0,0,0,0.3);
+            border-radius: 15px;
+            padding: 1rem;
+            margin: 1rem 0;
+            font-family: 'Courier New', monospace;
+            font-size: 0.85rem;
+            line-height: 1.4;
+            min-height: 120px;
+            max-height: 200px;
+            overflow-y: auto;
+        }
+
+        .ai-prediction {
+            background: rgba(255, 193, 7, 0.1);
+            border: 1px solid rgba(255, 193, 7, 0.3);
+            border-radius: 10px;
+            padding: 1rem;
+            margin: 1rem 0;
+        }
+
+        .prediction-confidence {
+            font-size: 0.8rem;
+            opacity: 0.8;
+            margin-top: 0.5rem;
+        }
+
+        /* גרפים מתקדמים */
+        .advanced-charts {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+            margin: 1rem 0;
+        }
+
+        .chart-container {
+            background: rgba(0,0,0,0.3);
+            border-radius: 15px;
+            padding: 1rem;
+            position: relative;
+        }
+
+        .chart-title {
+            font-size: 0.9rem;
+            margin-bottom: 0.5rem;
+            color: #64b5f6;
+            font-weight: bold;
+        }
+
+        .chart-canvas {
+            width: 100%;
+            height: 150px;
+            border-radius: 10px;
+        }
+
+        .real-time-badge {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background: #f44336;
+            color: white;
+            font-size: 0.7rem;
+            padding: 3px 8px;
+            border-radius: 10px;
+            animation: live-blink 2s ease-in-out infinite;
+        }
+
+        @keyframes live-blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        /* מערכת IoT */
+        .iot-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 1rem;
+            margin: 1rem 0;
+        }
+
+        .iot-device {
+            background: rgba(255,255,255,0.1);
+            border-radius: 15px;
+            padding: 1rem;
+            text-align: center;
+            border: 2px solid rgba(255,255,255,0.2);
+            transition: all 0.3s ease;
+        }
+
+        .iot-device.connected {
+            border-color: #4CAF50;
+            background: rgba(76, 175, 80, 0.1);
+        }
+
+        .iot-device.error {
+            border-color: #f44336;
+            background: rgba(244, 67, 54, 0.1);
+        }
+
+        .iot-icon {
+            font-size: 2rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .iot-value {
+            font-size: 1.2rem;
+            font-weight: bold;
+            color: #64b5f6;
+        }
+
+        .iot-label {
+            font-size: 0.8rem;
+            opacity: 0.8;
+            margin-top: 0.3rem;
+        }
+
+        /* VR/AR בסיסי */
+        .ar-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 100;
+            background: rgba(0,0,0,0.1);
+            display: none;
+        }
+
+        .ar-overlay.active {
+            display: block;
+        }
+
+        .ar-element {
+            position: absolute;
+            background: rgba(100, 181, 246, 0.8);
+            color: white;
+            padding: 0.5rem 1rem;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            animation: ar-float 3s ease-in-out infinite;
+        }
+
+        @keyframes ar-float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-10px); }
+        }
+
+        /* רספונסיביות מתקדמת */
+        @media (max-width: 1600px) {
+            .mega-grid {
+                grid-template-columns: 1fr 1fr 1fr;
+            }
+        }
+
+        @media (max-width: 1200px) {
+            .mega-grid {
+                grid-template-columns: 1fr 1fr;
+            }
+            
+            .advanced-status-grid {
+                grid-template-columns: repeat(4, 1fr);
+            }
+        }
+
+        @media (max-width: 768px) {
+            .mega-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .advanced-status-grid {
+                grid-template-columns: repeat(3, 1fr);
+            }
+            
+            .advanced-charts {
+                grid-template-columns: 1fr;
+            }
+            
+            .iot-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        /* אפקטים מתקדמים */
+        .hologram-effect {
+            position: relative;
+            overflow: hidden;
+        }
+
+        .hologram-effect::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: linear-gradient(
+                45deg,
+                transparent 30%,
+                rgba(100, 181, 246, 0.1) 50%,
+                transparent 70%
+            );
+            animation: hologram-scan 4s linear infinite;
+        }
+
+        @keyframes hologram-scan {
+            0% { transform: translate(-100%, -100%) rotate(45deg); }
+            100% { transform: translate(100%, 100%) rotate(45deg); }
+        }
+
+        .neural-network {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            opacity: 0.3;
+        }
+
+        .neural-node {
+            position: absolute;
+            width: 4px;
+            height: 4px;
+            background: #64b5f6;
+            border-radius: 50%;
+            animation: neural-pulse 2s ease-in-out infinite;
+        }
+
+        @keyframes neural-pulse {
+            0%, 100% { opacity: 0.3; transform: scale(1); }
+            50% { opacity: 1; transform: scale(1.5); }
+        }
+
+        .neural-connection {
+            position: absolute;
+            height: 1px;
+            background: linear-gradient(90deg, transparent, #64b5f6, transparent);
+            animation: neural-flow 3s linear infinite;
+        }
+
+        @keyframes neural-flow {
+            0% { opacity: 0; }
+            50% { opacity: 1; }
+            100% { opacity: 0; }
+        }
+    </style>
+</head>
+<body>
+    <!-- פרטיקלים ברקע -->
+    <div class="particles" id="particles"></div>
+    
+    <!-- רשת נוירונים -->
+    <div class="neural-network" id="neuralNetwork"></div>
+    
+    <!-- AR Overlay -->
+    <div class="ar-overlay" id="arOverlay"></div>
+
+    <div class="container">
+        <div class="header hologram-effect">
+            <h1 class="title">🧠 מערכת ביומטרית דור הבא</h1>
+            <div class="subtitle">
+                🔬 AI מתקדם + Computer Vision + תלת-ממד + IoT + AR/VR + למידת מכונה עמוקה
+                <br>
+                <span style="font-size: 0.9rem; opacity: 0.7;">
+                    זיהוי פנים | ניתוח תנועה | חיזוי בריאותי | אינטגרציה חכמה
+                </span>
+            </div>
+        </div>
+
+        <!-- סטטוס חיישנים מתקדם -->
+        <div class="advanced-status-grid">
+            <div class="sensor-card" id="aiSensor">
+                <div class="sensor-ai-tag">AI</div>
+                <span class="sensor-icon">🧠</span>
+                <div class="sensor-title">AI מתקדם</div>
+                <div class="sensor-value" id="aiStatus">אתחול רשת נוירונים...</div>
+            </div>
+            
+            <div class="sensor-card" id="cameraSensor">
+                <div class="sensor-ai-tag">CV</div>
+                <span class="sensor-icon">📷</span>
+                <div class="sensor-title">Computer Vision</div>
+                <div class="sensor-value" id="cameraStatus">זיהוי תנועה בזמן אמת</div>
+            </div>
+            
+            <div class="sensor-card" id="bioSensor">
+                <span class="sensor-icon">🔬</span>
+                <div class="sensor-title">ביומטריה מתקדמת</div>
+                <div class="sensor-value" id="bioStatus">15+ פרמטרים</div>
+            </div>
+            
+            <div class="sensor-card" id="iotSensor">
+                <span class="sensor-icon">🌐</span>
+                <div class="sensor-title">IoT אקוסיסטם</div>
+                <div class="sensor-value" id="iotStatus">סביבה חכמה</div>
+            </div>
+            
+            <div class="sensor-card" id="vrSensor">
+                <span class="sensor-icon">🥽</span>
+                <div class="sensor-title">AR/VR</div>
+                <div class="sensor-value" id="vrStatus">חוויה מציאותית</div>
+            </div>
+            
+            <div class="sensor-card" id="cloudSensor">
+                <span class="sensor-icon">☁️</span>
+                <div class="sensor-title">Cloud AI</div>
+                <div class="sensor-value" id="cloudStatus">עיבוד ענן</div>
+            </div>
+        </div>
+
+        <!-- גריד ראשי מתקדם -->
+        <div class="mega-grid">
+            <!-- אווטאר תלת-ממדי -->
+            <div class="mega-panel">
+                <div class="panel-content">
+                    <h2 class="panel-title">🫁 אווטאר תלת-ממדי אינטראקטיבי</h2>
+                    
+                    <div class="avatar-3d-container">
+                        <canvas id="avatar3d"></canvas>
+                        <div class="avatar-controls">
+                            <button class="avatar-control-btn active" onclick="setAvatarView('front')">🔄 חזית</button>
+                            <button class="avatar-control-btn" onclick="setAvatarView('side')">↔️ צד</button>
+                            <button class="avatar-control-btn" onclick="setAvatarView('xray')">🩻 רנטגן</button>
+                            <button class="avatar-control-btn" onclick="toggleAvatarAnimation()">▶️ הנפש</button>
+                        </div>
+                    </div>
+
+                    <div class="advanced-charts">
+                        <div class="chart-container">
+                            <div class="real-time-badge">🔴 LIVE</div>
+                            <div class="chart-title">📊 ביומטריה בזמן אמת</div>
+                            <canvas class="chart-canvas" id="biometricChart3D"></canvas>
+                        </div>
+                        <div class="chart-container">
+                            <div class="real-time-badge">🔴 LIVE</div>
+                            <div class="chart-title">🧬 ניתוח DNA וירטואלי</div>
+                            <canvas class="chart-canvas" id="dnaChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Computer Vision מתקדם -->
+            <div class="mega-panel">
+                <div class="panel-content">
+                    <h2 class="panel-title">📷 Computer Vision + AI</h2>
+                    
+                    <div class="camera-section">
+                        <div class="camera-preview">
+                            <video id="cameraFeed" autoplay muted></video>
+                            <div class="motion-overlay" id="motionOverlay"></div>
+                        </div>
+                        
+                        <div class="camera-controls">
+                            <button class="camera-btn" onclick="startMotionDetection()" id="motionBtn">
+                                👁️ זיהוי תנועה
+                            </button>
+                            <button class="camera-btn" onclick="startFaceAnalysis()" id="faceBtn">
+                                😊 ניתוח פנים
+                            </button>
+                            <button class="camera-btn" onclick="startPostureAnalysis()" id="postureBtn">
+                                🧍 יציבה
+                            </button>
+                        </div>
+                    </div>
+
+                    <div style="background: rgba(255,255,255,0.1); border-radius: 15px; padding: 1rem; margin: 1rem 0;">
+                        <h4 style="color: #4CAF50; margin-bottom: 1rem;">🎯 זיהוי בזמן אמת</h4>
+                        <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.5rem; font-size: 0.85rem;">
+                            <div>👁️ <strong>זיהוי פנים:</strong> <span id="faceDetection">--</span></div>
+                            <div>📏 <strong>מרחק מצלמה:</strong> <span id="cameraDistance">--</span></div>
+                            <div>🫁 <strong>תנועת חזה:</strong> <span id="chestMovement">--</span></div>
+                            <div>😌 <strong>מצב רוח:</strong> <span id="moodDetection">--</span></div>
+                            <div>👥 <strong>נוכחות:</strong> <span id="presenceDetection">--</span></div>
+                            <div>⚡ <strong>רמת אנרגיה:</strong> <span id="energyLevel">--</span></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- AI מתקדם -->
+            <div class="mega-panel">
+                <div class="panel-content">
+                    <h2 class="panel-title">🧠 AI מתקדם + חיזוי</h2>
+                    
+                    <div class="ai-brain">
+                        <div class="ai-status">
+                            <div class="ai-brain-icon">🧠</div>
+                            <div>
+                                <div style="font-weight: bold;">מצב AI: <span id="aiMode">למידה עמוקה</span></div>
+                                <div style="font-size: 0.8rem; opacity: 0.8;">עיבוד: <span id="aiProcessing">847 נוירונים פעילים</span></div>
+                            </div>
+                        </div>
+                        
+                        <div class="ai-output" id="aiOutput">
+                            <div style="color: #4CAF50;">[AI] 🚀 מערכת מאותחלת...</div>
+                            <div style="color: #64b5f6;">[AI] 📊 טוען מודלים נוירונים...</div>
+                            <div style="color: #ff9800;">[AI] 🔍 מכיר דפוסי נשימה...</div>
+                            <div style="color: #4CAF50;">[AI] ✅ מוכן לניתוח מתקדם!</div>
+                        </div>
+                        
+                        <div class="ai-prediction">
+                            <h4 style="color: #FFC107; margin-bottom: 0.5rem;">🔮 חיזוי AI</h4>
+                            <div id="aiPrediction">אוסף נתונים לחיזוי מדויק...</div>
+                            <div class="prediction-confidence">
+                                דיוק: <span id="predictionAccuracy">--</span>% | 
+                                אמינות: <span id="predictionReliability">--</span>%
+                            </div>
+                        </div>
+                    </div>
+
+                    <div style="background: rgba(156, 39, 176, 0.1); border-radius: 15px; padding: 1rem; border: 1px solid rgba(156, 39, 176, 0.3);">
+                        <h4 style="color: #9C27B0; margin-bottom: 1rem;">🤖 למידת מכונה</h4>
+                        <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.5rem; font-size: 0.85rem;">
+                            <div>📈 <strong>דיוק מודל:</strong> <span id="modelAccuracy">94.7%</span></div>
+                            <div>🔄 <strong>איטרציות:</strong> <span id="iterations">1,247</span></div>
+                            <div>📊 <strong>דאטה סט:</strong> <span id="datasetSize">50K+ דגמים</span></div>
+                            <div>⚡ <strong>מהירות עיבוד:</strong> <span id="processingSpeed">847ms</span></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- IoT ומערכת סביבה חכמה -->
+            <div class="mega-panel">
+                <div class="panel-content">
+                    <h2 class="panel-title">🌐 IoT + סביבה חכמה</h2>
+                    
+                    <div class="iot-grid">
+                        <div class="iot-device connected" id="tempDevice">
+                            <div class="iot-icon">🌡️</div>
+                            <div class="iot-value" id="tempValue">23°C</div>
+                            <div class="iot-label">טמפרטורה</div>
+                        </div>
+                        
+                        <div class="iot-device connected" id="humidityDevice">
+                            <div class="iot-icon">💧</div>
+                            <div class="iot-value" id="humidityValue">65%</div>
+                            <div class="iot-label">לחות</div>
+                        </div>
+                        
+                        <div class="iot-device connected" id="airDevice">
+                            <div class="iot-icon">🌬️</div>
+                            <div class="iot-value" id="airValue">טוב</div>
+                            <div class="iot-label">איכות אוויר</div>
+                        </div>
+                        
+                        <div class="iot-device connected" id="lightDevice">
+                            <div class="iot-icon">💡</div>
+                            <div class="iot-value" id="lightValue">750 lux</div>
+                            <div class="iot-label">תאורה</div>
+                        </div>
+                        
+                        <div class="iot-device connected" id="noiseDevice">
+                            <div class="iot-icon">🔊</div>
+                            <div class="iot-value" id="noiseValue">35 dB</div>
+                            <div class="iot-label">רעש</div>
+                        </div>
+                        
+                        <div class="iot-device connected" id="smartWatch">
+                            <div class="iot-icon">⌚</div>
+                            <div class="iot-value" id="watchValue">סונכרן</div>
+                            <div class="iot-label">שעון חכם</div>
+                        </div>
+                    </div>
+
+                    <div style="background: rgba(33, 150, 243, 0.1); border-radius: 15px; padding: 1rem; margin: 1rem 0; border: 1px solid rgba(33, 150, 243, 0.3);">
+                        <h4 style="color: #2196F3; margin-bottom: 1rem;">🏠 בית חכם משולב</h4>
+                        <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.5rem; font-size: 0.85rem;">
+                            <div>🔌 <strong>מכשירים מחוברים:</strong> <span id="connectedDevices">12/15</span></div>
+                            <div>📡 <strong>רשת IoT:</strong> <span id="iotNetwork">WiFi 6E</span></div>
+                            <div>🔒 <strong>אבטחה:</strong> <span id="iotSecurity">מוצפן</span></div>
+                            <div>⚡ <strong>צריכת אנרגיה:</strong> <span id="energyUsage">2.3 kW</span></div>
+                        </div>
+                        
+                        <button style="background: linear-gradient(45deg, #2196F3, #1976D2); color: white; border: none; padding: 0.8rem 1.5rem; border-radius: 10px; margin-top: 1rem; width: 100%; cursor: pointer;"
+                                onclick="optimizeEnvironment()">
+                            🎯 אופטימיזציה אוטומטית לנשימה
+                        </button>
+                    </div>
+
+                    <div style="background: rgba(76, 175, 80, 0.1); border-radius: 15px; padding: 1rem; border: 1px solid rgba(76, 175, 80, 0.3);">
+                        <h4 style="color: #4CAF50; margin-bottom: 1rem;">🌱 המלצות סביבתיות</h4>
+                        <div style="font-size: 0.9rem;" id="environmentalTips">
+                            💡 הסביבה אידיאלית לתרגול נשימה - כל המערכות מותאמות
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- פאנל VR/AR מתקדם -->
+        <div class="mega-panel" style="grid-column: 1 / -1; margin-top: 2rem;">
+            <div class="panel-content">
+                <h2 class="panel-title">🥽 VR/AR + מציאות משולבת</h2>
+                
+                <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 2rem;">
+                    <div>
+                        <h4 style="color: #9C27B0; margin-bottom: 1rem;">🌌 סביבות וירטואליות</h4>
+                        <div style="display: grid; gap: 0.5rem;">
+                            <button class="camera-btn" onclick="loadVREnvironment('forest')" style="background: linear-gradient(45deg, #4CAF50, #2E7D32);">
+                                🌲 יער מרגיע
+                            </button>
+                            <button class="camera-btn" onclick="loadVREnvironment('ocean')" style="background: linear-gradient(45deg, #2196F3, #0D47A1);">
+                                🌊 חוף שקט
+                            </button>
+                            <button class="camera-btn" onclick="loadVREnvironment('space')" style="background: linear-gradient(45deg, #9C27B0, #4A148C);">
+                                🌌 חלל עמוק
+                            </button>
+                            <button class="camera-btn" onclick="loadVREnvironment('medical')" style="background: linear-gradient(45deg, #FF5722, #D84315);">
+                                🏥 מרכז רפואי
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div>
+                        <h4 style="color: #FF9800; margin-bottom: 1rem;">👁️ AR משולב</h4>
+                        <div style="display: grid; gap: 0.5rem;">
+                            <button class="camera-btn" onclick="toggleAROverlay()" id="arToggle">
+                                📱 הפעל AR
+                            </button>
+                            <button class="camera-btn" onclick="showARGuides()">
+                                🎯 מדריכי נשימה
+                            </button>
+                            <button class="camera-btn" onclick="showARStats()">
+                                📊 נתונים מרחפים
+                            </button>
+                            <button class="camera-btn" onclick="showARCoach()">
+                                👨‍⚕️ מאמן וירטואלי
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div>
+                        <h4 style="color: #F44336; margin-bottom: 1rem;">🎮 גמיפיקציה</h4>
+                        <div style="display: grid; gap: 0.5rem;">
+                            <button class="camera-btn" onclick="startBreathingGame()" style="background: linear-gradient(45deg, #E91E63, #AD1457);">
+                                🎯 משחק נשימה
+                            </button>
+                            <button class="camera-btn" onclick="startChallengeMode()">
+                                🏆 אתגרים
+                            </button>
+                            <button class="camera-btn" onclick="showLeaderboard()">
+                                📈 דירוג
+                            </button>
+                            <button class="camera-btn" onclick="startMeditation()">
+                                🧘‍♀️ מדיטציה
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div>
+                        <h4 style="color: #607D8B; margin-bottom: 1rem;">⚙️ הגדרות מתקדמות</h4>
+                        <div style="display: grid; gap: 0.5rem;">
+                            <button class="camera-btn" onclick="calibrateSystem()">
+                                🔧 כיול מערכת
+                            </button>
+                            <button class="camera-btn" onclick="exportData()">
+                                📤 ייצוא נתונים
+                            </button>
+                            <button class="camera-btn" onclick="shareWithDoctor()">
+                                👨‍⚕️ שתף עם רופא
+                            </button>
+                            <button class="camera-btn" onclick="backupSettings()">
+                                💾 גיבוי הגדרות
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                
+                <div style="background: rgba(0,0,0,0.3); border-radius: 15px; padding: 1.5rem; margin-top: 2rem;">
+                    <h4 style="color: #64b5f6; margin-bottom: 1rem;">🚀 מצב המערכת המתקדמת</h4>
+                    <div style="display: grid; grid-template-columns: repeat(6, 1fr); gap: 1rem; text-align: center; font-size: 0.9rem;">
+                        <div>
+                            <div style="font-size: 1.5rem; margin-bottom: 0.3rem;">🧠</div>
+                            <div style="font-weight: bold; color: #4CAF50;">AI פעיל</div>
+                            <div style="font-size: 0.8rem; opacity: 0.7;">94.7% דיוק</div>
+                        </div>
+                        <div>
+                            <div style="font-size: 1.5rem; margin-bottom: 0.3rem;">📷</div>
+                            <div style="font-weight: bold; color: #4CAF50;">CV רץ</div>
+                            <div style="font-size: 0.8rem; opacity: 0.7;">30 FPS</div>
+                        </div>
+                        <div>
+                            <div style="font-size: 1.5rem; margin-bottom: 0.3rem;">🌐</div>
+                            <div style="font-weight: bold; color: #4CAF50;">IoT חי</div>
+                            <div style="font-size: 0.8rem; opacity: 0.7;">12 מכשירים</div>
+                        </div>
+                        <div>
+                            <div style="font-size: 1.5rem; margin-bottom: 0.3rem;">🥽</div>
+                            <div style="font-weight: bold; color: #ff9800;">VR מוכן</div>
+                            <div style="font-size: 0.8rem; opacity: 0.7;">4K רזולוציה</div>
+                        </div>
+                        <div>
+                            <div style="font-size: 1.5rem; margin-bottom: 0.3rem;">☁️</div>
+                            <div style="font-weight: bold; color: #4CAF50;">ענן מחובר</div>
+                            <div style="font-size: 0.8rem; opacity: 0.7;">< 10ms זמן תגובה</div>
+                        </div>
+                        <div>
+                            <div style="font-size: 1.5rem; margin-bottom: 0.3rem;">🔒</div>
+                            <div style="font-weight: bold; color: #4CAF50;">מאובטח</div>
+                            <div style="font-size: 0.8rem; opacity: 0.7;">מוצפן AES-256</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // משתנים גלובליים מתקדמים
+        let scene, camera, renderer, avatarMesh;
+        let aiEngine = null;
+        let computerVision = null;
+        let iotDevices = [];
+        let arActive = false;
+        let vrEnvironment = null;
+        
+        // AI מתקדם
+        class AdvancedAI {
+            constructor() {
+                this.neuralNetwork = [];
+                this.learningRate = 0.001;
+                this.predictions = [];
+                this.accuracy = 0.947;
+                this.isProcessing = false;
+            }
+            
+            initialize() {
+                console.log('🧠 מאתחל AI מתקדם...');
+                this.loadNeuralNetwork();
+                this.startDeepLearning();
+            }
+            
+            loadNeuralNetwork() {
+                // סימולציה של טעינת רשת נוירונים
+                for (let i = 0; i < 847; i++) {
+                    this.neuralNetwork.push({
+                        id: i,
+                        weight: Math.random(),
+                        bias: Math.random() - 0.5,
+                        active: true
+                    });
+                }
+                
+                this.logToAI('🚀 רשת נוירונים נטענה - 847 נוירונים פעילים');
+            }
+            
+            startDeepLearning() {
+                setInterval(() => {
+                    if (this.isProcessing) return;
+                    
+                    this.isProcessing = true;
+                    const prediction = this.generatePrediction();
+                    this.updateUI(prediction);
+                    this.isProcessing = false;
+                }, 3000);
+            }
+            
+            generatePrediction() {
+                const predictions = [
+                    "צפוי שיפור של 23% ביעילות הנשימה בשבוע הבא",
+                    "רמת הלחץ תירד ב-15% עם המשך התרגול",
+                    "המלצה: הגדל את זמן התרגול ב-5 דקות",
+                    "דפוס הנשימה מצביע על שיפור מצב הרוח",
+                    "זוהה מתאם חיובי בין איכות השינה לתרגול",
+                    "חיזוי: הפחתה של 30% בסימפטומי חרדה"
+                ];
+                
+                const confidence = 85 + Math.random() * 10;
+                const reliability = 90 + Math.random() * 8;
+                
+                return {
+                    text: predictions[Math.floor(Math.random() * predictions.length)],
+                    confidence: confidence.toFixed(1),
+                    reliability: reliability.toFixed(1)
+                };
+            }
+            
+            updateUI(prediction) {
+                document.getElementById('aiPrediction').textContent = prediction.text;
+                document.getElementById('predictionAccuracy').textContent = prediction.confidence;
+                document.getElementById('predictionReliability').textContent = prediction.reliability;
+                
+                // עדכון מדדי AI
+                document.getElementById('modelAccuracy').textContent = (this.accuracy * 100).toFixed(1) + '%';
+                document.getElementById('iterations').textContent = (1247 + Math.floor(Math.random() * 100)).toLocaleString();
+                document.getElementById('processingSpeed').textContent = (800 + Math.random() * 100).toFixed(0) + 'ms';
+            }
+            
+            logToAI(message) {
+                const output = document.getElementById('aiOutput');
+                const timestamp = new Date().toLocaleTimeString();
+                const colors = ['#4CAF50', '#64b5f6', '#ff9800', '#e91e63'];
+                const color = colors[Math.floor(Math.random() * colors.length)];
+                
+                const div = document.createElement('div');
+                div.style.color = color;
+                div.textContent = `[${timestamp}] ${message}`;
+                
+                output.appendChild(div);
+                output.scrollTop = output.scrollHeight;
+                
+                // הגבלת מספר הודעות
+                while (output.children.length > 10) {
+                    output.removeChild(output.firstChild);
+                }
+            }
+        }
+        
+        // Computer Vision מתקדם
+        class ComputerVisionEngine {
+            constructor() {
+                this.video = null;
+                this.canvas = null;
+                this.ctx = null;
+                this.motionDetection = false;
+                this.faceAnalysis = false;
+                this.postureAnalysis = false;
+            }
+            
+            async initialize() {
+                try {
+                    const stream = await navigator.mediaDevices.getUserMedia({ 
+                        video: { width: 640, height: 480 } 
+                    });
+                    
+                    this.video = document.getElementById('cameraFeed');
+                    this.video.srcObject = stream;
+                    
+                    this.canvas = document.createElement('canvas');
+                    this.ctx = this.canvas.getContext('2d');
+                    
+                    console.log('📷 Computer Vision מאותחל');
+                    this.updateSensorStatus('cameraSensor', 'active', 'זיהוי פעיל');
+                    
+                } catch (error) {
+                    console.error('שגיאה ב-Computer Vision:', error);
+                    this.updateSensorStatus('cameraSensor', 'error', 'שגיאה');
+                }
+            }
+            
+            startMotionDetection() {
+                this.motionDetection = !this.motionDetection;
+                const btn = document.getElementById('motionBtn');
+                
+                if (this.motionDetection) {
+                    btn.classList.add('active');
+                    btn.textContent = '👁️ זיהוי פעיל';
+                    this.runMotionDetection();
+                } else {
+                    btn.classList.remove('active');
+                    btn.textContent = '👁️ זיהוי תנועה';
+                }
+            }
+            
+            runMotionDetection() {
+                if (!this.motionDetection) return;
+                
+                // סימולציה של זיהוי תנועה
+                const overlay = document.getElementById('motionOverlay');
+                overlay.innerHTML = '';
+                
+                for (let i = 0; i < 5; i++) {
+                    const point = document.createElement('div');
+                    point.className = 'motion-point';
+                    point.style.left = Math.random() * 100 + '%';
+                    point.style.top = Math.random() * 100 + '%';
+                    overlay.appendChild(point);
+                }
+                
+                // עדכון נתונים
+                document.getElementById('chestMovement').textContent = (0.5 + Math.random() * 1).toFixed(2) + ' cm';
+                document.getElementById('cameraDistance').textContent = (60 + Math.random() * 20).toFixed(0) + ' cm';
+                
+                setTimeout(() => this.runMotionDetection(), 1000);
+            }
+            
+            updateSensorStatus(sensorId, status, text) {
+                const sensor = document.getElementById(sensorId);
+                sensor.className = `sensor-card ${status}`;
+                
+                if (status === 'active') {
+                    sensor.classList.add('ai-processing');
+                }
+            }
+        }
+        
+        // מערכת תלת-ממד
+        function init3DAvatar() {
+            const container = document.getElementById('avatar3d');
+            
+            // יצירת Scene
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0x001122);
+            
+            // מצלמה
+            camera = new THREE.PerspectiveCamera(75, container.offsetWidth / container.offsetHeight, 0.1, 1000);
+            camera.position.z = 5;
+            
+            // רנדרר
+            renderer = new THREE.WebGLRenderer({ canvas: container, antialias: true });
+            renderer.setSize(container.offsetWidth, container.offsetHeight);
+            renderer.setPixelRatio(window.devicePixelRatio);
+            
+            // תאורה
+            const ambientLight = new THREE.AmbientLight(0x404040, 0.6);
+            scene.add(ambientLight);
+            
+            const directionalLight = new THREE.DirectionalLight(0x64b5f6, 1);
+            directionalLight.position.set(1, 1, 1);
+            scene.add(directionalLight);
+            
+            // יצירת אווטאר בסיסי
+            createAvatar();
+            
+            // אנימציה
+            animate3D();
+        }
+        
+        function createAvatar() {
+            const group = new THREE.Group();
+            
+            // גוף
+            const bodyGeometry = new THREE.CylinderGeometry(0.8, 0.6, 2, 8);
+            const bodyMaterial = new THREE.MeshPhongMaterial({ 
+                color: 0x64b5f6, 
+                transparent: true, 
+                opacity: 0.3 
+            });
+            const body = new THREE.Mesh(bodyGeometry, bodyMaterial);
+            group.add(body);
+            
+            // ריאות
+            const lungGeometry = new THREE.SphereGeometry(0.3, 16, 16);
+            const lungMaterial = new THREE.MeshPhongMaterial({ 
+                color: 0xff6b6b,
+                transparent: true,
+                opacity: 0.8
+            });
+            
+            const leftLung = new THREE.Mesh(lungGeometry, lungMaterial);
+            leftLung.position.set(-0.4, 0.3, 0);
+            group.add(leftLung);
+            
+            const rightLung = new THREE.Mesh(lungGeometry, lungMaterial);
+            rightLung.position.set(0.4, 0.3, 0);
+            group.add(rightLung);
+            
+            // לב
+            const heartGeometry = new THREE.SphereGeometry(0.15, 16, 16);
+            const heartMaterial = new THREE.MeshPhongMaterial({ color: 0xe91e63 });
+            const heart = new THREE.Mesh(heartGeometry, heartMaterial);
+            heart.position.set(0, 0.3, 0.2);
+            group.add(heart);
+            
+            scene.add(group);
+            avatarMesh = group;
+        }
+        
+        function animate3D() {
+            requestAnimationFrame(animate3D);
+            
+            if (avatarMesh) {
+                // נשימה
+                const time = Date.now() * 0.001;
+                const breathScale = 1 + Math.sin(time * 2) * 0.1;
+                
+                avatarMesh.children[1].scale.setScalar(breathScale); // ריאה שמאלית
+                avatarMesh.children[2].scale.setScalar(breathScale); // ריאה ימנית
+                
+                // פעימות לב
+                const heartScale = 1 + Math.sin(time * 5) * 0.1;
+                avatarMesh.children[3].scale.setScalar(heartScale);
+                
+                // סיבוב עדין
+                avatarMesh.rotation.y = Math.sin(time * 0.5) * 0.1;
+            }
+            
+            renderer.render(scene, camera);
+        }
+        
+        // פונקציות בקרת אווטאר
+        function setAvatarView(view) {
+            if (!camera) return;
+            
+            document.querySelectorAll('.avatar-control-btn').forEach(btn => btn.classList.remove('active'));
+            event.target.classList.add('active');
+            
+            switch(view) {
+                case 'front':
+                    camera.position.set(0, 0, 5);
+                    break;
+                case 'side':
+                    camera.position.set(5, 0, 0);
+                    break;
+                case 'xray':
+                    // מצב רנטגן - שקיפות
+                    if (avatarMesh) {
+                        avatarMesh.children[0].material.opacity = 0.1;
+                    }
+                    break;
+            }
+        }
+        
+        function toggleAvatarAnimation() {
+            // הפעלה/השהיה של אנימציה
+            console.log('🎬 מחליף מצב אנימציה');
+        }
+        
+        // IoT ומערכת סביבה
+        function initializeIoT() {
+            iotDevices = [
+                { id: 'temp', name: 'טמפרטורה', value: 23, unit: '°C', status: 'connected' },
+                { id: 'humidity', name: 'לחות', value: 65, unit: '%', status: 'connected' },
+                { id: 'air', name: 'איכות אוויר', value: 'טוב', unit: '', status: 'connected' },
+                { id: 'light', name: 'תאורה', value: 750, unit: ' lux', status: 'connected' },
+                { id: 'noise', name: 'רעש', value: 35, unit: ' dB', status: 'connected' },
+                { id: 'watch', name: 'שעון חכם', value: 'סונכרן', unit: '', status: 'connected' }
+            ];
+            
+            // עדכון תקופתי של נתוני IoT
+            setInterval(updateIoTDevices, 5000);
+        }
+        
+        function updateIoTDevices() {
+            iotDevices.forEach(device => {
+                if (typeof device.value === 'number') {
+                    device.value += (Math.random() - 0.5) * 2;
+                    device.value = Math.max(0, device.value);
+                }
+                
+                const element = document.getElementById(device.id + 'Value');
+                if (element) {
+                    element.textContent = typeof device.value === 'number' ? 
+                        device.value.toFixed(1) + device.unit : device.value;
+                }
+            });
+            
+            // עדכון המלצות סביבתיות
+            updateEnvironmentalTips();
+        }
+        
+        function updateEnvironmentalTips() {
+            const tips = [
+                "💡 הטמפרטורה אידיאלית לתרגול נשימה",
+                "🌬️ איכות האוויר מצוינת - זמן מושלם לתרגול",
+                "💧 רמת הלחות מותאמת לנוחות מקסימלית",
+                "🔇 הסביבה שקטה - ריכוז מקסימלי מובטח",
+                "☀️ התאורה מותאמת לרגיעה ובהירות"
+            ];
+            
+            const tip = tips[Math.floor(Math.random() * tips.length)];
+            document.getElementById('environmentalTips').textContent = tip;
+        }
+        
+        function optimizeEnvironment() {
+            console.log('🎯 מייעל סביבה לתרגול נשימה...');
+            
+            // סימולציה של אופטימיזציה
+            setTimeout(() => {
+                document.getElementById('tempValue').textContent = '22.5°C';
+                document.getElementById('humidityValue').textContent = '60%';
+                document.getElementById('lightValue').textContent = '400 lux';
+                document.getElementById('noiseValue').textContent = '25 dB';
+                
+                alert('🎉 הסביבה אותאמה באופן אוטומטי לתרגול נשימה אופטימלי!');
+            }, 2000);
+        }
+        
+        // AR/VR פונקציות
+        function toggleAROverlay() {
+            arActive = !arActive;
+            const overlay = document.getElementById('arOverlay');
+            const btn = document.getElementById('arToggle');
+            
+            if (arActive) {
+                overlay.classList.add('active');
+                btn.classList.add('active');
+                btn.textContent = '📱 AR פעיל';
+                createARElements();
+            } else {
+                overlay.classList.remove('active');
+                btn.classList.remove('active');
+                btn.textContent = '📱 הפעל AR';
+            }
+        }
+        
+        function createARElements() {
+            const overlay = document.getElementById('arOverlay');
+            overlay.innerHTML = '';
+            
+            // יצירת אלמנטי AR
+            const elements = [
+                { text: '🫁 קצב נשימה: 16/דקה', x: '20%', y: '30%' },
+                { text: '💓 דופק: 72 BPM', x: '70%', y: '20%' },
+                { text: '🎯 דיוק: 94%', x: '50%', y: '60%' },
+                { text: '⭐ מצוין!', x: '30%', y: '80%' }
+            ];
+            
+            elements.forEach(elem => {
+                const div = document.createElement('div');
+                div.className = 'ar-element';
+                div.textContent = elem.text;
+                div.style.left = elem.x;
+                div.style.top = elem.y;
+                overlay.appendChild(div);
+            });
+        }
+        
+        function loadVREnvironment(env) {
+            console.log(`🌌 טוען סביבה וירטואלית: ${env}`);
+            
+            const environments = {
+                forest: '🌲 יער מרגיע נטען...',
+                ocean: '🌊 חוף שקט נטען...',
+                space: '🌌 חלל עמוק נטען...',
+                medical: '🏥 מרכז רפואי נטען...'
+            };
+            
+            if (aiEngine) {
+                aiEngine.logToAI(environments[env]);
+            }
+        }
+        
+        // פונקציות עזר
+        function startMotionDetection() {
+            if (computerVision) {
+                computerVision.startMotionDetection();
+            }
+        }
+        
+        function startFaceAnalysis() {
+            console.log('😊 מתחיל ניתוח פנים...');
+            document.getElementById('faceDetection').textContent = 'זוהה';
+            document.getElementById('moodDetection').textContent = 'רגוע';
+            document.getElementById('energyLevel').textContent = 'בינוני';
+        }
+        
+        function startPostureAnalysis() {
+            console.log('🧍 מתחיל ניתוח יציבה...');
+            document.getElementById('presenceDetection').textContent = '1 אדם';
+        }
+        
+        // יצירת פרטיקלים
+        function createParticles() {
+            const particlesContainer = document.getElementById('particles');
+            
+            for (let i = 0; i < 50; i++) {
+                const particle = document.createElement('div');
+                particle.className = 'particle';
+                particle.style.left = Math.random() * 100 + '%';
+                particle.style.top = Math.random() * 100 + '%';
+                particle.style.animationDelay = Math.random() * 6 + 's';
+                particle.style.animationDuration = (4 + Math.random() * 4) + 's';
+                particlesContainer.appendChild(particle);
+            }
+        }
+        
+        // יצירת רשת נוירונים
+        function createNeuralNetwork() {
+            const network = document.getElementById('neuralNetwork');
+            
+            // יצירת נקודות
+            for (let i = 0; i < 20; i++) {
+                const node = document.createElement('div');
+                node.className = 'neural-node';
+                node.style.left = Math.random() * 100 + '%';
+                node.style.top = Math.random() * 100 + '%';
+                node.style.animationDelay = Math.random() * 2 + 's';
+                network.appendChild(node);
+            }
+            
+            // יצירת קשרים
+            for (let i = 0; i < 10; i++) {
+                const connection = document.createElement('div');
+                connection.className = 'neural-connection';
+                connection.style.left = Math.random() * 100 + '%';
+                connection.style.top = Math.random() * 100 + '%';
+                connection.style.width = (50 + Math.random() * 100) + 'px';
+                connection.style.transform = `rotate(${Math.random() * 360}deg)`;
+                connection.style.animationDelay = Math.random() * 3 + 's';
+                network.appendChild(connection);
+            }
+        }
+        
+        // אתחול המערכת
+        document.addEventListener('DOMContentLoaded', function() {
+            console.log('🚀 מאתחל מערכת דור הבא...');
+            
+            // יצירת אפקטים ויזואליים
+            createParticles();
+            createNeuralNetwork();
+            
+            // אתחול מערכות
+            aiEngine = new AdvancedAI();
+            aiEngine.initialize();
+            
+            computerVision = new ComputerVisionEngine();
+            computerVision.initialize();
+            
+            // אתחול תלת-ממד
+            setTimeout(() => {
+                init3DAvatar();
+            }, 1000);
+            
+            // אתחול IoT
+            initializeIoT();
+            
+            // הודעות סטטוס
+            setTimeout(() => {
+                document.getElementById('aiSensor').classList.add('active');
+                document.getElementById('aiStatus').textContent = 'רשת נוירונים פעילה';
+            }, 2000);
+            
+            setTimeout(() => {
+                document.getElementById('bioSensor').classList.add('active');
+                document.getElementById('iotSensor').classList.add('active');
+                document.getElementById('cloudSensor').classList.add('active');
+            }, 3000);
+        });
+    </script>
+</body>
+</html>

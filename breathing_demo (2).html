@@ -1,0 +1,794 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>דמו אינטראקטיבי - שאזם נשימות</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #0f0f23 0%, #1a1a3e 50%, #2d1b69 100%);
+            min-height: 100vh;
+            color: white;
+            overflow-x: hidden;
+        }
+
+        .floating-particles {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        .particle {
+            position: absolute;
+            width: 4px;
+            height: 4px;
+            background: rgba(100, 181, 246, 0.6);
+            border-radius: 50%;
+            animation: float 8s linear infinite;
+        }
+
+        @keyframes float {
+            0% { opacity: 0; transform: translateY(100vh) rotate(0deg); }
+            10% { opacity: 1; }
+            90% { opacity: 1; }
+            100% { opacity: 0; transform: translateY(-100px) rotate(360deg); }
+        }
+
+        .container {
+            max-width: 1600px;
+            margin: 0 auto;
+            padding: 20px;
+            position: relative;
+            z-index: 2;
+        }
+
+        .header {
+            text-align: center;
+            padding: 3rem 0;
+            background: rgba(255,255,255,0.03);
+            backdrop-filter: blur(20px);
+            border-radius: 30px;
+            margin-bottom: 3rem;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .title {
+            font-size: 3.5rem;
+            margin-bottom: 1rem;
+            background: linear-gradient(45deg, #64b5f6, #42a5f5, #1e88e5);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            animation: glow 3s ease-in-out infinite alternate;
+        }
+
+        @keyframes glow {
+            from { filter: drop-shadow(0 0 20px rgba(100, 181, 246, 0.5)); }
+            to { filter: drop-shadow(0 0 40px rgba(100, 181, 246, 0.8)); }
+        }
+
+        .demo-container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 4rem;
+            margin: 4rem 0;
+        }
+
+        .lungs-section {
+            background: rgba(255,255,255,0.05);
+            backdrop-filter: blur(25px);
+            border-radius: 35px;
+            padding: 4rem;
+            text-align: center;
+            border: 2px solid rgba(255,255,255,0.1);
+            box-shadow: 0 25px 50px rgba(0,0,0,0.3);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .lungs-section::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: conic-gradient(from 0deg, transparent, rgba(100, 181, 246, 0.05), transparent);
+            animation: rotate 10s linear infinite;
+        }
+
+        @keyframes rotate {
+            100% { transform: rotate(360deg); }
+        }
+
+        .section-content {
+            position: relative;
+            z-index: 2;
+        }
+
+        .lungs-container {
+            position: relative;
+            width: 400px;
+            height: 500px;
+            margin: 3rem auto;
+            perspective: 1000px;
+        }
+
+        .lung {
+            position: absolute;
+            background: linear-gradient(145deg, #ff6b6b 0%, #ee5a52 50%, #e53935 100%);
+            border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
+            box-shadow: 
+                0 15px 35px rgba(255, 107, 107, 0.4),
+                inset 0 5px 15px rgba(255, 255, 255, 0.2),
+                inset 0 -5px 15px rgba(0, 0, 0, 0.3);
+            transition: all 1.2s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+            transform-style: preserve-3d;
+        }
+
+        .lung-left {
+            left: 30px;
+            top: 80px;
+            width: 140px;
+            height: 250px;
+            transform-origin: center bottom;
+        }
+
+        .lung-right {
+            right: 30px;
+            top: 80px;
+            width: 140px;
+            height: 250px;
+            transform-origin: center bottom;
+        }
+
+        .lung-inhale {
+            transform: scale(1.4) translateY(-20px) rotateX(5deg);
+            background: linear-gradient(145deg, #ffaaaa 0%, #ff8888 50%, #ff6666 100%);
+            box-shadow: 
+                0 25px 60px rgba(255, 107, 107, 0.7),
+                inset 0 10px 25px rgba(255, 255, 255, 0.3),
+                0 0 100px rgba(255, 107, 107, 0.4);
+        }
+
+        .lung-exhale {
+            transform: scale(0.7) translateY(20px) rotateX(-5deg);
+            background: linear-gradient(145deg, #cc4444 0%, #bb3333 50%, #aa2222 100%);
+            box-shadow: 
+                0 8px 20px rgba(0, 0, 0, 0.6),
+                inset 0 -5px 15px rgba(0, 0, 0, 0.4);
+        }
+
+        .trachea {
+            position: absolute;
+            left: 50%;
+            top: 30px;
+            transform: translateX(-50%);
+            width: 25px;
+            height: 120px;
+            background: linear-gradient(180deg, #81c784, #66bb6a, #4caf50);
+            border-radius: 12px;
+            box-shadow: 
+                0 10px 25px rgba(0,0,0,0.4),
+                inset 0 2px 10px rgba(255,255,255,0.3);
+        }
+
+        .bronchi {
+            position: absolute;
+            width: 18px;
+            height: 80px;
+            background: linear-gradient(145deg, #81c784, #4caf50, #388e3c);
+            border-radius: 10px;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.3);
+        }
+
+        .bronchi-left {
+            left: 110px;
+            top: 120px;
+            transform: rotate(-30deg);
+        }
+
+        .bronchi-right {
+            right: 110px;
+            top: 120px;
+            transform: rotate(30deg);
+        }
+
+        .record-button {
+            background: linear-gradient(45deg, #e91e63 0%, #ad1457 100%);
+            width: 100px;
+            height: 100px;
+            border-radius: 50%;
+            border: none;
+            color: white;
+            font-size: 2.5rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 15px 40px rgba(233, 30, 99, 0.4);
+            margin: 2rem auto;
+            display: block;
+            position: relative;
+        }
+
+        .record-button.recording {
+            background: linear-gradient(45deg, #f44336 0%, #d32f2f 100%);
+            animation: record-pulse 1s ease-in-out infinite;
+        }
+
+        .record-button.syncing {
+            background: linear-gradient(45deg, #4CAF50 0%, #388E3C 100%);
+            animation: sync-pulse 0.8s ease-in-out infinite;
+        }
+
+        @keyframes record-pulse {
+            0%, 100% { box-shadow: 0 15px 40px rgba(244, 67, 54, 0.4); transform: scale(1); }
+            50% { box-shadow: 0 20px 60px rgba(244, 67, 54, 0.8); transform: scale(1.05); }
+        }
+
+        @keyframes sync-pulse {
+            0%, 100% { box-shadow: 0 15px 40px rgba(76, 175, 80, 0.4); transform: scale(1); }
+            50% { box-shadow: 0 20px 60px rgba(76, 175, 80, 0.8); transform: scale(1.1); }
+        }
+
+        .identification-section {
+            background: rgba(255,255,255,0.05);
+            backdrop-filter: blur(25px);
+            border-radius: 35px;
+            padding: 4rem;
+            border: 2px solid rgba(255,255,255,0.1);
+            box-shadow: 0 25px 50px rgba(0,0,0,0.3);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .identification-section::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            right: -50%;
+            width: 200%;
+            height: 200%;
+            background: conic-gradient(from 180deg, transparent, rgba(76, 175, 80, 0.05), transparent);
+            animation: rotate 12s linear infinite reverse;
+        }
+
+        .user-profiles {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 1.5rem;
+            margin: 3rem 0;
+            position: relative;
+            z-index: 2;
+        }
+
+        .user-card {
+            background: rgba(255,255,255,0.08);
+            backdrop-filter: blur(15px);
+            border-radius: 20px;
+            padding: 2rem;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.4s ease;
+            border: 2px solid transparent;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .user-card.selected {
+            border-color: #4CAF50;
+            background: rgba(76,175,80,0.15);
+            transform: translateY(-5px);
+            box-shadow: 0 15px 40px rgba(76, 175, 80, 0.3);
+        }
+
+        .user-card.breathing {
+            animation: user-breath 3s ease-in-out infinite;
+        }
+
+        @keyframes user-breath {
+            0%, 100% { transform: translateY(-5px) scale(1); }
+            50% { transform: translateY(-5px) scale(1.02); }
+        }
+
+        .user-avatar {
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            margin: 0 auto 1.5rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2.5rem;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+        }
+
+        .breathing-pattern {
+            height: 120px;
+            background: rgba(0,0,0,0.4);
+            border-radius: 15px;
+            margin: 2rem 0;
+            position: relative;
+            overflow: hidden;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .pattern-waves {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .wave {
+            position: absolute;
+            width: 60px;
+            height: 60px;
+            border: 3px solid #4CAF50;
+            border-radius: 50%;
+            opacity: 0;
+            animation: wave-expand 3s ease-out infinite;
+        }
+
+        .wave:nth-child(2) { animation-delay: 1s; }
+        .wave:nth-child(3) { animation-delay: 2s; }
+
+        @keyframes wave-expand {
+            0% { transform: scale(0.5); opacity: 1; }
+            100% { transform: scale(3); opacity: 0; }
+        }
+
+        .sync-indicator {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 3rem;
+            animation: sync-indicator-pulse 2s ease-in-out infinite;
+        }
+
+        @keyframes sync-indicator-pulse {
+            0%, 100% { transform: translate(-50%, -50%) scale(1); opacity: 0.7; }
+            50% { transform: translate(-50%, -50%) scale(1.2); opacity: 1; }
+        }
+
+        .detection-result {
+            background: rgba(0,0,0,0.4);
+            backdrop-filter: blur(15px);
+            border-radius: 20px;
+            padding: 3rem;
+            margin: 3rem 0;
+            text-align: center;
+            min-height: 200px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            border: 1px solid rgba(255,255,255,0.1);
+            position: relative;
+            z-index: 2;
+        }
+
+        .result-icon {
+            font-size: 5rem;
+            margin-bottom: 1.5rem;
+            animation: icon-float 3s ease-in-out infinite;
+        }
+
+        @keyframes icon-float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-10px); }
+        }
+
+        .result-text {
+            font-size: 1.5rem;
+            font-weight: bold;
+            margin-bottom: 1rem;
+        }
+
+        .sync-status {
+            background: rgba(255,255,255,0.1);
+            border-radius: 15px;
+            padding: 2rem;
+            margin: 2rem 0;
+            text-align: center;
+            position: relative;
+            z-index: 2;
+        }
+
+        .sync-progress {
+            width: 100%;
+            height: 12px;
+            background: rgba(255,255,255,0.2);
+            border-radius: 6px;
+            margin: 1rem 0;
+            overflow: hidden;
+        }
+
+        .sync-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #4CAF50, #8BC34A);
+            border-radius: 6px;
+            transition: width 0.5s ease;
+            width: 0%;
+        }
+
+        .breathing-params {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 1.5rem;
+            margin: 3rem 0;
+            position: relative;
+            z-index: 2;
+        }
+
+        .param-item {
+            background: rgba(255,255,255,0.08);
+            backdrop-filter: blur(10px);
+            padding: 1.5rem;
+            border-radius: 15px;
+            text-align: center;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .param-label {
+            font-size: 0.9rem;
+            opacity: 0.8;
+            margin-bottom: 0.8rem;
+        }
+
+        .param-value {
+            font-size: 2rem;
+            font-weight: bold;
+            color: #64b5f6;
+            text-shadow: 0 0 20px rgba(100, 181, 246, 0.5);
+        }
+
+        @media (max-width: 768px) {
+            .demo-container {
+                grid-template-columns: 1fr;
+                gap: 2rem;
+            }
+            
+            .lungs-container {
+                width: 300px;
+                height: 400px;
+            }
+            
+            .lung-left, .lung-right {
+                width: 110px;
+                height: 200px;
+            }
+            
+            .user-profiles {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="floating-particles" id="particles"></div>
+
+    <div class="container">
+        <div class="header">
+            <h1 class="title">🫁 דמו אינטראקטיבי - שאזם נשימות</h1>
+            <p style="font-size: 1.3rem; opacity: 0.9;">
+                התנסה במהפכה הטכנולוגית החדשה - זיהוי אנשים באמצעות דפוסי נשימה
+            </p>
+        </div>
+
+        <div class="demo-container">
+            <!-- חלק הריאות -->
+            <div class="lungs-section">
+                <div class="section-content">
+                    <h2 style="margin-bottom: 3rem; font-size: 2rem;">הדמיית נשימה בזמן אמת</h2>
+                    
+                    <div class="lungs-container">
+                        <div class="trachea"></div>
+                        <div class="bronchi bronchi-left"></div>
+                        <div class="bronchi bronchi-right"></div>
+                        <div class="lung lung-left" id="lungLeft"></div>
+                        <div class="lung lung-right" id="lungRight"></div>
+                    </div>
+
+                    <button class="record-button" onclick="toggleRecording()" id="recordBtn">
+                        🎙️
+                    </button>
+                    <div style="margin-bottom: 2rem;">
+                        <strong id="recordStatus">לחץ להקלטת דפוס נשימה</strong>
+                    </div>
+
+                    <div class="breathing-params">
+                        <div class="param-item">
+                            <div class="param-label">קצב נשימה</div>
+                            <div class="param-value" id="breathRate">16</div>
+                            <small>נשימות/דקה</small>
+                        </div>
+                        <div class="param-item">
+                            <div class="param-label">עומק נשימה</div>
+                            <div class="param-value" id="breathDepth">500</div>
+                            <small>מ"ל</small>
+                        </div>
+                        <div class="param-item">
+                            <div class="param-label">זמן פאוזה</div>
+                            <div class="param-value" id="pauseTime">0.8</div>
+                            <small>שניות</small>
+                        </div>
+                        <div class="param-item">
+                            <div class="param-label">סנכרון</div>
+                            <div class="param-value" id="syncLevel">-</div>
+                            <small>%</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- חלק הזיהוי -->
+            <div class="identification-section">
+                <div class="section-content">
+                    <h2 style="margin-bottom: 3rem; font-size: 2rem;">מערכת הזיהוי והסנכרון</h2>
+                    
+                    <div class="user-profiles">
+                        <div class="user-card" onclick="selectUser('david')" id="user-david">
+                            <div class="user-avatar" style="background: linear-gradient(45deg, #ff6b6b, #ee5a52);">👨</div>
+                            <div><strong>דוד כהן</strong></div>
+                            <small>קצב מהיר ועמוק</small>
+                        </div>
+                        <div class="user-card" onclick="selectUser('sarah')" id="user-sarah">
+                            <div class="user-avatar" style="background: linear-gradient(45deg, #4CAF50, #45a049);">👩</div>
+                            <div><strong>שרה לוי</strong></div>
+                            <small>נשימה מדיטטיבית</small>
+                        </div>
+                        <div class="user-card" onclick="selectUser('michael')" id="user-michael">
+                            <div class="user-avatar" style="background: linear-gradient(45deg, #2196F3, #1976D2);">👨‍💼</div>
+                            <div><strong>מיכאל אברהם</strong></div>
+                            <small>קצב קבוע ומאוזן</small>
+                        </div>
+                        <div class="user-card" onclick="selectUser('maya')" id="user-maya">
+                            <div class="user-avatar" style="background: linear-gradient(45deg, #9C27B0, #7B1FA2);">👩‍⚕️</div>
+                            <div><strong>מאיה דוד</strong></div>
+                            <small>נשימה טיפולית</small>
+                        </div>
+                    </div>
+
+                    <div class="breathing-pattern" id="breathingPattern">
+                        <div class="pattern-waves">
+                            <div class="wave"></div>
+                            <div class="wave"></div>
+                            <div class="wave"></div>
+                        </div>
+                        <div class="sync-indicator" id="syncIndicator">🎯</div>
+                    </div>
+
+                    <div class="sync-status">
+                        <h3>סטטוס סנכרון נשימה</h3>
+                        <div class="sync-progress">
+                            <div class="sync-fill" id="syncFill"></div>
+                        </div>
+                        <div id="syncText">אנא בחר משתמש והתחל הקלטה</div>
+                    </div>
+
+                    <div class="detection-result" id="detectionResult">
+                        <div class="result-icon">🎤</div>
+                        <div class="result-text">מוכן להקלטה וסנכרון</div>
+                        <small>בחר משתמש, הקלט את הנשימה שלך ורואה איך המערכת מסנכרנת איתך</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let selectedUser = null;
+        let isRecording = false;
+        let isSyncing = false;
+        let userBreathingInterval = null;
+        let syncInterval = null;
+        let myBreathingInterval = null;
+
+        const users = {
+            david: {
+                name: 'דוד כהן',
+                breathRate: 18,
+                breathDepth: 480,
+                pauseTime: 1.2,
+                pattern: 'מהיר ועמוק',
+                rhythm: 2000
+            },
+            sarah: {
+                name: 'שרה לוי',
+                breathRate: 12,
+                breathDepth: 580,
+                pauseTime: 1.8,
+                pattern: 'מדיטטיבי ואיטי',
+                rhythm: 4500
+            },
+            michael: {
+                name: 'מיכאל אברהם',
+                breathRate: 16,
+                breathDepth: 500,
+                pauseTime: 0.8,
+                pattern: 'קבוע ומאוזן',
+                rhythm: 3000
+            },
+            maya: {
+                name: 'מאיה דוד',
+                breathRate: 14,
+                breathDepth: 520,
+                pauseTime: 1.5,
+                pattern: 'טיפולי ורגוע',
+                rhythm: 3800
+            }
+        };
+
+        // Create floating particles
+        function createParticles() {
+            const particles = document.getElementById('particles');
+            for (let i = 0; i < 50; i++) {
+                const particle = document.createElement('div');
+                particle.className = 'particle';
+                particle.style.left = Math.random() * 100 + '%';
+                particle.style.animationDelay = Math.random() * 8 + 's';
+                particle.style.animationDuration = (8 + Math.random() * 4) + 's';
+                particles.appendChild(particle);
+            }
+        }
+
+        function selectUser(userId) {
+            document.querySelectorAll('.user-card').forEach(card => {
+                card.classList.remove('selected', 'breathing');
+            });
+            
+            document.getElementById(`user-${userId}`).classList.add('selected');
+            selectedUser = userId;
+            
+            const user = users[userId];
+            document.getElementById('breathRate').textContent = user.breathRate;
+            document.getElementById('breathDepth').textContent = user.breathDepth;
+            document.getElementById('pauseTime').textContent = user.pauseTime;
+            
+            const result = document.getElementById('detectionResult');
+            result.innerHTML = `
+                <div class="result-icon">👤</div>
+                <div class="result-text">נבחר: ${user.name}</div>
+                <small>דפוס נשימה: ${user.pattern} - לחץ על הקלטה להתחלה</small>
+            `;
+
+            document.getElementById('syncText').textContent = `נבחר ${user.name} - התחל הקלטה לסנכרון`;
+        }
+
+        function inhale() {
+            const leftLung = document.getElementById('lungLeft');
+            const rightLung = document.getElementById('lungRight');
+            
+            leftLung.className = 'lung lung-left lung-inhale';
+            rightLung.className = 'lung lung-right lung-inhale';
+        }
+
+        function exhale() {
+            const leftLung = document.getElementById('lungLeft');
+            const rightLung = document.getElementById('lungRight');
+            
+            leftLung.className = 'lung lung-left lung-exhale';
+        }
+
+        function resetLungs() {
+            const leftLung = document.getElementById('lungLeft');
+            const rightLung = document.getElementById('lungRight');
+            
+            leftLung.className = 'lung lung-left';
+            rightLung.className = 'lung lung-right';
+        }
+
+        function startUserBreathing() {
+            if (!selectedUser) return;
+            
+            const user = users[selectedUser];
+            const userCard = document.getElementById(`user-${selectedUser}`);
+            userCard.classList.add('breathing');
+            
+            let inhaling = true;
+            userBreathingInterval = setInterval(() => {
+                // This represents the selected user's breathing pattern
+                if (inhaling) {
+                    // User inhales - just visual feedback
+                } else {
+                    // User exhales
+                }
+                inhaling = !inhaling;
+            }, user.rhythm);
+        }
+
+        function startMyBreathing() {
+            let inhaling = true;
+            myBreathingInterval = setInterval(() => {
+                if (inhaling) {
+                    inhale();
+                } else {
+                    exhale();
+                }
+                setTimeout(() => {
+                    if (!inhaling) resetLungs();
+                }, 1000);
+                inhaling = !inhaling;
+            }, 2800); // My breathing rhythm
+        }
+
+        function startSyncProcess() {
+            if (!selectedUser) return;
+            
+            const user = users[selectedUser];
+            const recordBtn = document.getElementById('recordBtn');
+            const recordStatus = document.getElementById('recordStatus');
+            const syncFill = document.getElementById('syncFill');
+            const syncText = document.getElementById('syncText');
+            const syncLevel = document.getElementById('syncLevel');
+            const result = document.getElementById('detectionResult');
+            
+            recordBtn.classList.remove('recording');
+            recordBtn.classList.add('syncing');
+            recordStatus.textContent = 'מסנכרן עם דפוס הנשימה של ' + user.name;
+            
+            result.innerHTML = `
+                <div class="result-icon">🔄</div>
+                <div class="result-text">מסנכרן נשימה עם ${user.name}</div>
+                <small>המערכת לומדת את הדפוס ומתאמת איתך</small>
+            `;
+
+            let syncProgress = 0;
+            syncInterval = setInterval(() => {
+                syncProgress += Math.random() * 5 + 2;
+                if (syncProgress > 100) syncProgress = 100;
+                
+                syncFill.style.width = syncProgress + '%';
+                syncLevel.textContent = Math.round(syncProgress);
+                syncText.textContent = `סנכרון: ${Math.round(syncProgress)}% - מתאם את קצב הנשימה`;
+                
+                if (syncProgress >= 95) {
+                    // Sync complete - now breathe together
+                    clearInterval(syncInterval);
+                    clearInterval(myBreathingInterval);
+                    
+                    recordBtn.classList.remove('syncing');
+                    recordStatus.textContent = `נושמים יחד עם ${user.name} - סנכרון מושלם!`;
+                    
+                    result.innerHTML = `
+                        <div class="result-icon">✨</div>
+                        <div class="result-text">סנכרון מושלם עם ${user.name}!</div>
+                        <small>אתם נושמים יחד באותו קצב - זיהוי בהצלחה</small>
+                    `;
+                    
+                    // Start synchronized breathing
+                    startSynchronizedBreathing();
+                }
+            }, 200);
+        }
+
+        function startSynchronizedBreathing() {
+            if (!selectedUser) return;
+            
+            const user = users[selectedUser];
+            let inhaling = true;
+            
+            // Both user and my lungs breathe together
+            const syncedInterval = setInterval(() => {
+                if (inhaling) {
+                    inhale();
+                } else {
+                    exhale();
+                }
+                setTimeout(() => {
+                    if (!inhaling) resetLungs();
+                }, user.rhythm * 0.
