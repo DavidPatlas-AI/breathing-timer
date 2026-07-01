@@ -1,0 +1,663 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>דמו ריאות תלת-ממדי מתקדם - שאזם נשימות</title>
+    <link rel="stylesheet" href="../06_assets/shared-styles.css">
+    <style>
+        .demo-container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 2rem;
+            margin: 2rem 0;
+        }
+        .lungs-3d-container {
+            background: rgba(255,255,255,0.1);
+            backdrop-filter: blur(15px);
+            border-radius: var(--border-radius-lg);
+            padding: 2rem;
+            border: 1px solid rgba(255,255,255,0.2);
+            height: 600px;
+            position: relative;
+            overflow: hidden;
+        }
+        #lungs-3d-canvas {
+            width: 100%;
+            height: 100%;
+            border-radius: var(--border-radius-md);
+        }
+        .controls-panel {
+            background: rgba(255,255,255,0.1);
+            backdrop-filter: blur(15px);
+            border-radius: var(--border-radius-lg);
+            padding: 2rem;
+            border: 1px solid rgba(255,255,255,0.2);
+            max-height: 600px;
+            overflow-y: auto;
+        }
+        .control-group {
+            margin-bottom: 1.5rem;
+        }
+        .control-group h3 {
+            color: var(--secondary-blue);
+            margin-bottom: 1rem;
+            font-size: 1.2rem;
+        }
+        .control-buttons {
+            display: flex;
+            gap: 0.5rem;
+            flex-wrap: wrap;
+        }
+        .control-button {
+            background: var(--gradient-button);
+            color: white;
+            border: none;
+            padding: 0.8rem 1.5rem;
+            border-radius: var(--border-radius-md);
+            font-size: 1rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: var(--transition-normal);
+        }
+        .control-button:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-medium);
+        }
+        .control-button.secondary {
+            background: var(--gradient-button-secondary);
+        }
+        .control-button.tertiary {
+            background: var(--gradient-button-tertiary);
+        }
+        .control-button.active {
+            background: var(--gradient-button-secondary);
+            box-shadow: 0 0 20px rgba(255, 107, 107, 0.5);
+        }
+        .breathing-status {
+            background: rgba(76, 175, 80, 0.2);
+            border: 1px solid var(--success-green);
+            border-radius: var(--border-radius-md);
+            padding: 1rem;
+            margin: 1rem 0;
+            text-align: center;
+        }
+        .breathing-status.inactive {
+            background: rgba(255, 152, 0, 0.2);
+            border-color: var(--warning-orange);
+        }
+        .breathing-status.active {
+            background: rgba(76, 175, 80, 0.2);
+            border-color: var(--success-green);
+            animation: pulse 2s ease-in-out infinite;
+        }
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); opacity: 0.8; }
+            50% { transform: scale(1.02); opacity: 1; }
+        }
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 1rem;
+            margin: 1rem 0;
+        }
+        .stat-card {
+            background: rgba(255,255,255,0.1);
+            border-radius: var(--border-radius-sm);
+            padding: 1rem;
+            text-align: center;
+            border: 1px solid rgba(255,255,255,0.2);
+        }
+        .stat-value {
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: var(--secondary-blue);
+            display: block;
+        }
+        .stat-label {
+            font-size: 0.9rem;
+            opacity: 0.8;
+            margin-top: 0.5rem;
+        }
+        .view-controls {
+            display: flex;
+            gap: 0.5rem;
+            margin: 1rem 0;
+        }
+        .view-button {
+            background: rgba(255,255,255,0.1);
+            color: white;
+            border: 1px solid rgba(255,255,255,0.3);
+            padding: 0.5rem 1rem;
+            border-radius: var(--border-radius-sm);
+            cursor: pointer;
+            transition: var(--transition-fast);
+        }
+        .view-button:hover {
+            background: rgba(255,255,255,0.2);
+        }
+        .view-button.active {
+            background: var(--secondary-blue);
+            border-color: var(--secondary-blue);
+        }
+        .loading-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.8);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 10;
+            border-radius: var(--border-radius-lg);
+        }
+        .loading-spinner {
+            width: 50px;
+            height: 50px;
+            border: 4px solid rgba(255,255,255,0.3);
+            border-top: 4px solid var(--secondary-blue);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        .camera-controls {
+            display: flex;
+            gap: 0.5rem;
+            margin: 1rem 0;
+        }
+        .camera-button {
+            background: rgba(255,255,255,0.1);
+            color: white;
+            border: 1px solid rgba(255,255,255,0.3);
+            padding: 0.5rem;
+            border-radius: var(--border-radius-sm);
+            cursor: pointer;
+            transition: var(--transition-fast);
+            font-size: 1.2rem;
+        }
+        .camera-button:hover {
+            background: rgba(255,255,255,0.2);
+        }
+        .breathing-graph {
+            background: rgba(255,255,255,0.1);
+            border-radius: var(--border-radius-sm);
+            padding: 1rem;
+            margin: 1rem 0;
+            height: 100px;
+            position: relative;
+        }
+        .graph-canvas {
+            width: 100%;
+            height: 100%;
+        }
+        @media (max-width: 768px) {
+            .demo-container {
+                grid-template-columns: 1fr;
+            }
+            .lungs-3d-container {
+                height: 400px;
+            }
+            .control-buttons {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header text-center">
+            <h1 class="title">🫁 דמו ריאות תלת-ממדי מתקדם</h1>
+            <p class="subtitle">מודל ריאות תלת-ממדי עם אפקטים מתקדמים, בקרות מצלמה ונתונים בזמן אמת</p>
+        </div>
+        <div class="demo-container">
+            <div class="lungs-3d-container">
+                <div id="loading-overlay" class="loading-overlay">
+                    <div class="loading-spinner"></div>
+                </div>
+                <div id="lungs-3d-canvas" style="width:100%;height:100%;"></div>
+            </div>
+            <div class="controls-panel">
+                <div class="control-group">
+                    <h3>🎮 בקרת נשימה</h3>
+                    <div class="control-buttons">
+                        <button id="start-breathing" class="control-button">התחל נשימה</button>
+                        <button id="stop-breathing" class="control-button secondary">עצור נשימה</button>
+                        <button id="reset-view" class="control-button tertiary">אפס תצוגה</button>
+                    </div>
+                </div>
+
+                <div class="breathing-status" id="breathing-status">
+                    <strong>מצב נשימה:</strong> <span id="status-text">לא פעיל</span>
+                </div>
+
+                <div class="control-group">
+                    <h3>📊 נתונים בזמן אמת</h3>
+                    <div class="stats-grid">
+                        <div class="stat-card">
+                            <span class="stat-value" id="breathing-rate">0</span>
+                            <div class="stat-label">נשימות לדקה</div>
+                        </div>
+                        <div class="stat-card">
+                            <span class="stat-value" id="breathing-depth">0%</span>
+                            <div class="stat-label">עומק נשימה</div>
+                        </div>
+                        <div class="stat-card">
+                            <span class="stat-value" id="oxygen-level">98%</span>
+                            <div class="stat-label">רמת חמצן</div>
+                        </div>
+                        <div class="stat-card">
+                            <span class="stat-value" id="heart-rate">72</span>
+                            <div class="stat-label">דופק</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="control-group">
+                    <h3>📈 גרף נשימה</h3>
+                    <div class="breathing-graph">
+                        <canvas id="breathing-graph" class="graph-canvas"></canvas>
+                    </div>
+                </div>
+
+                <div class="control-group">
+                    <h3>👁️ תצוגה</h3>
+                    <div class="view-controls">
+                        <button class="view-button active" data-view="normal">רגילה</button>
+                        <button class="view-button" data-view="wireframe">מסגרת</button>
+                        <button class="view-button" data-view="xray">רנטגן</button>
+                        <button class="view-button" data-view="thermal">תרמי</button>
+                    </div>
+                </div>
+
+                <div class="control-group">
+                    <h3>📷 בקרת מצלמה</h3>
+                    <div class="camera-controls">
+                        <button class="camera-button" onclick="zoomIn()">🔍+</button>
+                        <button class="camera-button" onclick="zoomOut()">🔍-</button>
+                        <button class="camera-button" onclick="rotateLeft()">↶</button>
+                        <button class="camera-button" onclick="rotateRight()">↷</button>
+                        <button class="camera-button" onclick="resetCamera()">🏠</button>
+                    </div>
+                </div>
+
+                <div class="control-group">
+                    <h3>🎨 אפקטים</h3>
+                    <div class="control-buttons">
+                        <button id="toggle-particles" class="control-button">חלקיקים</button>
+                        <button id="toggle-blood" class="control-button secondary">כלי דם</button>
+                        <button id="toggle-stars" class="control-button tertiary">כוכבים</button>
+                        <button id="toggle-bloom" class="control-button">זוהר</button>
+                    </div>
+                </div>
+
+                <div class="control-group">
+                    <h3>⚙️ הגדרות</h3>
+                    <div class="control-buttons">
+                        <button id="toggle-shadows" class="control-button">צללים</button>
+                        <button id="toggle-rotation" class="control-button secondary">סיבוב</button>
+                        <button id="toggle-animation" class="control-button tertiary">אנימציה</button>
+                    </div>
+                </div>
+
+                <div class="control-group">
+                    <h3>📁 טעינת מודל</h3>
+                    <div class="control-buttons">
+                        <button onclick="loadPredefinedModel('basic')" class="control-button">מודל בסיסי</button>
+                        <button onclick="loadPredefinedModel('advanced')" class="control-button secondary">מודל מתקדם</button>
+                        <button onclick="loadModelFromFile()" class="control-button tertiary">טען מקובץ</button>
+                        <button onclick="loadModelFromURL()" class="control-button">טען מ-URL</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="text-center" style="margin-top: 2rem;">
+            <a href="../index.html" class="btn btn-primary">חזרה לדף הבית</a>
+            <a href="breathing_demo.html" class="btn btn-secondary">דמו דו-ממדי</a>
+        </div>
+    </div>
+
+    <!-- Three.js & Postprocessing -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/EffectComposer.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/RenderPass.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/UnrealBloomPass.js"></script>
+    
+    <!-- מודל ריאות מתקדם -->
+    <script src="../06_assets/sample-lungs-model.js"></script>
+    
+    <script>
+    let scene, camera, renderer, composer, lungsGroup, animationId;
+    let isBreathing = false, breathingPhase = 0;
+    let currentView = 'normal';
+    let breathingData = [];
+    let graphCanvas, graphCtx;
+    const container = document.getElementById('lungs-3d-canvas');
+
+    function createLungMaterial() {
+        const texture = new THREE.TextureLoader().load('https://cdn.pixabay.com/photo/2017/01/06/19/15/texture-1954456_1280.jpg');
+        texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
+        texture.repeat.set(2,2);
+        return new THREE.MeshPhongMaterial({
+            color: 0xff6b6b,
+            shininess: 100,
+            transparent: true,
+            opacity: 0.7,
+            map: texture,
+            specular: 0xffffff
+        });
+    }
+
+    function addBronchi(group) {
+        const bronchiMat = new THREE.MeshPhongMaterial({color:0x81c784, shininess:80});
+        const leftBronchus = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.11, 0.09, 1.1, 12), bronchiMat);
+        leftBronchus.position.set(-0.5, 0.6, 0);
+        leftBronchus.rotation.z = Math.PI/6;
+        group.add(leftBronchus);
+        const rightBronchus = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.11, 0.09, 1.1, 12), bronchiMat);
+        rightBronchus.position.set(0.5, 0.6, 0);
+        rightBronchus.rotation.z = -Math.PI/6;
+        group.add(rightBronchus);
+        for(let i=0;i<4;i++){
+            const angle = Math.PI/3 + i*Math.PI/10;
+            const secBronchus = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.06, 0.04, 0.7, 8), bronchiMat);
+            secBronchus.position.set(-0.5-Math.sin(angle)*0.4, 0.1-Math.cos(angle)*0.4, 0);
+            secBronchus.rotation.z = angle;
+            group.add(secBronchus);
+            const secBronchusR = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.06, 0.04, 0.7, 8), bronchiMat);
+            secBronchusR.position.set(0.5+Math.sin(angle)*0.4, 0.1-Math.cos(angle)*0.4, 0);
+            secBronchusR.rotation.z = -angle;
+            group.add(secBronchusR);
+        }
+    }
+    function addBloodVessels(group) {
+        for(let i=0;i<8;i++){
+            const angle = i*Math.PI/4;
+            const vesselMat = new THREE.MeshPhongMaterial({color: i%2===0?0x2196f3:0xe53935, shininess:60});
+            const vessel = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.025, 0.025, 1.6, 8), vesselMat);
+            vessel.position.set(Math.cos(angle)*0.7, -0.2, Math.sin(angle)*0.7);
+            vessel.rotation.x = Math.PI/2;
+            vessel.rotation.z = angle;
+            group.add(vessel);
+        }
+    }
+    function addStarField(scene) {
+        const starGeo = new THREE.BufferGeometry();
+        const starCount = 300;
+        const positions = [];
+        for(let i=0;i<starCount;i++){
+            positions.push((Math.random()-0.5)*12, (Math.random()-0.5)*12, (Math.random()-0.5)*12);
+        }
+        starGeo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+        const starMat = new THREE.PointsMaterial({color:0xffffff, size:0.08, opacity:0.7, transparent:true});
+        const stars = new THREE.Points(starGeo, starMat);
+        scene.add(stars);
+    }
+    function initThreeLungs() {
+        scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x0c1445);
+        camera = new THREE.PerspectiveCamera(60, container.clientWidth/container.clientHeight, 0.1, 1000);
+        camera.position.set(0, 0, 6);
+        renderer = new THREE.WebGLRenderer({antialias:true, alpha:true});
+        renderer.setSize(container.clientWidth, container.clientHeight);
+        container.appendChild(renderer.domElement);
+        composer = new THREE.EffectComposer(renderer);
+        const renderPass = new THREE.RenderPass(scene, camera);
+        composer.addPass(renderPass);
+        const bloomPass = new THREE.UnrealBloomPass(
+            new THREE.Vector2(container.clientWidth, container.clientHeight),
+            0.7, 0.5, 0.85
+        );
+        composer.addPass(bloomPass);
+        scene.add(new THREE.AmbientLight(0xffffff, 0.5));
+        const dirLight = new THREE.DirectionalLight(0xffffff, 1);
+        dirLight.position.set(5,5,5);
+        scene.add(dirLight);
+        lungsGroup = new THREE.Group();
+        const leftGeo = new THREE.SphereGeometry(1, 32, 32);
+        leftGeo.scale(0.7, 1.2, 1);
+        const leftLung = new THREE.Mesh(leftGeo, createLungMaterial());
+        leftLung.position.set(-1.1, 0, 0);
+        lungsGroup.add(leftLung);
+        const rightGeo = new THREE.SphereGeometry(1, 32, 32);
+        rightGeo.scale(0.7, 1.2, 1);
+        const rightLung = new THREE.Mesh(rightGeo, createLungMaterial());
+        rightLung.position.set(1.1, 0, 0);
+        lungsGroup.add(rightLung);
+        const tracheaGeo = new THREE.CylinderGeometry(0.18, 0.18, 1.5, 16);
+        const tracheaMat = new THREE.MeshPhongMaterial({color:0x81c784, shininess:100});
+        const trachea = new THREE.Mesh(tracheaGeo, tracheaMat);
+        trachea.position.set(0, 1.2, 0);
+        lungsGroup.add(trachea);
+        addBronchi(lungsGroup);
+        addBloodVessels(lungsGroup);
+        scene.add(lungsGroup);
+        addStarField(scene);
+        window.addEventListener('resize', onWindowResize);
+        document.getElementById('loading-overlay').style.display = 'none';
+        initBreathingGraph();
+        animate();
+    }
+    function animate() {
+        animationId = requestAnimationFrame(animate);
+        lungsGroup.rotation.y += 0.005;
+        if (isBreathing) {
+            const scale = 1 + Math.sin(breathingPhase) * 0.18;
+            lungsGroup.children[0].scale.set(0.7*scale, 1.2*scale, 1*scale);
+            lungsGroup.children[1].scale.set(0.7*scale, 1.2*scale, 1*scale);
+            breathingPhase += 0.05;
+            updateBreathingGraph();
+        }
+        composer.render();
+    }
+    function onWindowResize() {
+        camera.aspect = container.clientWidth/container.clientHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(container.clientWidth, container.clientHeight);
+        composer.setSize(container.clientWidth, container.clientHeight);
+    }
+    function startBreathing() { 
+        isBreathing = true; 
+        updateBreathingStatus();
+    }
+    function stopBreathing() { 
+        isBreathing = false; 
+        updateBreathingStatus();
+    }
+    function updateBreathingStatus() {
+        const statusElement = document.getElementById('breathing-status');
+        const statusText = document.getElementById('status-text');
+        if (isBreathing) {
+            statusElement.className = 'breathing-status active';
+            statusText.textContent = 'פעיל - נושם';
+        } else {
+            statusElement.className = 'breathing-status inactive';
+            statusText.textContent = 'לא פעיל';
+        }
+    }
+    function initBreathingGraph() {
+        graphCanvas = document.getElementById('breathing-graph');
+        graphCtx = graphCanvas.getContext('2d');
+        graphCanvas.width = graphCanvas.offsetWidth;
+        graphCanvas.height = graphCanvas.offsetHeight;
+    }
+    function updateBreathingGraph() {
+        const time = Date.now() * 0.001;
+        const breathingValue = Math.sin(time * 2) * 0.5 + 0.5;
+        breathingData.push(breathingValue);
+        if (breathingData.length > 100) breathingData.shift();
+        
+        graphCtx.clearRect(0, 0, graphCanvas.width, graphCanvas.height);
+        graphCtx.strokeStyle = '#4CAF50';
+        graphCtx.lineWidth = 2;
+        graphCtx.beginPath();
+        
+        for (let i = 0; i < breathingData.length; i++) {
+            const x = (i / breathingData.length) * graphCanvas.width;
+            const y = (1 - breathingData[i]) * graphCanvas.height;
+            if (i === 0) {
+                graphCtx.moveTo(x, y);
+            } else {
+                graphCtx.lineTo(x, y);
+            }
+        }
+        graphCtx.stroke();
+    }
+    function zoomIn() {
+        camera.position.multiplyScalar(0.9);
+    }
+    function zoomOut() {
+        camera.position.multiplyScalar(1.1);
+    }
+    function rotateLeft() {
+        lungsGroup.rotation.y -= 0.5;
+    }
+    function rotateRight() {
+        lungsGroup.rotation.y += 0.5;
+    }
+    function resetCamera() {
+        camera.position.set(0, 0, 6);
+        lungsGroup.rotation.set(0, 0, 0);
+    }
+    function loadAdvancedModel() {
+        scene.remove(lungsGroup);
+        const advancedModel = new AdvancedLungsModel(scene);
+        lungsGroup = advancedModel.getGroup();
+        console.log('מודל ריאות מתקדם נטען בהצלחה');
+    }
+    function loadGLTFLungs(url) {
+        const loader = new THREE.GLTFLoader();
+        loader.load(url, (gltf) => {
+            scene.remove(lungsGroup);
+            lungsGroup = gltf.scene;
+            scene.add(lungsGroup);
+            console.log('מודל ריאות נטען בהצלחה:', gltf);
+        }, (progress) => {
+            console.log('טוען מודל:', (progress.loaded / progress.total * 100) + '%');
+        }, (error) => {
+            console.error('שגיאה בטעינת מודל:', error);
+            alert('שגיאה בטעינת מודל ריאות. נשאר עם המודל הבסיסי.');
+        });
+    }
+    function loadModelFromFile() {
+        const input = document.createElement('input');
+        input.type = 'file';
+        input.accept = '.glb,.gltf';
+        input.onchange = (e) => {
+            const file = e.target.files[0];
+            if (file) {
+                const url = URL.createObjectURL(file);
+                loadGLTFLungs(url);
+            }
+        };
+        input.click();
+    }
+    function loadModelFromURL() {
+        const url = prompt('הכנס URL למודל glTF/GLB:');
+        if (url) {
+            loadGLTFLungs(url);
+        }
+    }
+    const predefinedModels = {
+        'basic': null,
+        'advanced': 'advanced',
+        'medical': 'https://example.com/medical_lungs.glb',
+        'detailed': 'https://example.com/detailed_lungs.glb'
+    };
+    function loadPredefinedModel(modelType) {
+        if (modelType === 'basic') {
+            initThreeLungs();
+        } else if (modelType === 'advanced') {
+            loadAdvancedModel();
+        } else if (predefinedModels[modelType]) {
+            loadGLTFLungs(predefinedModels[modelType]);
+        }
+    }
+    document.addEventListener('DOMContentLoaded', () => {
+        initThreeLungs();
+        document.getElementById('start-breathing').onclick = startBreathing;
+        document.getElementById('stop-breathing').onclick = stopBreathing;
+        document.getElementById('reset-view').onclick = resetCamera;
+        
+        // View controls
+        document.querySelectorAll('.view-button').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                document.querySelectorAll('.view-button').forEach(b => b.classList.remove('active'));
+                e.target.classList.add('active');
+                currentView = e.target.dataset.view;
+                applyViewMode(currentView);
+            });
+        });
+        
+        // Effect controls
+        document.getElementById('toggle-particles').addEventListener('click', (e) => {
+            e.target.classList.toggle('active');
+        });
+        document.getElementById('toggle-blood').addEventListener('click', (e) => {
+            e.target.classList.toggle('active');
+        });
+        document.getElementById('toggle-stars').addEventListener('click', (e) => {
+            e.target.classList.toggle('active');
+        });
+        document.getElementById('toggle-bloom').addEventListener('click', (e) => {
+            e.target.classList.toggle('active');
+        });
+        document.getElementById('toggle-shadows').addEventListener('click', (e) => {
+            e.target.classList.toggle('active');
+        });
+        document.getElementById('toggle-rotation').addEventListener('click', (e) => {
+            e.target.classList.toggle('active');
+        });
+        document.getElementById('toggle-animation').addEventListener('click', (e) => {
+            e.target.classList.toggle('active');
+        });
+    });
+    function applyViewMode(mode) {
+        // Apply different view modes
+        switch(mode) {
+            case 'wireframe':
+                lungsGroup.children.forEach(child => {
+                    if (child.material) {
+                        child.material.wireframe = true;
+                    }
+                });
+                break;
+            case 'xray':
+                lungsGroup.children.forEach(child => {
+                    if (child.material) {
+                        child.material.transparent = true;
+                        child.material.opacity = 0.3;
+                        child.material.color.setHex(0x00ffff);
+                    }
+                });
+                break;
+            case 'thermal':
+                lungsGroup.children.forEach(child => {
+                    if (child.material) {
+                        child.material.color.setHex(0xff4400);
+                    }
+                });
+                break;
+            default:
+                lungsGroup.children.forEach(child => {
+                    if (child.material) {
+                        child.material.wireframe = false;
+                        child.material.opacity = 0.7;
+                        child.material.color.setHex(0xff6b6b);
+                    }
+                });
+        }
+    }
+    </script>
+</body>
+</html> 

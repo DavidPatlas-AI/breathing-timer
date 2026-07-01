@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>שאזם נשימות - אינדקס מהיר</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #0c1445 0%, #1a2980 50%, #26d0ce 100%);
+            min-height: 100vh;
+            color: white;
+            padding: 2rem;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 3rem;
+        }
+
+        .title {
+            font-size: 3rem;
+            margin-bottom: 1rem;
+            background: linear-gradient(45deg, #64b5f6, #26d0ce);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .subtitle {
+            font-size: 1.2rem;
+            opacity: 0.8;
+        }
+
+        .links-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 1.5rem;
+        }
+
+        .link-card {
+            background: rgba(255,255,255,0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 15px;
+            padding: 1.5rem;
+            border: 1px solid rgba(255,255,255,0.2);
+            transition: all 0.3s ease;
+            text-decoration: none;
+            color: white;
+            display: block;
+        }
+
+        .link-card:hover {
+            transform: translateY(-5px);
+            background: rgba(255,255,255,0.15);
+            border-color: rgba(100, 181, 246, 0.5);
+        }
+
+        .link-icon {
+            font-size: 2rem;
+            margin-bottom: 0.5rem;
+            display: block;
+        }
+
+        .link-title {
+            font-size: 1.2rem;
+            font-weight: bold;
+            margin-bottom: 0.5rem;
+            color: #64b5f6;
+        }
+
+        .link-desc {
+            font-size: 0.9rem;
+            opacity: 0.8;
+            line-height: 1.4;
+        }
+
+        .version-badge {
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            color: white;
+            padding: 0.2rem 0.5rem;
+            border-radius: 10px;
+            font-size: 0.7rem;
+            font-weight: bold;
+            display: inline-block;
+            margin-top: 0.5rem;
+        }
+
+        .footer {
+            text-align: center;
+            margin-top: 3rem;
+            padding: 2rem;
+            background: rgba(255,255,255,0.05);
+            border-radius: 15px;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+
+        @media (max-width: 768px) {
+            .title {
+                font-size: 2rem;
+            }
+            
+            .links-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1 class="title">🫁 שאזם נשימות</h1>
+            <p class="subtitle">אינדקס מהיר - הגרסאות האחרונות</p>
+        </div>
+
+        <div class="links-grid">
+            <a href="MAIN_DASHBOARD.html" class="link-card">
+                <span class="link-icon">🏠</span>
+                <div class="link-title">דשבורד ראשי</div>
+                <div class="link-desc">הדשבורד המרכזי עם ניווט לכל הדמואים</div>
+                <div class="version-badge">גרסה אחרונה</div>
+            </a>
+
+            <a href="advanced_breathing_shazam.html" class="link-card">
+                <span class="link-icon">🫁</span>
+                <div class="link-title">דשבורד מתקדם</div>
+                <div class="link-desc">הגרסה האחרונה והמתקדמת ביותר של הדשבורד הראשי</div>
+                <div class="version-badge">גרסה אחרונה</div>
+            </a>
+
+            <a href="advanced_breathing_shazam (1).html" class="link-card">
+                <span class="link-icon">🫁</span>
+                <div class="link-title">דשבורד מתקדם - גרסה 1</div>
+                <div class="link-desc">גרסה נוספת של הדשבורד המתקדם עם תכונות מתקדמות</div>
+                <div class="version-badge">גרסה נוספת</div>
+            </a>
+
+            <a href="advanced_breathing_shazam (2).html" class="link-card">
+                <span class="link-icon">🫁</span>
+                <div class="link-title">דשבורד מתקדם - גרסה 2</div>
+                <div class="link-desc">גרסה נוספת של הדשבורד המתקדם עם יכולות נוספות</div>
+                <div class="version-badge">גרסה נוספת</div>
+            </a>
+
+            <a href="biometric_breathing_system (1).html" class="link-card">
+                <span class="link-icon">🔬</span>
+                <div class="link-title">מערכת חיישנים</div>
+                <div class="link-desc">אינטגרציה עם חיישנים אמיתיים - דופק, נשימה, חמצן</div>
+                <div class="version-badge">גרסה אחרונה</div>
+            </a>
+
+            <a href="breathing_demo (1).html" class="link-card">
+                <span class="link-icon">🎯</span>
+                <div class="link-title">דמו אינטראקטיבי - גרסה 1</div>
+                <div class="link-desc">דמו חווייתי לזיהוי דפוסי נשימה</div>
+                <div class="version-badge">גרסה נוספת</div>
+            </a>
+
+            <a href="breathing_demo (2).html" class="link-card">
+                <span class="link-icon">🎯</span>
+                <div class="link-title">דמו אינטראקטיבי - גרסה 2</div>
+                <div class="link-desc">דמו חווייתי לזיהוי דפוסי נשימה</div>
+                <div class="version-badge">גרסה אחרונה</div>
+            </a>
+
+            <a href="breathing_shazam_project/02_demos/advanced_3d_breathing_demo.html" class="link-card">
+                <span class="link-icon">🎨</span>
+                <div class="link-title">דמו תלת-ממדי</div>
+                <div class="link-desc">הדמיה תלת-ממדית מתקדמת של ריאות</div>
+                <div class="version-badge">גרסה אחרונה</div>
+            </a>
+
+            <a href="breathing_shazam_landing (1).html" class="link-card">
+                <span class="link-icon">🚀</span>
+                <div class="link-title">דף נחיתה</div>
+                <div class="link-desc">דף נחיתה שיווקי מקצועי</div>
+                <div class="version-badge">גרסה אחרונה</div>
+            </a>
+
+            <a href="next_gen_biometric_system.html" class="link-card">
+                <span class="link-icon">⚡</span>
+                <div class="link-title">מערכת ביומטרית מתקדמת</div>
+                <div class="link-desc">הדור הבא של מערכת הזיהוי הביומטרי</div>
+                <div class="version-badge">גרסה אחרונה</div>
+            </a>
+
+            <a href="next_gen_biometric_system (1).html" class="link-card">
+                <span class="link-icon">⚡</span>
+                <div class="link-title">מערכת ביומטרית מתקדמת - גרסה 1</div>
+                <div class="link-desc">גרסה נוספת של הדור הבא של מערכת הזיהוי הביומטרי</div>
+                <div class="version-badge">גרסה נוספת</div>
+            </a>
+
+            <a href="breathing_data_2025-06-25.json" class="link-card">
+                <span class="link-icon">📊</span>
+                <div class="link-title">נתוני נשימה לדוגמה</div>
+                <div class="link-desc">קובץ JSON עם נתוני נשימה לדוגמה</div>
+                <div class="version-badge">נתונים</div>
+            </a>
+
+            <a href="breathing_shazam_project/index.html" class="link-card">
+                <span class="link-icon">📁</span>
+                <div class="link-title">פרויקט מאורגן</div>
+                <div class="link-desc">תיקיית הפרויקט המאורגנת עם מבנה מקצועי</div>
+                <div class="version-badge">מאורגן</div>
+            </a>
+
+            <a href="README_LATEST_VERSIONS.md" class="link-card">
+                <span class="link-icon">📖</span>
+                <div class="link-title">תיעוד מפורט</div>
+                <div class="link-desc">תיעוד מלא של כל הגרסאות והתכונות</div>
+                <div class="version-badge">עדכני</div>
+            </a>
+        </div>
+
+        <div class="footer">
+            <p>© 2025 שאזם נשימות - מערכת זיהוי ביומטרי מתקדמת</p>
+            <p style="margin-top: 0.5rem; font-size: 0.9rem; opacity: 0.7;">
+                פותח עם ❤️ בישראל | כל הגרסאות האחרונות נבדקו ועובדות
+            </p>
+        </div>
+    </div>
+</body>
+</html> 

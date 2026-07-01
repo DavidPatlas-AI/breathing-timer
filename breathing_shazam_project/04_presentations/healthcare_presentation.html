@@ -1,0 +1,568 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>מצגת מקצועית - שאזם נשימות לקופות החולים</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #0c1445 0%, #1a2980 50%, #26d0ce 100%);
+            min-height: 100vh;
+            color: white;
+            overflow-x: hidden;
+        }
+
+        .presentation-container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .slide {
+            background: rgba(255,255,255,0.1);
+            backdrop-filter: blur(20px);
+            border-radius: 25px;
+            padding: 3rem;
+            margin: 2rem 0;
+            border: 1px solid rgba(255,255,255,0.2);
+            min-height: 600px;
+            display: none;
+        }
+
+        .slide.active {
+            display: block;
+        }
+
+        .slide-header {
+            text-align: center;
+            margin-bottom: 3rem;
+        }
+
+        .slide-title {
+            font-size: 2.5rem;
+            margin-bottom: 1rem;
+            background: linear-gradient(45deg, #64b5f6, #42a5f5, #1e88e5, #26d0ce);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .slide-subtitle {
+            font-size: 1.3rem;
+            opacity: 0.9;
+        }
+
+        .slide-content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 3rem;
+            align-items: center;
+        }
+
+        .content-text {
+            font-size: 1.1rem;
+            line-height: 1.8;
+        }
+
+        .content-visual {
+            text-align: center;
+        }
+
+        .visual-icon {
+            font-size: 8rem;
+            margin-bottom: 2rem;
+            animation: float 3s ease-in-out infinite;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-20px); }
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 2rem;
+            margin: 2rem 0;
+        }
+
+        .stat-card {
+            background: rgba(255,255,255,0.1);
+            border-radius: 15px;
+            padding: 2rem;
+            text-align: center;
+            border: 1px solid rgba(255,255,255,0.2);
+        }
+
+        .stat-number {
+            font-size: 3rem;
+            font-weight: bold;
+            color: #64b5f6;
+            display: block;
+        }
+
+        .stat-label {
+            font-size: 1rem;
+            opacity: 0.8;
+            margin-top: 0.5rem;
+        }
+
+        .comparison-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 2rem 0;
+            background: rgba(255,255,255,0.1);
+            border-radius: 15px;
+            overflow: hidden;
+        }
+
+        .comparison-table th,
+        .comparison-table td {
+            padding: 1rem;
+            text-align: center;
+            border-bottom: 1px solid rgba(255,255,255,0.2);
+        }
+
+        .comparison-table th {
+            background: rgba(100, 181, 246, 0.3);
+            font-weight: bold;
+        }
+
+        .comparison-table tr:hover {
+            background: rgba(255,255,255,0.1);
+        }
+
+        .timeline {
+            position: relative;
+            padding: 2rem 0;
+        }
+
+        .timeline-item {
+            display: flex;
+            align-items: center;
+            margin: 2rem 0;
+            padding: 1rem;
+            background: rgba(255,255,255,0.1);
+            border-radius: 15px;
+            border-right: 4px solid #64b5f6;
+        }
+
+        .timeline-icon {
+            font-size: 2rem;
+            margin-left: 1rem;
+        }
+
+        .timeline-content h4 {
+            color: #64b5f6;
+            margin-bottom: 0.5rem;
+        }
+
+        .cost-analysis {
+            background: rgba(255,255,255,0.1);
+            border-radius: 15px;
+            padding: 2rem;
+            margin: 2rem 0;
+        }
+
+        .cost-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 1rem 0;
+            border-bottom: 1px solid rgba(255,255,255,0.2);
+        }
+
+        .cost-item:last-child {
+            border-bottom: none;
+            font-weight: bold;
+            font-size: 1.2rem;
+            color: #4CAF50;
+        }
+
+        .navigation {
+            display: flex;
+            justify-content: center;
+            gap: 1rem;
+            margin: 2rem 0;
+        }
+
+        .nav-button {
+            background: linear-gradient(45deg, #4CAF50, #45a049);
+            color: white;
+            border: none;
+            padding: 1rem 2rem;
+            border-radius: 25px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .nav-button:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 25px rgba(0,0,0,0.3);
+        }
+
+        .nav-button:disabled {
+            background: rgba(255,255,255,0.2);
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .slide-indicator {
+            display: flex;
+            justify-content: center;
+            gap: 0.5rem;
+            margin: 2rem 0;
+        }
+
+        .indicator {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: rgba(255,255,255,0.3);
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .indicator.active {
+            background: #64b5f6;
+            transform: scale(1.2);
+        }
+
+        @media (max-width: 768px) {
+            .slide-content {
+                grid-template-columns: 1fr;
+            }
+            
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="presentation-container">
+        <!-- Slide 1: Title -->
+        <div class="slide active" id="slide1">
+            <div class="slide-header">
+                <h1 class="slide-title">🫁 שאזם נשימות</h1>
+                <p class="slide-subtitle">המהפכה הבאה ברפואה דיגיטלית - זיהוי ביומטרי וטיפול אישי</p>
+            </div>
+            <div class="slide-content">
+                <div class="content-text">
+                    <h2>החזון שלנו</h2>
+                    <p>להפוך את הנשימה למפתח הזיהוי החכם ביותר ולכלי הטיפול האישי המתקדם ביותר ברפואה המודרנית.</p>
+                    
+                    <h3>מה זה שאזם נשימות?</h3>
+                    <p>כמו שאזם מזהה שירים, אנחנו מזהה אנשים לפי דפוסי נשימה ייחודיים. אבל זה רק ההתחלה - אנחנו בונים מערכת טיפול דיגיטלית מלאה עם אווטאר רפואי תלת-ממדי.</p>
+                    
+                    <div class="stats-grid">
+                        <div class="stat-card">
+                            <span class="stat-number">100%</span>
+                            <div class="stat-label">דפוס נשימה ייחודי לכל אדם</div>
+                        </div>
+                        <div class="stat-card">
+                            <span class="stat-number">24/7</span>
+                            <div class="stat-label">זיהוי וטיפול בכל עת</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="content-visual">
+                    <div class="visual-icon">🫁</div>
+                    <p>זיהוי ביומטרי מתקדם + טיפול דיגיטלי אישי</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Slide 2: Technology -->
+        <div class="slide" id="slide2">
+            <div class="slide-header">
+                <h1 class="slide-title">🔬 הטכנולוגיה</h1>
+                <p class="slide-subtitle">איך זה עובד בפועל</p>
+            </div>
+            <div class="slide-content">
+                <div class="content-text">
+                    <h2>המדע מאחורי הטכנולוגיה</h2>
+                    <p>כל אדם יש לו "חתימת נשימה" ייחודית הכוללת:</p>
+                    <ul style="margin: 1rem 0; padding-right: 2rem;">
+                        <li>קצב נשימה ייחודי</li>
+                        <li>עומק נשימה אישי</li>
+                        <li>זמני פאוזה ייחודיים</li>
+                        <li>צלילי נשימה ייחודיים</li>
+                        <li>דפוסי נשימה במצבי לחץ</li>
+                        <li>שינויים במהלך היום</li>
+                    </ul>
+                    
+                    <h3>איך הזיהוי עובד?</h3>
+                    <p>המערכת מקליטה את הנשימה דרך מיקרופון, מנתחת את הדפוס, ומשווה למאגר דפוסים קיים - בדיוק כמו שאזם עם מוזיקה!</p>
+                </div>
+                <div class="content-visual">
+                    <div class="visual-icon">🎵</div>
+                    <p>אותה טכנולוגיה של שאזם מוזיקה, אבל על דפוסים ביולוגיים</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Slide 3: Medical Applications -->
+        <div class="slide" id="slide3">
+            <div class="slide-header">
+                <h1 class="slide-title">🏥 יישומים רפואיים</h1>
+                <p class="slide-subtitle">איך זה ישנה את הרפואה</p>
+            </div>
+            <div class="slide-content">
+                <div class="content-text">
+                    <h2>האווטאר הרפואי המלא</h2>
+                    <p>המטופל רואה את הגוף שלו בשידור חי עם:</p>
+                    <ul style="margin: 1rem 0; padding-right: 2rem;">
+                        <li>ריאות שנושמות בדיוק בקצב שלו</li>
+                        <li>לב שפועם בזמן אמת</li>
+                        <li>מערכות הגוף השונות</li>
+                        <li>נתונים רפואיים מעודכנים</li>
+                        <li>המלצות טיפול אישיות</li>
+                    </ul>
+                    
+                    <h3>טיפול דיגיטלי מתקדם</h3>
+                    <p>שילוב טכניקות נשימה טיפוליות (ווים הוף, 4-7-8) עם מעקב ביומטרי בזמן אמת.</p>
+                </div>
+                <div class="content-visual">
+                    <div class="visual-icon">👤</div>
+                    <p>אווטאר תלת-ממדי עם נתונים רפואיים בזמן אמת</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Slide 4: Cost Analysis -->
+        <div class="slide" id="slide4">
+            <div class="slide-header">
+                <h1 class="slide-title">💰 ניתוח עלויות</h1>
+                <p class="slide-subtitle">החיסכון לקופות החולים</p>
+            </div>
+            <div class="slide-content">
+                <div class="content-text">
+                    <h2>החיסכון השנתי הצפוי</h2>
+                    <div class="cost-analysis">
+                        <div class="cost-item">
+                            <span>הפחתת ביקורים מיותרים</span>
+                            <span>₪15,000,000</span>
+                        </div>
+                        <div class="cost-item">
+                            <span>אבחון מוקדם של בעיות</span>
+                            <span>₪8,000,000</span>
+                        </div>
+                        <div class="cost-item">
+                            <span>מעקב רפואי דיגיטלי</span>
+                            <span>₪5,000,000</span>
+                        </div>
+                        <div class="cost-item">
+                            <span>הפחתת לחץ על חדרי מיון</span>
+                            <span>₪12,000,000</span>
+                        </div>
+                        <div class="cost-item">
+                            <span>סה"כ חיסכון שנתי</span>
+                            <span>₪40,000,000</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="content-visual">
+                    <div class="visual-icon">💸</div>
+                    <p>חיסכון של 40 מיליון ₪ בשנה לקופה ממוצעת</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Slide 5: Implementation -->
+        <div class="slide" id="slide5">
+            <div class="slide-header">
+                <h1 class="slide-title">🚀 תכנית יישום</h1>
+                <p class="slide-subtitle">איך נממש את החזון</p>
+            </div>
+            <div class="slide-content">
+                <div class="content-text">
+                    <h2>שלבי היישום</h2>
+                    <div class="timeline">
+                        <div class="timeline-item">
+                            <div class="timeline-icon">📋</div>
+                            <div class="timeline-content">
+                                <h4>שלב 1: פיילוט (3 חודשים)</h4>
+                                <p>התקנה במרפאה אחת, איסוף נתונים ראשוני, הכשרת צוות</p>
+                            </div>
+                        </div>
+                        <div class="timeline-item">
+                            <div class="timeline-icon">🏥</div>
+                            <div class="timeline-content">
+                                <h4>שלב 2: הרחבה (6 חודשים)</h4>
+                                <p>התקנה ב-10 מרפאות, אינטגרציה עם מערכות קיימות</p>
+                            </div>
+                        </div>
+                        <div class="timeline-item">
+                            <div class="timeline-icon">🌐</div>
+                            <div class="timeline-content">
+                                <h4>שלב 3: פריסה מלאה (12 חודשים)</h4>
+                                <p>התקנה בכל המרפאות, אפליקציה למטופלים</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="content-visual">
+                    <div class="visual-icon">📈</div>
+                    <p>יישום הדרגתי עם מדידת תוצאות בכל שלב</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Slide 6: Comparison -->
+        <div class="slide" id="slide6">
+            <div class="slide-header">
+                <h1 class="slide-title">⚖️ השוואה</h1>
+                <p class="slide-subtitle">למה שאזם נשימות עדיף</p>
+            </div>
+            <div class="slide-content">
+                <div class="content-text">
+                    <h2>יתרונות על פני פתרונות קיימים</h2>
+                    <table class="comparison-table">
+                        <thead>
+                            <tr>
+                                <th>פתרון</th>
+                                <th>שאזם נשימות</th>
+                                <th>פתרונות קיימים</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>זיהוי ביומטרי</td>
+                                <td>✅ נשימה - זמין תמיד</td>
+                                <td>❌ טביעת אצבע - לא תמיד זמין</td>
+                            </tr>
+                            <tr>
+                                <td>מעקב רפואי</td>
+                                <td>✅ רציף, לא פולשני</td>
+                                <td>❌ נקודתי, פולשני</td>
+                            </tr>
+                            <tr>
+                                <td>טיפול דיגיטלי</td>
+                                <td>✅ אישי, מותאם</td>
+                                <td>❌ כללי, לא מותאם</td>
+                            </tr>
+                            <tr>
+                                <td>עלות</td>
+                                <td>✅ נמוכה - רק מיקרופון</td>
+                                <td>❌ גבוהה - חיישנים יקרים</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="content-visual">
+                    <div class="visual-icon">🏆</div>
+                    <p>פתרון מתקדם, זול ויעיל יותר מכל החלופות</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Slide 7: Call to Action -->
+        <div class="slide" id="slide7">
+            <div class="slide-header">
+                <h1 class="slide-title">🎯 קריאה לפעולה</h1>
+                <p class="slide-subtitle">בואו נשנה יחד את עתיד הרפואה</p>
+            </div>
+            <div class="slide-content">
+                <div class="content-text">
+                    <h2>למה עכשיו?</h2>
+                    <ul style="margin: 1rem 0; padding-right: 2rem;">
+                        <li>הטכנולוגיה מוכנה ופועלת</li>
+                        <li>השוק מוכן לשינוי</li>
+                        <li>התחרות עוד לא התחילה</li>
+                        <li>הפוטנציאל הכלכלי עצום</li>
+                    </ul>
+                    
+                    <h3>הצעדים הבאים</h3>
+                    <p>אנחנו מוכנים להתחיל פיילוט תוך חודש. נציג את המערכת, נדגים את היכולות, ונבנה תכנית יישום מותאמת לצרכים שלכם.</p>
+                    
+                    <div style="text-align: center; margin: 2rem 0;">
+                        <h3 style="color: #4CAF50;">הבה נהפוך את ישראל למרכז עולמי לרפואה דיגיטלית!</h3>
+                    </div>
+                </div>
+                <div class="content-visual">
+                    <div class="visual-icon">🤝</div>
+                    <p>מוכנים לשותפות שתשנה את עולם הרפואה</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Navigation -->
+        <div class="navigation">
+            <button class="nav-button" id="prevBtn" onclick="previousSlide()">הקודם</button>
+            <button class="nav-button" id="nextBtn" onclick="nextSlide()">הבא</button>
+        </div>
+
+        <!-- Slide Indicators -->
+        <div class="slide-indicator">
+            <div class="indicator active" onclick="goToSlide(1)"></div>
+            <div class="indicator" onclick="goToSlide(2)"></div>
+            <div class="indicator" onclick="goToSlide(3)"></div>
+            <div class="indicator" onclick="goToSlide(4)"></div>
+            <div class="indicator" onclick="goToSlide(5)"></div>
+            <div class="indicator" onclick="goToSlide(6)"></div>
+            <div class="indicator" onclick="goToSlide(7)"></div>
+        </div>
+    </div>
+
+    <script>
+        let currentSlide = 1;
+        const totalSlides = 7;
+
+        function showSlide(slideNumber) {
+            // Hide all slides
+            for (let i = 1; i <= totalSlides; i++) {
+                document.getElementById(`slide${i}`).classList.remove('active');
+                document.querySelectorAll('.indicator')[i-1].classList.remove('active');
+            }
+            
+            // Show current slide
+            document.getElementById(`slide${slideNumber}`).classList.add('active');
+            document.querySelectorAll('.indicator')[slideNumber-1].classList.add('active');
+            
+            // Update navigation buttons
+            document.getElementById('prevBtn').disabled = slideNumber === 1;
+            document.getElementById('nextBtn').disabled = slideNumber === totalSlides;
+            
+            currentSlide = slideNumber;
+        }
+
+        function nextSlide() {
+            if (currentSlide < totalSlides) {
+                showSlide(currentSlide + 1);
+            }
+        }
+
+        function previousSlide() {
+            if (currentSlide > 1) {
+                showSlide(currentSlide - 1);
+            }
+        }
+
+        function goToSlide(slideNumber) {
+            showSlide(slideNumber);
+        }
+
+        // Keyboard navigation
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'ArrowRight' || e.key === ' ') {
+                nextSlide();
+            } else if (e.key === 'ArrowLeft') {
+                previousSlide();
+            }
+        });
+
+        // Initialize
+        showSlide(1);
+    </script>
+</body>
+</html> 

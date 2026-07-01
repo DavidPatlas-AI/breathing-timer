@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Breathing Shazam - Home</title>
+    <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@300;400;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Rubik', sans-serif; background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%); color: #333; line-height: 1.6; min-height: 100vh; }
+        .language-switch { position: fixed; top: 10px; right: 10px; background: rgba(0, 0, 0, 0.3); padding: 10px 15px; border-radius: 25px; z-index: 1000; backdrop-filter: blur(10px); }
+        .language-switch a { color: white; text-decoration: none; margin: 0 8px; font-weight: 600; transition: all 0.3s ease; }
+        .language-switch a:hover { color: #00eeff; text-shadow: 0 0 10px rgba(0, 238, 255, 0.5); }
+        .language-switch a.active { color: #00eeff; text-shadow: 0 0 10px rgba(0, 238, 255, 0.8); }
+        .nav-buttons { position: fixed; top: 80px; left: 20px; z-index: 999; display: flex; flex-direction: column; gap: 10px; }
+        .back-btn { position: fixed; top: 20px; left: 20px; background: rgba(255, 152, 0, 0.9); color: white; border: none; padding: 15px 25px; border-radius: 50px; font-size: 1.1em; cursor: pointer; transition: all 0.3s ease; z-index: 1000; text-decoration: none; font-weight: bold; font-family: 'Rubik', sans-serif; box-shadow: 0 4px 15px rgba(255, 152, 0, 0.3); }
+        .back-btn:hover { background: rgba(255, 167, 38, 1); transform: scale(1.05); box-shadow: 0 6px 20px rgba(255, 152, 0, 0.4); }
+        .nav-btn { background: linear-gradient(45deg, #4facfe, #00f2fe); color: white; border: none; padding: 12px 20px; border-radius: 25px; cursor: pointer; font-weight: 600; transition: all 0.3s ease; text-decoration: none; display: flex; align-items: center; gap: 8px; box-shadow: 0 4px 15px rgba(79, 172, 254, 0.3); }
+        .nav-btn:hover { transform: translateY(-3px); box-shadow: 0 8px 25px rgba(79, 172, 254, 0.4); }
+        .container { max-width: 1200px; margin: 0 auto; padding: 20px; }
+        .header { text-align: center; background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(10px); padding: 40px 20px; border-radius: 20px; margin-bottom: 30px; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1); }
+        .header h1 { font-size: 2.5em; color: #4facfe; margin-bottom: 10px; }
+        .header p { font-size: 1.2em; color: #666; max-width: 800px; margin: 0 auto; }
+        .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 20px; margin-bottom: 40px; }
+        .stat-card { background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(10px); padding: 20px; border-radius: 15px; text-align: center; box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1); transition: transform 0.3s ease; }
+        .stat-card:hover { transform: translateY(-5px); }
+        .stat-number { font-size: 2.5em; font-weight: bold; color: #4facfe; margin-bottom: 5px; }
+        .stat-label { color: #666; font-weight: 600; }
+        .section { background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(10px); padding: 30px; border-radius: 20px; margin-bottom: 30px; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1); }
+        .section h2 { color: #4facfe; margin-bottom: 20px; font-size: 1.8em; border-bottom: 3px solid #4facfe; padding-bottom: 10px; }
+        .versions-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px; }
+        .version-card { background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%); padding: 20px; border-radius: 15px; border-left: 5px solid #4facfe; transition: all 0.3s ease; cursor: pointer; }
+        .version-card:hover { transform: translateY(-5px); box-shadow: 0 10px 25px rgba(79, 172, 254, 0.2); }
+        .version-card.skeleton { opacity: 0.6; border-left-color: #ccc; }
+        .version-card.skeleton:hover { transform: none; box-shadow: none; }
+        .version-card h3 { color: #4facfe; margin-bottom: 10px; font-size: 1.3em; }
+        .version-card.skeleton h3 { color: #999; }
+        .version-card p { color: #666; margin-bottom: 15px; }
+        .version-links { display: flex; gap: 10px; flex-wrap: wrap; }
+        .version-btn { background: linear-gradient(45deg, #4facfe, #00f2fe); color: white; padding: 8px 15px; border-radius: 20px; text-decoration: none; font-size: 0.9em; font-weight: 600; transition: all 0.3s ease; }
+        .version-btn:hover { transform: translateY(-2px); box-shadow: 0 5px 15px rgba(79, 172, 254, 0.4); }
+        .version-btn.skeleton { background: #ccc; cursor: not-allowed; }
+        .version-btn.skeleton:hover { transform: none; box-shadow: none; }
+        .whatsapp-btn { background: #25D366; color: white; padding: 12px 25px; border-radius: 25px; text-decoration: none; font-weight: 600; display: inline-flex; align-items: center; gap: 8px; transition: all 0.3s ease; box-shadow: 0 4px 15px rgba(37, 211, 102, 0.3); }
+        .whatsapp-btn:hover { transform: translateY(-3px); box-shadow: 0 8px 25px rgba(37, 211, 102, 0.4); }
+        .features-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 15px; margin-top: 20px; }
+        .feature-item { background: linear-gradient(135deg, #4facfe, #00f2fe); color: white; padding: 15px; border-radius: 10px; text-align: center; font-weight: 600; }
+        .presentation-section { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 30px; border-radius: 20px; margin-bottom: 30px; text-align: center; }
+        .presentation-section h2 { color: white; border-bottom-color: white; }
+        .presentation-btn { background: rgba(255, 255, 255, 0.2); color: white; padding: 15px 30px; border-radius: 25px; text-decoration: none; font-weight: 600; display: inline-flex; align-items: center; gap: 10px; transition: all 0.3s ease; backdrop-filter: blur(10px); border: 2px solid rgba(255, 255, 255, 0.3); }
+        .presentation-btn:hover { background: rgba(255, 255, 255, 0.3); transform: translateY(-3px); box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2); }
+        @media (max-width: 768px) { .nav-buttons { position: static; flex-direction: row; justify-content: center; margin-bottom: 20px; } .header h1 { font-size: 2em; } .versions-grid { grid-template-columns: 1fr; } .stats { grid-template-columns: repeat(2, 1fr); } }
+    </style>
+</head>
+<body>
+    <!-- Back Button -->
+    <a href="../index_en.html" class="back-btn">← Back to Main Page</a>
+    
+    <!-- Language Switch -->
+    <div class="language-switch">
+        <a href="homepage.html">עברית</a> |
+        <a href="homepage_en.html" class="active">EN</a> |
+        <a href="homepage_ru.html">RU</a>
+    </div>
+    <!-- Navigation Buttons -->
+    <div class="nav-buttons">
+        <a href="../index_en.html" class="nav-btn">
+            <i class="fas fa-home"></i>
+            <span>Main Home</span>
+        </a>
+        <a href="../project_gallery_en.html" class="nav-btn">
+            <i class="fas fa-images"></i>
+            <span>Project Gallery</span>
+        </a>
+        <a href="https://wa.me/972547923366?text=Hi David! I'm interested in Breathing Shazam - an advanced biometric system for real-time breathing analysis with a professional dashboard. I'd love to hear more details about the project!" class="nav-btn whatsapp-btn" target="_blank">
+            <i class="fab fa-whatsapp"></i>
+            <span>Contact</span>
+        </a>
+    </div>
+    <div class="container">
+        <!-- Header -->
+        <div class="header">
+            <h1>🫁 Breathing Shazam</h1>
+            <p>An advanced biometric system for real-time breathing analysis. Includes a professional dashboard, health monitoring tools, and innovative technologies for identifying breathing patterns. Perfect for medical research, breathing training, and health monitoring.</p>
+        </div>
+        <!-- Project Stats -->
+        <div class="stats">
+            <div class="stat-card">
+                <div class="stat-number">8</div>
+                <div class="stat-label">Active Versions</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number">100%</div>
+                <div class="stat-label">Real-Time Analysis</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number">24/7</div>
+                <div class="stat-label">Continuous Monitoring</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number">3</div>
+                <div class="stat-label">Advanced Dashboards</div>
+            </div>
+        </div>
+        <!-- Main Features -->
+        <div class="section">
+            <h2>🌟 Key Features</h2>
+            <div class="features-list">
+                <div class="feature-item">🫁 Breathing Analysis</div>
+                <div class="feature-item">⚡ Real-Time</div>
+                <div class="feature-item">📊 Advanced Dashboard</div>
+                <div class="feature-item">🏥 Health Monitoring</div>
+                <div class="feature-item">🎯 High Accuracy</div>
+                <div class="feature-item">📱 User-Friendly Interface</div>
+            </div>
+        </div>
+        <!-- Digital Presentation -->
+        <div class="presentation-section">
+            <h2>📊 Professional Digital Presentation</h2>
+            <p style="margin-bottom: 20px; font-size: 1.1em;">
+                A professional presentation about the Breathing Shazam system - includes research, data, and advanced demonstrations
+            </p>
+            <a href="breathing_shazam_project/04_presentations/healthcare_presentation.html" class="presentation-btn" target="_blank">
+                <i class="fas fa-presentation"></i>
+                View Digital Presentation
+            </a>
+        </div>
+        <!-- Active Versions -->
+        <div class="section">
+            <h2>✅ Active Versions</h2>
+            <div class="versions-grid">
+                <div class="version-card" onclick="window.open('advanced_breathing_shazam.html', '_blank')">
+                    <h3>Breathing Shazam Advanced</h3>
+                    <p>The advanced version of the breathing analysis system</p>
+                    <div class="version-links">
+                        <a href="advanced_breathing_shazam.html" class="version-btn" target="_blank">Open</a>
+                    </div>
+                </div>
+                <div class="version-card" onclick="window.open('advanced_breathing_shazam (1).html', '_blank')">
+                    <h3>Breathing Shazam Advanced - Version 1</h3>
+                    <p>The first version of the advanced system</p>
+                    <div class="version-links">
+                        <a href="advanced_breathing_shazam (1).html" class="version-btn" target="_blank">Open</a>
+                    </div>
+                </div>
+                <div class="version-card" onclick="window.open('advanced_breathing_shazam (2).html', '_blank')">
+                    <h3>Breathing Shazam Advanced - Version 2</h3>
+                    <p>The second version with additional improvements</p>
+                    <div class="version-links">
+                        <a href="advanced_breathing_shazam (2).html" class="version-btn" target="_blank">Open</a>
+                    </div>
+                </div>
+                <div class="version-card" onclick="window.open('breathing_shazam_project/index.html', '_blank')">
+                    <h3>Breathing Shazam Project Gallery</h3>
+                    <p>A comprehensive gallery with all versions and demos</p>
+                    <div class="version-links">
+                        <a href="breathing_shazam_project/index.html" class="version-btn" target="_blank">Open Gallery</a>
+                    </div>
+                </div>
+                <div class="version-card" onclick="window.open('breathing_shazam_project/02_demos/breathing_demo.html', '_blank')">
+                    <h3>Interactive Breathing Demo</h3>
+                    <p>Interactive demo of the breathing system</p>
+                    <div class="version-links">
+                        <a href="breathing_shazam_project/02_demos/breathing_demo.html" class="version-btn" target="_blank">Open Demo</a>
+                    </div>
+                </div>
+                <div class="version-card" onclick="window.open('breathing_shazam_project/02_demos/3d_breathing_demo.html', '_blank')">
+                    <h3>3D Breathing Demo</h3>
+                    <p>Advanced 3D demo of the breathing system</p>
+                    <div class="version-links">
+                        <a href="breathing_shazam_project/02_demos/3d_breathing_demo.html" class="version-btn" target="_blank">Open 3D Demo</a>
+                    </div>
+                </div>
+                <div class="version-card" onclick="window.open('breathing_shazam_project/03_medical_applications/biometric_breathing_system.html', '_blank')">
+                    <h3>Biometric Breathing System</h3>
+                    <p>Advanced biometric system for breathing analysis</p>
+                    <div class="version-links">
+                        <a href="breathing_shazam_project/03_medical_applications/biometric_breathing_system.html" class="version-btn" target="_blank">Open System</a>
+                    </div>
+                </div>
+                <div class="version-card" onclick="window.open('breathing_shazam_project/03_medical_applications/virtual_breathing_therapy.html', '_blank')">
+                    <h3>Virtual Breathing Therapy</h3>
+                    <p>Advanced virtual breathing therapy system</p>
+                    <div class="version-links">
+                        <a href="breathing_shazam_project/03_medical_applications/virtual_breathing_therapy.html" class="version-btn" target="_blank">Open Therapy</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <!-- Old Versions / Skeletons -->
+        <div class="section">
+            <h2>📦 Old Versions / Skeletons</h2>
+            <div class="versions-grid">
+                <div class="version-card skeleton">
+                    <h3>next_gen_biometric_system.html</h3>
+                    <p>Skeleton only - not active</p>
+                    <div class="version-links">
+                        <span class="version-btn skeleton">Skeleton Only</span>
+                    </div>
+                </div>
+                <div class="version-card skeleton">
+                    <h3>next_gen_biometric_system (1).html</h3>
+                    <p>Skeleton only - not active</p>
+                    <div class="version-links">
+                        <span class="version-btn skeleton">Skeleton Only</span>
+                    </div>
+                </div>
+                <div class="version-card skeleton">
+                    <h3>biometric_breathing_system (1).html</h3>
+                    <p>Skeleton only - not active</p>
+                    <div class="version-links">
+                        <span class="version-btn skeleton">Skeleton Only</span>
+                    </div>
+                </div>
+                <div class="version-card skeleton">
+                    <h3>breathing_demo (1).html</h3>
+                    <p>Skeleton only - not active</p>
+                    <div class="version-links">
+                        <span class="version-btn skeleton">Skeleton Only</span>
+                    </div>
+                </div>
+                <div class="version-card skeleton">
+                    <h3>breathing_demo (2).html</h3>
+                    <p>Skeleton only - not active</p>
+                    <div class="version-links">
+                        <span class="version-btn skeleton">Skeleton Only</span>
+                    </div>
+                </div>
+                <div class="version-card skeleton">
+                    <h3>MAIN_DASHBOARD.html</h3>
+                    <p>Skeleton only - not active</p>
+                    <div class="version-links">
+                        <span class="version-btn skeleton">Skeleton Only</span>
+                    </div>
+                </div>
+                <div class="version-card skeleton">
+                    <h3>INDEX.html</h3>
+                    <p>Skeleton only - not active</p>
+                    <div class="version-links">
+                        <span class="version-btn skeleton">Skeleton Only</span>
+                    </div>
+                </div>
+                <div class="version-card skeleton">
+                    <h3>breathing_shazam_landing (1).html</h3>
+                    <p>Skeleton only - not active</p>
+                    <div class="version-links">
+                        <span class="version-btn skeleton">Skeleton Only</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <!-- Contact Section -->
+        <div class="section">
+            <h2>📞 Contact</h2>
+            <p style="text-align: center; margin-bottom: 20px; font-size: 1.1em;">
+                Have questions about the project? Want to hear about more features?
+            </p>
+            <div style="text-align: center;">
+                <a href="https://wa.me/972547923366?text=Hi David! I'm interested in Breathing Shazam - an advanced biometric system for real-time breathing analysis with a professional dashboard. I'd love to hear more details about the project!" class="whatsapp-btn" target="_blank">
+                    <i class="fab fa-whatsapp"></i>
+                    Contact via WhatsApp
+                </a>
+            </div>
+        </div>
+    </div>
+    <script>
+        // Smooth scrolling for navigation
+        document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+            anchor.addEventListener('click', function (e) {
+                e.preventDefault();
+                document.querySelector(this.getAttribute('href')).scrollIntoView({
+                    behavior: 'smooth'
+                });
+            });
+        });
+        // Add hover effects to version cards
+        document.querySelectorAll('.version-card:not(.skeleton)').forEach(card => {
+            card.addEventListener('mouseenter', function() {
+                this.style.transform = 'translateY(-8px) scale(1.02)';
+            });
+            card.addEventListener('mouseleave', function() {
+                this.style.transform = 'translateY(0) scale(1)';
+            });
+        });
+    </script>
+</body>
+</html> 

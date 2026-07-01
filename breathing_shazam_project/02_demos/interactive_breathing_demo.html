@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>דמו אינטראקטיבי - שאזם נשימות</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #0c1445 0%, #1a2980 50%, #26d0ce 100%);
+            min-height: 100vh;
+            color: white;
+            overflow-x: hidden;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .header {
+            text-align: center;
+            padding: 2rem 0;
+        }
+
+        .title {
+            font-size: 2.5rem;
+            margin-bottom: 1rem;
+            background: linear-gradient(45deg, #fff, #64b5f6);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .demo-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 3rem;
+            margin: 3rem 0;
+        }
+
+        .breathing-panel {
+            background: rgba(255,255,255,0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 25px;
+            padding: 3rem;
+            text-align: center;
+            border: 1px solid rgba(255,255,255,0.2);
+        }
+
+        .breathing-visualization {
+            position: relative;
+            width: 300px;
+            height: 200px;
+            margin: 2rem auto;
+            background: rgba(0,0,0,0.3);
+            border-radius: 15px;
+            overflow: hidden;
+        }
+
+        .breathing-wave {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(45deg, #4CAF50, #45a049);
+            clip-path: polygon(0 100%, 0 50%, 100% 50%, 100% 100%);
+            transition: all 0.8s ease-in-out;
+        }
+
+        .breathing-controls {
+            margin: 2rem 0;
+        }
+
+        .control-button {
+            background: linear-gradient(45deg, #4CAF50, #45a049);
+            color: white;
+            border: none;
+            padding: 1rem 2rem;
+            border-radius: 25px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            cursor: pointer;
+            margin: 0.5rem;
+            transition: all 0.3s ease;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        }
+
+        .control-button:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 25px rgba(0,0,0,0.3);
+        }
+
+        .control-button.active {
+            background: linear-gradient(45deg, #ff6b6b, #ee5a52);
+        }
+
+        .identification-panel {
+            background: rgba(255,255,255,0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 25px;
+            padding: 3rem;
+            border: 1px solid rgba(255,255,255,0.2);
+        }
+
+        .user-profiles {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 1rem;
+            margin: 2rem 0;
+        }
+
+        .user-card {
+            background: rgba(255,255,255,0.15);
+            border-radius: 15px;
+            padding: 1.5rem;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border: 2px solid transparent;
+        }
+
+        .user-card:hover {
+            transform: translateY(-5px);
+            border-color: rgba(255,255,255,0.5);
+        }
+
+        .user-card.selected {
+            border-color: #4CAF50;
+            background: rgba(76,175,80,0.2);
+        }
+
+        .user-avatar {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            margin: 0 auto 1rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2rem;
+            background: linear-gradient(45deg, #667eea, #764ba2);
+        }
+
+        .user-name {
+            font-weight: bold;
+            margin-bottom: 0.5rem;
+        }
+
+        .user-pattern {
+            font-size: 0.8rem;
+            opacity: 0.8;
+        }
+
+        .recognition-status {
+            background: rgba(255,255,255,0.1);
+            border-radius: 15px;
+            padding: 2rem;
+            margin: 2rem 0;
+            text-align: center;
+        }
+
+        .status-indicator {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            margin: 0 auto 1rem;
+            background: #ff9800;
+            animation: pulse 2s ease-in-out infinite;
+        }
+
+        .status-indicator.recognized {
+            background: #4CAF50;
+            animation: none;
+        }
+
+        .status-indicator.searching {
+            background: #2196F3;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); opacity: 0.8; }
+            50% { transform: scale(1.1); opacity: 1; }
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .pattern-display {
+            background: rgba(0,0,0,0.3);
+            border-radius: 10px;
+            padding: 1rem;
+            margin: 1rem 0;
+            font-family: monospace;
+            font-size: 0.9rem;
+            text-align: left;
+        }
+
+        .comparison-section {
+            background: rgba(255,255,255,0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 25px;
+            padding: 3rem;
+            margin: 3rem 0;
+            text-align: center;
+        }
+
+        .comparison-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 2rem;
+            margin: 2rem 0;
+        }
+
+        .comparison-item {
+            background: rgba(255,255,255,0.1);
+            border-radius: 15px;
+            padding: 2rem;
+            text-align: center;
+        }
+
+        .comparison-icon {
+            font-size: 3rem;
+            margin-bottom: 1rem;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 20px;
+            background: rgba(255,255,255,0.2);
+            border-radius: 10px;
+            overflow: hidden;
+            margin: 1rem 0;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(45deg, #4CAF50, #45a049);
+            width: 0%;
+            transition: width 0.5s ease;
+        }
+
+        @media (max-width: 768px) {
+            .demo-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .user-profiles {
+                grid-template-columns: 1fr;
+            }
+            
+            .comparison-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1 class="title">🫁 דמו אינטראקטיבי - שאזם נשימות</h1>
+            <p style="font-size: 1.2rem; opacity: 0.9;">
+                חווה איך זיהוי אנשים לפי דפוסי נשימה עובד בפועל
+            </p>
+        </div>
+
+        <div class="demo-grid">
+            <div class="breathing-panel">
+                <h2>🎤 הקלטת נשימה</h2>
+                <p>בחר משתמש וצור דפוס נשימה ייחודי</p>
+                
+                <div class="breathing-visualization">
+                    <div class="breathing-wave" id="breathingWave"></div>
+                </div>
+                
+                <div class="breathing-controls">
+                    <button class="control-button" id="startBtn">התחל הקלטה</button>
+                    <button class="control-button" id="stopBtn" disabled>עצור הקלטה</button>
+                </div>
+                
+                <div class="pattern-display" id="patternDisplay">
+                    ממתין להתחלת הקלטה...
+                </div>
+            </div>
+
+            <div class="identification-panel">
+                <h2>🔍 זיהוי בזמן אמת</h2>
+                <p>המערכת מחפשת התאמה במאגר הדפוסים</p>
+                
+                <div class="recognition-status">
+                    <div class="status-indicator" id="statusIndicator"></div>
+                    <div id="statusText">ממתין להתחלת זיהוי...</div>
+                </div>
+                
+                <div class="user-profiles">
+                    <div class="user-card" data-user="user1">
+                        <div class="user-avatar">👨‍⚕️</div>
+                        <div class="user-name">ד"ר כהן</div>
+                        <div class="user-pattern">דפוס נשימה רגוע</div>
+                    </div>
+                    <div class="user-card" data-user="user2">
+                        <div class="user-avatar">👩‍⚕️</div>
+                        <div class="user-name">ד"ר לוי</div>
+                        <div class="user-pattern">דפוס נשימה מהיר</div>
+                    </div>
+                    <div class="user-card" data-user="user3">
+                        <div class="user-avatar">👨‍💼</div>
+                        <div class="user-name">מר גולדברג</div>
+                        <div class="user-pattern">דפוס נשימה עמוק</div>
+                    </div>
+                    <div class="user-card" data-user="user4">
+                        <div class="user-avatar">👩‍🎓</div>
+                        <div class="user-name">גב' רוזן</div>
+                        <div class="user-pattern">דפוס נשימה לא סדיר</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="comparison-section">
+            <h2>📊 השוואה: שאזם מוזיקה vs שאזם נשימות</h2>
+            <div class="comparison-grid">
+                <div class="comparison-item">
+                    <div class="comparison-icon">🎵</div>
+                    <h3>שאזם מוזיקה</h3>
+                    <p>מזהה שירים לפי טביעת אצבע אקוסטית</p>
+                    <div class="progress-bar">
+                        <div class="progress-fill" id="musicProgress"></div>
+                    </div>
+                    <div id="musicStatus">מאגר: 100+ מיליון שירים</div>
+                </div>
+                <div class="comparison-item">
+                    <div class="comparison-icon">🫁</div>
+                    <h3>שאזם נשימות</h3>
+                    <p>מזהה אנשים לפי טביעת אצבע ביולוגית</p>
+                    <div class="progress-bar">
+                        <div class="progress-fill" id="breathingProgress"></div>
+                    </div>
+                    <div id="breathingStatus">מאגר: מתפתח</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let isRecording = false;
+        let selectedUser = null;
+        let breathingPattern = [];
+        let recognitionInterval;
+
+        // User selection
+        document.querySelectorAll('.user-card').forEach(card => {
+            card.addEventListener('click', function() {
+                document.querySelectorAll('.user-card').forEach(c => c.classList.remove('selected'));
+                this.classList.add('selected');
+                selectedUser = this.dataset.user;
+                updatePatternDisplay();
+            });
+        });
+
+        // Breathing controls
+        document.getElementById('startBtn').addEventListener('click', function() {
+            if (!selectedUser) {
+                alert('בחר משתמש תחילה!');
+                return;
+            }
+            
+            isRecording = true;
+            this.disabled = true;
+            document.getElementById('stopBtn').disabled = false;
+            this.classList.add('active');
+            
+            startBreathingSimulation();
+            startRecognition();
+        });
+
+        document.getElementById('stopBtn').addEventListener('click', function() {
+            isRecording = false;
+            this.disabled = true;
+            document.getElementById('startBtn').disabled = false;
+            document.getElementById('startBtn').classList.remove('active');
+            
+            stopBreathingSimulation();
+            stopRecognition();
+        });
+
+        function startBreathingSimulation() {
+            const wave = document.getElementById('breathingWave');
+            let phase = 0;
+            
+            const animate = () => {
+                if (!isRecording) return;
+                
+                const height = 50 + Math.sin(phase) * 40;
+                wave.style.clipPath = `polygon(0 100%, 0 ${100-height}%, 100% ${100-height}%, 100% 100%)`;
+                
+                // Record breathing pattern
+                breathingPattern.push(height);
+                if (breathingPattern.length > 50) {
+                    breathingPattern.shift();
+                }
+                
+                updatePatternDisplay();
+                phase += 0.1;
+                requestAnimationFrame(animate);
+            };
+            
+            animate();
+        }
+
+        function stopBreathingSimulation() {
+            const wave = document.getElementById('breathingWave');
+            wave.style.clipPath = 'polygon(0 100%, 0 50%, 100% 50%, 100% 100%)';
+        }
+
+        function updatePatternDisplay() {
+            const display = document.getElementById('patternDisplay');
+            if (breathingPattern.length === 0) {
+                display.textContent = 'ממתין להתחלת הקלטה...';
+                return;
+            }
+            
+            const pattern = breathingPattern.slice(-20).map(h => Math.round(h)).join(' ');
+            display.textContent = `דפוס נוכחי: ${pattern}`;
+        }
+
+        function startRecognition() {
+            const statusIndicator = document.getElementById('statusIndicator');
+            const statusText = document.getElementById('statusText');
+            
+            statusIndicator.className = 'status-indicator searching';
+            statusText.textContent = 'מחפש התאמה במאגר...';
+            
+            let progress = 0;
+            recognitionInterval = setInterval(() => {
+                progress += Math.random() * 15;
+                if (progress >= 100) {
+                    progress = 100;
+                    clearInterval(recognitionInterval);
+                    
+                    // Simulate recognition
+                    setTimeout(() => {
+                        statusIndicator.className = 'status-indicator recognized';
+                        statusText.textContent = `זוהה: ${getUserName(selectedUser)} - התאמה: ${Math.round(85 + Math.random() * 15)}%`;
+                        
+                        // Update progress bars
+                        document.getElementById('musicProgress').style.width = '100%';
+                        document.getElementById('breathingProgress').style.width = '85%';
+                        document.getElementById('breathingStatus').textContent = 'מאגר: מתפתח - זיהוי מוצלח!';
+                    }, 500);
+                }
+            }, 200);
+        }
+
+        function stopRecognition() {
+            if (recognitionInterval) {
+                clearInterval(recognitionInterval);
+            }
+            
+            const statusIndicator = document.getElementById('statusIndicator');
+            const statusText = document.getElementById('statusText');
+            
+            statusIndicator.className = 'status-indicator';
+            statusText.textContent = 'ממתין להתחלת זיהוי...';
+        }
+
+        function getUserName(userId) {
+            const names = {
+                'user1': 'ד"ר כהן',
+                'user2': 'ד"ר לוי',
+                'user3': 'מר גולדברג',
+                'user4': 'גב\' רוזן'
+            };
+            return names[userId] || 'לא ידוע';
+        }
+
+        // Initialize progress bars
+        document.getElementById('musicProgress').style.width = '100%';
+        document.getElementById('breathingProgress').style.width = '60%';
+    </script>
+</body>
+</html> 

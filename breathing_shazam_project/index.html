@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>שאזם נשימות - פרויקט זיהוי ביומטרי וטיפול דיגיטלי</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #0c1445 0%, #1a2980 50%, #26d0ce 100%);
+            min-height: 100vh;
+            color: white;
+            overflow-x: hidden;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .header {
+            text-align: center;
+            padding: 3rem 0;
+            background: rgba(255,255,255,0.05);
+            backdrop-filter: blur(20px);
+            border-radius: 25px;
+            margin-bottom: 3rem;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .title {
+            font-size: 3rem;
+            margin-bottom: 1rem;
+            background: linear-gradient(45deg, #64b5f6, #42a5f5, #1e88e5, #26d0ce);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            animation: glow 3s ease-in-out infinite alternate;
+        }
+
+        @keyframes glow {
+            from { filter: drop-shadow(0 0 20px rgba(100, 181, 246, 0.5)); }
+            to { filter: drop-shadow(0 0 40px rgba(100, 181, 246, 0.8)); }
+        }
+
+        .subtitle {
+            font-size: 1.3rem;
+            opacity: 0.9;
+            margin-bottom: 2rem;
+        }
+
+        .project-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+            gap: 2rem;
+            margin: 3rem 0;
+        }
+
+        .project-card {
+            background: rgba(255,255,255,0.1);
+            backdrop-filter: blur(15px);
+            border-radius: 20px;
+            padding: 2rem;
+            border: 1px solid rgba(255,255,255,0.2);
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+
+        .project-card:hover {
+            transform: translateY(-10px);
+            box-shadow: 0 20px 40px rgba(0,0,0,0.3);
+            border-color: rgba(100, 181, 246, 0.5);
+        }
+
+        .card-icon {
+            font-size: 3rem;
+            margin-bottom: 1rem;
+            text-align: center;
+        }
+
+        .card-title {
+            font-size: 1.5rem;
+            font-weight: bold;
+            margin-bottom: 1rem;
+            color: #64b5f6;
+        }
+
+        .card-description {
+            font-size: 1rem;
+            line-height: 1.6;
+            opacity: 0.9;
+            margin-bottom: 1.5rem;
+        }
+
+        .card-links {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .card-link {
+            background: linear-gradient(45deg, #4CAF50, #45a049);
+            color: white;
+            text-decoration: none;
+            padding: 0.8rem 1.5rem;
+            border-radius: 15px;
+            text-align: center;
+            font-weight: bold;
+            transition: all 0.3s ease;
+        }
+
+        .card-link:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(0,0,0,0.2);
+        }
+
+        .card-link.secondary {
+            background: linear-gradient(45deg, #ff6b6b, #ee5a52);
+        }
+
+        .card-link.tertiary {
+            background: linear-gradient(45deg, #ff9800, #f57c00);
+        }
+
+        .stats-section {
+            background: rgba(255,255,255,0.1);
+            backdrop-filter: blur(15px);
+            border-radius: 20px;
+            padding: 3rem;
+            margin: 3rem 0;
+            text-align: center;
+            border: 1px solid rgba(255,255,255,0.2);
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 2rem;
+            margin-top: 2rem;
+        }
+
+        .stat-item {
+            text-align: center;
+        }
+
+        .stat-number {
+            font-size: 2.5rem;
+            font-weight: bold;
+            color: #64b5f6;
+            display: block;
+        }
+
+        .stat-label {
+            font-size: 1rem;
+            opacity: 0.8;
+            margin-top: 0.5rem;
+        }
+
+        .footer {
+            text-align: center;
+            padding: 2rem 0;
+            opacity: 0.8;
+            font-size: 0.9rem;
+        }
+
+        @media (max-width: 768px) {
+            .title {
+                font-size: 2rem;
+            }
+            
+            .project-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .stats-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1 class="title">🫁 שאזם נשימות</h1>
+            <p class="subtitle">פרויקט זיהוי ביומטרי וטיפול דיגיטלי מתקדם</p>
+            <p style="font-size: 1.1rem; opacity: 0.8;">
+                המהפכה הבאה ברפואה דיגיטלית - זיהוי אנשים לפי נשימה וטיפול אישי מתקדם
+            </p>
+        </div>
+
+        <div class="project-grid">
+            <!-- Landing Pages -->
+            <div class="project-card">
+                <div class="card-icon">🏠</div>
+                <div class="card-title">דפי נחיתה</div>
+                <div class="card-description">
+                    דפי נחיתה מקצועיים שמציגים את החזון והטכנולוגיה של שאזם נשימות.
+                    כולל הסברים מפורטים, השוואות, וקריאה לפעולה.
+                </div>
+                <div class="card-links">
+                    <a href="01_landing_pages/breathing_shazam_landing.html" class="card-link">
+                        דף נחיתה ראשי
+                    </a>
+                </div>
+            </div>
+
+            <!-- Demos -->
+            <div class="project-card">
+                <div class="card-icon">🎮</div>
+                <div class="card-title">הדגמות אינטראקטיביות</div>
+                <div class="card-description">
+                    דמואים מתקדמים שמדגימים איך הטכנולוגיה עובדת בפועל.
+                    כולל זיהוי נשימה, הדמיות ריאות, וממשקים אינטראקטיביים.
+                </div>
+                <div class="card-links">
+                    <a href="02_demos/breathing_demo.html" class="card-link">
+                        דמו בסיסי
+                    </a>
+                    <a href="02_demos/interactive_breathing_demo.html" class="card-link secondary">
+                        דמו מתקדם
+                    </a>
+                </div>
+            </div>
+
+            <!-- Medical Applications -->
+            <div class="project-card">
+                <div class="card-icon">🏥</div>
+                <div class="card-title">יישומים רפואיים</div>
+                <div class="card-description">
+                    מערכות רפואיות מתקדמות עם אווטאר תלת-ממדי, טיפול דיגיטלי,
+                    ומעקב ביומטרי בזמן אמת.
+                </div>
+                <div class="card-links">
+                    <a href="03_medical_applications/biometric_breathing_system.html" class="card-link">
+                        מערכת ביומטרית
+                    </a>
+                    <a href="03_medical_applications/virtual_breathing_therapy.html" class="card-link secondary">
+                        טיפול וירטואלי
+                    </a>
+                </div>
+            </div>
+
+            <!-- Presentations -->
+            <div class="project-card">
+                <div class="card-icon">📊</div>
+                <div class="card-title">מצגות מקצועיות</div>
+                <div class="card-description">
+                    מצגות לקופות חולים, משקיעים ושותפים פוטנציאליים.
+                    כולל ניתוח עלויות, תכנית יישום, ופוטנציאל עסקי.
+                </div>
+                <div class="card-links">
+                    <a href="04_presentations/healthcare_presentation.html" class="card-link">
+                        מצגת לקופות חולים
+                    </a>
+                </div>
+            </div>
+
+            <!-- Documentation -->
+            <div class="project-card">
+                <div class="card-icon">📚</div>
+                <div class="card-title">תיעוד ומחקר</div>
+                <div class="card-description">
+                    מסמכי מחקר, תיעוד טכני, ונתוני שוק.
+                    כולל מחקר שוק בנושא נשימות ותיעוד הפרויקט.
+                </div>
+                <div class="card-links">
+                    <a href="05_documentation/מחקר שוק בנושא נשימות.pdf" class="card-link">
+                        מחקר שוק
+                    </a>
+                    <a href="README.md" class="card-link secondary">
+                        תיעוד הפרויקט
+                    </a>
+                </div>
+            </div>
+
+            <!-- Assets -->
+            <div class="project-card">
+                <div class="card-icon">🎨</div>
+                <div class="card-title">קבצי מדיה</div>
+                <div class="card-description">
+                    קבצי עיצוב, תמונות, אייקונים וקבצי מדיה נוספים
+                    המשמשים בפרויקט.
+                </div>
+                <div class="card-links">
+                    <a href="06_assets/" class="card-link tertiary">
+                        תיקיית קבצים
+                    </a>
+                </div>
+            </div>
+
+            <!-- New 3D Breathing Demo -->
+            <div class="demo-card">
+                <div class="demo-icon">🫁</div>
+                <h3>דמו נשימה אינטראקטיבי</h3>
+                <p>חווה את מערכת זיהוי הנשימה בפעולה עם אנימציות דו-ממדיות</p>
+                <a href="02_demos/breathing_demo.html" class="btn btn-primary">התחל דמו</a>
+            </div>
+
+            <div class="demo-card">
+                <div class="demo-icon">🎮</div>
+                <h3>דמו ריאות תלת-ממדי</h3>
+                <p>מודל ריאות תלת-ממדי מתקדם עם אנימציות מציאותיות</p>
+                <a href="02_demos/3d_breathing_demo.html" class="btn btn-primary">התחל דמו</a>
+            </div>
+        </div>
+
+        <div class="stats-section">
+            <h2>📈 נתוני הפרויקט</h2>
+            <div class="stats-grid">
+                <div class="stat-item">
+                    <span class="stat-number">6</span>
+                    <div class="stat-label">תיקיות פרויקט</div>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-number">8+</span>
+                    <div class="stat-label">קבצי HTML</div>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-number">95%</span>
+                    <div class="stat-label">דיוק זיהוי</div>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-number">40M</span>
+                    <div class="stat-label">חיסכון שנתי ₪</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="footer">
+            <p>🫁 שאזם נשימות - פרויקט פיתוח מתקדם © 2024</p>
+            <p>טכנולוגיה מהפכנית שמשלבת זיהוי ביומטרי וטיפול דיגיטלי</p>
+        </div>
+    </div>
+
+    <script>
+        // Add some interactive effects
+        document.querySelectorAll('.project-card').forEach(card => {
+            card.addEventListener('click', function(e) {
+                if (e.target.tagName !== 'A') {
+                    // If not clicking on a link, add a subtle animation
+                    this.style.transform = 'scale(0.98)';
+                    setTimeout(() => {
+                        this.style.transform = 'translateY(-10px)';
+                    }, 150);
+                }
+            });
+        });
+
+        // Add breathing animation to the title
+        const title = document.querySelector('.title');
+        let breathPhase = 0;
+        
+        setInterval(() => {
+            breathPhase += 0.02;
+            const scale = 1 + Math.sin(breathPhase) * 0.02;
+            title.style.transform = `scale(${scale})`;
+        }, 50);
+    </script>
+</body>
+</html> 

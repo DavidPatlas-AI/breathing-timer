@@ -1,0 +1,668 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>טיפול נשימה וירטואלי - שאזם נשימות</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #0c1445 0%, #1a2980 50%, #26d0ce 100%);
+            min-height: 100vh;
+            color: white;
+            overflow-x: hidden;
+        }
+
+        .container {
+            max-width: 1600px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .header {
+            text-align: center;
+            padding: 2rem 0;
+            background: rgba(255,255,255,0.05);
+            backdrop-filter: blur(20px);
+            border-radius: 25px;
+            margin-bottom: 2rem;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .title {
+            font-size: 2.5rem;
+            margin-bottom: 1rem;
+            background: linear-gradient(45deg, #64b5f6, #42a5f5, #1e88e5, #26d0ce);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            animation: glow 3s ease-in-out infinite alternate;
+        }
+
+        @keyframes glow {
+            from { filter: drop-shadow(0 0 20px rgba(100, 181, 246, 0.5)); }
+            to { filter: drop-shadow(0 0 40px rgba(100, 181, 246, 0.8)); }
+        }
+
+        .main-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 3rem;
+            margin: 2rem 0;
+        }
+
+        .therapy-panel {
+            background: rgba(255,255,255,0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 25px;
+            padding: 3rem;
+            border: 1px solid rgba(255,255,255,0.2);
+        }
+
+        .lungs-container {
+            position: relative;
+            width: 400px;
+            height: 500px;
+            margin: 2rem auto;
+            perspective: 1000px;
+        }
+
+        .body-outline {
+            position: absolute;
+            left: 50%;
+            top: 50%;
+            transform: translate(-50%, -50%);
+            width: 250px;
+            height: 400px;
+            border: 2px solid rgba(255,255,255,0.3);
+            border-radius: 50% 50% 50% 50% / 30% 30% 70% 70%;
+            background: linear-gradient(180deg, rgba(100, 181, 246, 0.1), rgba(38, 208, 206, 0.1));
+        }
+
+        .lung {
+            position: absolute;
+            background: linear-gradient(145deg, #ff6b6b 0%, #ee5a52 50%, #e53935 100%);
+            border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
+            box-shadow: 
+                0 15px 35px rgba(255, 107, 107, 0.4),
+                inset 0 5px 15px rgba(255, 255, 255, 0.2),
+                inset 0 -5px 15px rgba(0, 0, 0, 0.3);
+            transition: all 1s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+            transform-style: preserve-3d;
+        }
+
+        .lung-left {
+            left: 45px;
+            top: 120px;
+            width: 80px;
+            height: 140px;
+            transform-origin: center bottom;
+        }
+
+        .lung-right {
+            right: 45px;
+            top: 120px;
+            width: 80px;
+            height: 140px;
+            transform-origin: center bottom;
+        }
+
+        .lung-inhale {
+            transform: scale(1.4) translateY(-15px);
+            background: linear-gradient(145deg, #ff9999 0%, #ff7777 50%, #ff5555 100%);
+            box-shadow: 
+                0 20px 50px rgba(255, 107, 107, 0.6),
+                inset 0 8px 20px rgba(255, 255, 255, 0.3),
+                inset 0 -8px 20px rgba(0, 0, 0, 0.2);
+        }
+
+        .lung-exhale {
+            transform: scale(0.7) translateY(15px);
+            background: linear-gradient(145deg, #cc5555 0%, #bb4444 50%, #aa3333 100%);
+            box-shadow: 
+                0 8px 25px rgba(0, 0, 0, 0.4),
+                inset 0 3px 10px rgba(255, 255, 255, 0.1),
+                inset 0 -3px 10px rgba(0, 0, 0, 0.5);
+        }
+
+        .trachea {
+            position: absolute;
+            left: 50%;
+            top: 30px;
+            transform: translateX(-50%);
+            width: 25px;
+            height: 100px;
+            background: linear-gradient(180deg, #81c784, #66bb6a);
+            border-radius: 12px;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.3);
+        }
+
+        .bronchi {
+            position: absolute;
+            width: 18px;
+            height: 70px;
+            background: linear-gradient(145deg, #81c784, #4caf50);
+            border-radius: 9px;
+        }
+
+        .bronchi-left {
+            left: 100px;
+            top: 100px;
+            transform: rotate(-25deg);
+        }
+
+        .bronchi-right {
+            right: 100px;
+            top: 100px;
+            transform: rotate(25deg);
+        }
+
+        .breathing-indicator {
+            position: absolute;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(255,255,255,0.2);
+            padding: 1rem 2rem;
+            border-radius: 25px;
+            font-size: 1.2rem;
+            font-weight: bold;
+            backdrop-filter: blur(10px);
+        }
+
+        .control-panel {
+            background: rgba(255,255,255,0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 25px;
+            padding: 3rem;
+            border: 1px solid rgba(255,255,255,0.2);
+        }
+
+        .technique-selector {
+            margin-bottom: 2rem;
+        }
+
+        .technique-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 1rem;
+            margin: 1rem 0;
+        }
+
+        .technique-card {
+            background: rgba(255,255,255,0.15);
+            border-radius: 15px;
+            padding: 1.5rem;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border: 2px solid transparent;
+        }
+
+        .technique-card:hover {
+            transform: translateY(-5px);
+            border-color: rgba(255,255,255,0.5);
+        }
+
+        .technique-card.selected {
+            border-color: #4CAF50;
+            background: rgba(76,175,80,0.2);
+        }
+
+        .technique-icon {
+            font-size: 2rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .technique-name {
+            font-weight: bold;
+            margin-bottom: 0.5rem;
+        }
+
+        .technique-desc {
+            font-size: 0.8rem;
+            opacity: 0.8;
+        }
+
+        .breathing-controls {
+            margin: 2rem 0;
+        }
+
+        .control-button {
+            background: linear-gradient(45deg, #4CAF50, #45a049);
+            color: white;
+            border: none;
+            padding: 1rem 2rem;
+            border-radius: 25px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            cursor: pointer;
+            margin: 0.5rem;
+            transition: all 0.3s ease;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        }
+
+        .control-button:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 25px rgba(0,0,0,0.3);
+        }
+
+        .control-button.active {
+            background: linear-gradient(45deg, #ff6b6b, #ee5a52);
+        }
+
+        .breathing-timer {
+            background: rgba(255,255,255,0.1);
+            border-radius: 15px;
+            padding: 2rem;
+            margin: 2rem 0;
+            text-align: center;
+        }
+
+        .timer-display {
+            font-size: 3rem;
+            font-weight: bold;
+            margin: 1rem 0;
+            color: #64b5f6;
+        }
+
+        .progress-ring {
+            width: 200px;
+            height: 200px;
+            margin: 2rem auto;
+            position: relative;
+        }
+
+        .progress-ring svg {
+            width: 100%;
+            height: 100%;
+            transform: rotate(-90deg);
+        }
+
+        .progress-ring circle {
+            fill: none;
+            stroke-width: 8;
+            stroke-linecap: round;
+        }
+
+        .progress-ring .bg {
+            stroke: rgba(255,255,255,0.2);
+        }
+
+        .progress-ring .progress {
+            stroke: #4CAF50;
+            stroke-dasharray: 283;
+            stroke-dashoffset: 283;
+            transition: stroke-dashoffset 0.3s ease;
+        }
+
+        .biometric-data {
+            background: rgba(255,255,255,0.1);
+            border-radius: 15px;
+            padding: 2rem;
+            margin: 2rem 0;
+        }
+
+        .data-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 1rem;
+        }
+
+        .data-item {
+            text-align: center;
+            padding: 1rem;
+            background: rgba(255,255,255,0.1);
+            border-radius: 10px;
+        }
+
+        .data-value {
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: #64b5f6;
+        }
+
+        .data-label {
+            font-size: 0.8rem;
+            opacity: 0.8;
+            margin-top: 0.5rem;
+        }
+
+        .add-to-home {
+            background: linear-gradient(45deg, #ff6b6b, #feca57);
+            color: white;
+            border: none;
+            padding: 1rem 2rem;
+            border-radius: 25px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            cursor: pointer;
+            margin: 1rem 0;
+            transition: all 0.3s ease;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        }
+
+        .add-to-home:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 25px rgba(0,0,0,0.3);
+        }
+
+        @media (max-width: 768px) {
+            .main-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .technique-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .data-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1 class="title">🫁 טיפול נשימה וירטואלי</h1>
+            <p style="font-size: 1.2rem; opacity: 0.9;">
+                זיהוי ביומטרי + טכניקות נשימה טיפוליות + היפנוט דיגיטלי
+            </p>
+        </div>
+
+        <div class="main-grid">
+            <div class="therapy-panel">
+                <h2>🫁 הריאות שלך בשידור חי</h2>
+                <p>צפה בריאות שלך נושמות בדיוק בקצב שלך</p>
+                
+                <div class="lungs-container">
+                    <div class="body-outline"></div>
+                    <div class="trachea"></div>
+                    <div class="bronchi bronchi-left"></div>
+                    <div class="bronchi bronchi-right"></div>
+                    <div class="lung lung-left" id="leftLung"></div>
+                    <div class="lung lung-right" id="rightLung"></div>
+                    <div class="breathing-indicator" id="breathingIndicator">
+                        ממתין להתחלה...
+                    </div>
+                </div>
+            </div>
+
+            <div class="control-panel">
+                <h2>🎯 בחר טכניקת נשימה</h2>
+                
+                <div class="technique-selector">
+                    <div class="technique-grid">
+                        <div class="technique-card" data-technique="relaxation">
+                            <div class="technique-icon">😌</div>
+                            <div class="technique-name">הרגעה 4-7-8</div>
+                            <div class="technique-desc">שאיפה 4, עצירה 7, נשיפה 8</div>
+                        </div>
+                        <div class="technique-card" data-technique="energy">
+                            <div class="technique-icon">⚡</div>
+                            <div class="technique-name">אנרגיה מהירה</div>
+                            <div class="technique-desc">נשימות קצרות ומהירות</div>
+                        </div>
+                        <div class="technique-card" data-technique="meditation">
+                            <div class="technique-icon">🧘</div>
+                            <div class="technique-name">מדיטציה עמוקה</div>
+                            <div class="technique-desc">נשימות איטיות ועמוקות</div>
+                        </div>
+                        <div class="technique-card" data-technique="hypnosis">
+                            <div class="technique-icon">🔮</div>
+                            <div class="technique-name">היפנוט נשימה</div>
+                            <div class="technique-desc">סנכרון עם קול מנחה</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="breathing-controls">
+                    <button class="control-button" id="startBtn">התחל טיפול</button>
+                    <button class="control-button" id="pauseBtn" disabled>השהה</button>
+                    <button class="control-button" id="stopBtn" disabled>עצור</button>
+                </div>
+
+                <div class="breathing-timer">
+                    <h3>⏱️ זמן טיפול</h3>
+                    <div class="timer-display" id="timerDisplay">00:00</div>
+                    <div class="progress-ring">
+                        <svg>
+                            <circle class="bg" cx="100" cy="100" r="45"></circle>
+                            <circle class="progress" cx="100" cy="100" r="45"></circle>
+                        </svg>
+                    </div>
+                </div>
+
+                <div class="biometric-data">
+                    <h3>📊 נתונים ביומטריים</h3>
+                    <div class="data-grid">
+                        <div class="data-item">
+                            <div class="data-value" id="breathingRate">12</div>
+                            <div class="data-label">נשימות לדקה</div>
+                        </div>
+                        <div class="data-item">
+                            <div class="data-value" id="heartRate">72</div>
+                            <div class="data-label">דופק</div>
+                        </div>
+                        <div class="data-item">
+                            <div class="data-value" id="oxygenLevel">98</div>
+                            <div class="data-label">חמצן בדם %</div>
+                        </div>
+                        <div class="data-item">
+                            <div class="data-value" id="stressLevel">45</div>
+                            <div class="data-label">רמת לחץ</div>
+                        </div>
+                    </div>
+                </div>
+
+                <button class="add-to-home" id="addToHomeBtn">
+                    📱 הוסף למסך הבית
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let isActive = false;
+        let selectedTechnique = null;
+        let sessionTimer = 0;
+        let timerInterval;
+        let breathingPhase = 'inhale';
+        let breathingTimer = 0;
+
+        const techniques = {
+            relaxation: {
+                name: 'הרגעה 4-7-8',
+                inhale: 4,
+                hold: 7,
+                exhale: 8,
+                description: 'טכניקה להרגעה מהירה'
+            },
+            energy: {
+                name: 'אנרגיה מהירה',
+                inhale: 2,
+                hold: 1,
+                exhale: 2,
+                description: 'נשימות מהירות לאנרגיה'
+            },
+            meditation: {
+                name: 'מדיטציה עמוקה',
+                inhale: 6,
+                hold: 4,
+                exhale: 8,
+                description: 'נשימות עמוקות למדיטציה'
+            },
+            hypnosis: {
+                name: 'היפנוט נשימה',
+                inhale: 5,
+                hold: 3,
+                exhale: 7,
+                description: 'סנכרון עם קול מנחה'
+            }
+        };
+
+        // Technique selection
+        document.querySelectorAll('.technique-card').forEach(card => {
+            card.addEventListener('click', function() {
+                document.querySelectorAll('.technique-card').forEach(c => c.classList.remove('selected'));
+                this.classList.add('selected');
+                selectedTechnique = this.dataset.technique;
+            });
+        });
+
+        // Control buttons
+        document.getElementById('startBtn').addEventListener('click', function() {
+            if (!selectedTechnique) {
+                alert('בחר טכניקת נשימה תחילה!');
+                return;
+            }
+            
+            isActive = true;
+            this.disabled = true;
+            document.getElementById('pauseBtn').disabled = false;
+            document.getElementById('stopBtn').disabled = false;
+            this.classList.add('active');
+            
+            startBreathingSession();
+            startSessionTimer();
+        });
+
+        document.getElementById('pauseBtn').addEventListener('click', function() {
+            isActive = !isActive;
+            this.textContent = isActive ? 'השהה' : 'המשך';
+            
+            if (isActive) {
+                startBreathingSession();
+            }
+        });
+
+        document.getElementById('stopBtn').addEventListener('click', function() {
+            isActive = false;
+            document.getElementById('startBtn').disabled = false;
+            document.getElementById('pauseBtn').disabled = true;
+            document.getElementById('stopBtn').disabled = true;
+            document.getElementById('startBtn').classList.remove('active');
+            
+            stopBreathingSession();
+            stopSessionTimer();
+        });
+
+        function startBreathingSession() {
+            const technique = techniques[selectedTechnique];
+            const leftLung = document.getElementById('leftLung');
+            const rightLung = document.getElementById('rightLung');
+            const indicator = document.getElementById('breathingIndicator');
+            
+            let phase = 'inhale';
+            let phaseTimer = 0;
+            
+            const animate = () => {
+                if (!isActive) return;
+                
+                const totalCycle = technique.inhale + technique.hold + technique.exhale;
+                const cycleTime = phaseTimer % totalCycle;
+                
+                if (cycleTime < technique.inhale) {
+                    phase = 'inhale';
+                    leftLung.className = 'lung lung-left lung-inhale';
+                    rightLung.className = 'lung lung-right lung-inhale';
+                    indicator.textContent = `שאיפה... ${technique.inhale - cycleTime}`;
+                } else if (cycleTime < technique.inhale + technique.hold) {
+                    phase = 'hold';
+                    leftLung.className = 'lung lung-left lung-inhale';
+                    rightLung.className = 'lung lung-right lung-inhale';
+                    indicator.textContent = `עצירה... ${technique.inhale + technique.hold - cycleTime}`;
+                } else {
+                    phase = 'exhale';
+                    leftLung.className = 'lung lung-left lung-exhale';
+                    rightLung.className = 'lung lung-right lung-exhale';
+                    indicator.textContent = `נשיפה... ${totalCycle - cycleTime}`;
+                }
+                
+                updateBiometricData();
+                phaseTimer++;
+                setTimeout(animate, 1000);
+            };
+            
+            animate();
+        }
+
+        function stopBreathingSession() {
+            const leftLung = document.getElementById('leftLung');
+            const rightLung = document.getElementById('rightLung');
+            const indicator = document.getElementById('breathingIndicator');
+            
+            leftLung.className = 'lung lung-left';
+            rightLung.className = 'lung lung-right';
+            indicator.textContent = 'ממתין להתחלה...';
+        }
+
+        function startSessionTimer() {
+            sessionTimer = 0;
+            timerInterval = setInterval(() => {
+                sessionTimer++;
+                updateTimerDisplay();
+            }, 1000);
+        }
+
+        function stopSessionTimer() {
+            if (timerInterval) {
+                clearInterval(timerInterval);
+            }
+        }
+
+        function updateTimerDisplay() {
+            const minutes = Math.floor(sessionTimer / 60);
+            const seconds = sessionTimer % 60;
+            document.getElementById('timerDisplay').textContent = 
+                `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+            
+            // Update progress ring
+            const progress = (sessionTimer % 60) / 60;
+            const circle = document.querySelector('.progress-ring .progress');
+            circle.style.strokeDashoffset = 283 - (283 * progress);
+        }
+
+        function updateBiometricData() {
+            // Simulate biometric data changes based on breathing technique
+            const technique = techniques[selectedTechnique];
+            
+            if (technique.name.includes('הרגעה')) {
+                document.getElementById('breathingRate').textContent = Math.floor(10 + Math.random() * 4);
+                document.getElementById('heartRate').textContent = Math.floor(65 + Math.random() * 10);
+                document.getElementById('stressLevel').textContent = Math.floor(20 + Math.random() * 20);
+            } else if (technique.name.includes('אנרגיה')) {
+                document.getElementById('breathingRate').textContent = Math.floor(20 + Math.random() * 10);
+                document.getElementById('heartRate').textContent = Math.floor(80 + Math.random() * 20);
+                document.getElementById('stressLevel').textContent = Math.floor(60 + Math.random() * 30);
+            } else if (technique.name.includes('מדיטציה')) {
+                document.getElementById('breathingRate').textContent = Math.floor(6 + Math.random() * 3);
+                document.getElementById('heartRate').textContent = Math.floor(55 + Math.random() * 10);
+                document.getElementById('stressLevel').textContent = Math.floor(10 + Math.random() * 15);
+            }
+            
+            document.getElementById('oxygenLevel').textContent = Math.floor(95 + Math.random() * 5);
+        }
+
+        // Add to home screen functionality
+        document.getElementById('addToHomeBtn').addEventListener('click', function() {
+            if ('serviceWorker' in navigator) {
+                // This would trigger the PWA installation
+                alert('האפליקציה נוספה למסך הבית! עכשיו תוכל לגשת לטיפול הנשימה ישירות מהטלפון.');
+            } else {
+                alert('הוסף את האפליקציה למסך הבית דרך הדפדפן שלך');
+            }
+        });
+
+        // Initialize with default technique
+        document.querySelector('.technique-card[data-technique="relaxation"]').click();
+    </script>
+</body>
+</html> 

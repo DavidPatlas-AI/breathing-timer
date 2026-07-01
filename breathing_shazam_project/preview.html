@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>שאזם נשימות - תצוגה מקדימה</title>
+    <link rel="stylesheet" href="06_assets/shared-styles.css">
+    <style>
+        .preview-section {
+            margin: 3rem 0;
+            padding: 2rem;
+            background: rgba(255,255,255,0.05);
+            backdrop-filter: blur(15px);
+            border-radius: var(--border-radius-lg);
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .preview-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 2rem;
+            margin-top: 2rem;
+        }
+
+        .preview-item {
+            background: rgba(255,255,255,0.1);
+            border-radius: var(--border-radius-md);
+            padding: 1.5rem;
+            border: 1px solid rgba(255,255,255,0.2);
+            transition: var(--transition-normal);
+        }
+
+        .preview-item:hover {
+            transform: translateY(-5px);
+            border-color: var(--secondary-blue);
+        }
+
+        .preview-item h3 {
+            color: var(--secondary-blue);
+            margin-bottom: 1rem;
+            font-size: 1.3rem;
+        }
+
+        .preview-item p {
+            margin-bottom: 1rem;
+            opacity: 0.9;
+        }
+
+        .preview-item .btn {
+            margin-top: 1rem;
+        }
+
+        .feature-highlight {
+            background: linear-gradient(45deg, rgba(100, 181, 246, 0.2), rgba(38, 208, 206, 0.2));
+            border: 1px solid rgba(100, 181, 246, 0.3);
+            padding: 1rem;
+            border-radius: var(--border-radius-sm);
+            margin: 1rem 0;
+        }
+
+        .tech-stack {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+            margin-top: 1rem;
+        }
+
+        .tech-tag {
+            background: rgba(255,255,255,0.1);
+            padding: 0.3rem 0.8rem;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            border: 1px solid rgba(255,255,255,0.2);
+        }
+
+        .demo-preview {
+            position: relative;
+            height: 200px;
+            background: linear-gradient(45deg, #1a2980, #26d0ce);
+            border-radius: var(--border-radius-md);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 1rem 0;
+            overflow: hidden;
+        }
+
+        .demo-preview::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
+            animation: shimmer 2s infinite;
+        }
+
+        @keyframes shimmer {
+            0% { left: -100%; }
+            100% { left: 100%; }
+        }
+
+        .demo-preview h4 {
+            color: white;
+            font-size: 1.2rem;
+            z-index: 1;
+        }
+
+        .progress-demo {
+            width: 100%;
+            height: 8px;
+            background: rgba(255,255,255,0.2);
+            border-radius: 4px;
+            overflow: hidden;
+            margin: 1rem 0;
+        }
+
+        .progress-demo-bar {
+            height: 100%;
+            background: var(--gradient-button);
+            width: 75%;
+            animation: progress 3s ease-in-out infinite;
+        }
+
+        @keyframes progress {
+            0%, 100% { width: 25%; }
+            50% { width: 75%; }
+        }
+
+        .breathing-demo {
+            width: 100px;
+            height: 100px;
+            background: radial-gradient(circle, rgba(100, 181, 246, 0.3), rgba(38, 208, 206, 0.3));
+            border-radius: 50%;
+            margin: 1rem auto;
+            animation: breathe 4s ease-in-out infinite;
+        }
+
+        @keyframes breathe {
+            0%, 100% { transform: scale(1); opacity: 0.7; }
+            50% { transform: scale(1.2); opacity: 1; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header text-center">
+            <h1 class="title">🫁 שאזם נשימות</h1>
+            <p class="subtitle">תצוגה מקדימה של הפרויקט</p>
+            <p>סקירה מקיפה של כל הרכיבים והתכונות</p>
+        </div>
+
+        <!-- Landing Pages Preview -->
+        <div class="preview-section">
+            <h2 class="heading">🏠 דפי נחיתה</h2>
+            <p>דפי נחיתה מקצועיים שמציגים את החזון והטכנולוגיה של שאזם נשימות</p>
+            
+            <div class="preview-grid">
+                <div class="preview-item">
+                    <h3>דף נחיתה ראשי</h3>
+                    <p>דף נחיתה מקיף שמסביר את החזון, הטכנולוגיה והיתרונות של המערכת</p>
+                    <div class="feature-highlight">
+                        <strong>תכונות:</strong> הסבר מפורט, השוואות, קריאה לפעולה, עיצוב מודרני
+                    </div>
+                    <div class="tech-stack">
+                        <span class="tech-tag">HTML5</span>
+                        <span class="tech-tag">CSS3</span>
+                        <span class="tech-tag">JavaScript</span>
+                        <span class="tech-tag">Responsive</span>
+                    </div>
+                    <a href="01_landing_pages/breathing_shazam_landing.html" class="btn btn-primary">צפה בדף</a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Demos Preview -->
+        <div class="preview-section">
+            <h2 class="heading">🎮 הדגמות אינטראקטיביות</h2>
+            <p>דמואים מתקדמים שמדגימים איך הטכנולוגיה עובדת בפועל</p>
+            
+            <div class="preview-grid">
+                <div class="preview-item">
+                    <h3>דמו בסיסי</h3>
+                    <p>הדגמה בסיסית של זיהוי נשימה והדמיות ריאות</p>
+                    <div class="demo-preview">
+                        <h4>הדמיה בסיסית</h4>
+                    </div>
+                    <div class="breathing-demo"></div>
+                    <div class="feature-highlight">
+                        <strong>תכונות:</strong> זיהוי נשימה, הדמיות ריאות, נתונים בזמן אמת
+                    </div>
+                    <a href="02_demos/breathing_demo.html" class="btn btn-primary">צפה בדמו</a>
+                </div>
+
+                <div class="preview-item">
+                    <h3>דמו מתקדם</h3>
+                    <p>הדגמה מתקדמת עם טכניקות נשימה טיפוליות</p>
+                    <div class="demo-preview">
+                        <h4>טכניקות מתקדמות</h4>
+                    </div>
+                    <div class="progress-demo">
+                        <div class="progress-demo-bar"></div>
+                    </div>
+                    <div class="feature-highlight">
+                        <strong>תכונות:</strong> טכניקות 4-7-8, ווים הוף, מדיטציה, משוב ויזואלי
+                    </div>
+                    <a href="02_demos/interactive_breathing_demo.html" class="btn btn-secondary">צפה בדמו</a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Medical Applications Preview -->
+        <div class="preview-section">
+            <h2 class="heading">🏥 יישומים רפואיים</h2>
+            <p>מערכות רפואיות מתקדמות עם אווטאר תלת-ממדי וטיפול דיגיטלי</p>
+            
+            <div class="preview-grid">
+                <div class="preview-item">
+                    <h3>מערכת ביומטרית</h3>
+                    <p>מערכת זיהוי ביומטרי מתקדמת עם אווטאר רפואי תלת-ממדי</p>
+                    <div class="demo-preview">
+                        <h4>אווטאר רפואי</h4>
+                    </div>
+                    <div class="feature-highlight">
+                        <strong>תכונות:</strong> זיהוי 6 פרמטרים, אווטאר תלת-ממדי, נתונים רפואיים
+                    </div>
+                    <div class="tech-stack">
+                        <span class="tech-tag">Web Audio API</span>
+                        <span class="tech-tag">3D Graphics</span>
+                        <span class="tech-tag">Biometrics</span>
+                    </div>
+                    <a href="03_medical_applications/biometric_breathing_system.html" class="btn btn-primary">צפה במערכת</a>
+                </div>
+
+                <div class="preview-item">
+                    <h3>טיפול וירטואלי</h3>
+                    <p>מערכת טיפול דיגיטלי אישי עם מעקב ביומטרי מתקדם</p>
+                    <div class="demo-preview">
+                        <h4>טיפול דיגיטלי</h4>
+                    </div>
+                    <div class="feature-highlight">
+                        <strong>תכונות:</strong> טיפול אישי, מעקב רציף, אינטגרציה רפואית
+                    </div>
+                    <div class="tech-stack">
+                        <span class="tech-tag">AI Therapy</span>
+                        <span class="tech-tag">Real-time</span>
+                        <span class="tech-tag">Personalized</span>
+                    </div>
+                    <a href="03_medical_applications/virtual_breathing_therapy.html" class="btn btn-secondary">צפה בטיפול</a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Presentations Preview -->
+        <div class="preview-section">
+            <h2 class="heading">📊 מצגות מקצועיות</h2>
+            <p>מצגות לקופות חולים, משקיעים ושותפים פוטנציאליים</p>
+            
+            <div class="preview-grid">
+                <div class="preview-item">
+                    <h3>מצגת לקופות חולים</h3>
+                    <p>מצגת מקצועית שמציגה את היתרונות העסקיים והרפואיים</p>
+                    <div class="feature-highlight">
+                        <strong>תכולת המצגת:</strong> ניתוח עלויות, תכנית יישום, פוטנציאל עסקי, דוגמאות
+                    </div>
+                    <div class="tech-stack">
+                        <span class="tech-tag">Business Case</span>
+                        <span class="tech-tag">Cost Analysis</span>
+                        <span class="tech-tag">ROI</span>
+                    </div>
+                    <a href="04_presentations/healthcare_presentation.html" class="btn btn-tertiary">צפה במצגת</a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Documentation Preview -->
+        <div class="preview-section">
+            <h2 class="heading">📚 תיעוד ומחקר</h2>
+            <p>מסמכי מחקר, תיעוד טכני ונתוני שוק</p>
+            
+            <div class="preview-grid">
+                <div class="preview-item">
+                    <h3>מחקר שוק</h3>
+                    <p>מחקר מקיף על שוק הנשימות הדיגיטלי והפוטנציאל העסקי</p>
+                    <div class="feature-highlight">
+                        <strong>תכולת המחקר:</strong> ניתוח שוק, מתחרים, מגמות, תחזיות
+                    </div>
+                    <a href="05_documentation/מחקר שוק בנושא נשימות.pdf" class="btn btn-primary">צפה במחקר</a>
+                </div>
+
+                <div class="preview-item">
+                    <h3>תיעוד הפרויקט</h3>
+                    <p>תיעוד טכני מקיף של הפרויקט והטכנולוגיות</p>
+                    <div class="feature-highlight">
+                        <strong>תכולת התיעוד:</strong> ארכיטקטורה, API, התקנה, שימוש
+                    </div>
+                    <a href="README.md" class="btn btn-secondary">צפה בתיעוד</a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Technical Overview -->
+        <div class="preview-section">
+            <h2 class="heading">⚙️ סקירה טכנית</h2>
+            <p>טכנולוגיות, ארכיטקטורה וביצועים</p>
+            
+            <div class="grid grid-3">
+                <div class="card">
+                    <h3>Frontend</h3>
+                    <ul>
+                        <li>HTML5 Semantic</li>
+                        <li>CSS3 Advanced</li>
+                        <li>JavaScript ES6+</li>
+                        <li>Web Audio API</li>
+                        <li>Web Animations</li>
+                    </ul>
+                </div>
+
+                <div class="card">
+                    <h3>Backend Ready</h3>
+                    <ul>
+                        <li>RESTful API</li>
+                        <li>Real-time Data</li>
+                        <li>Biometric Processing</li>
+                        <li>Data Encryption</li>
+                        <li>Cloud Integration</li>
+                    </ul>
+                </div>
+
+                <div class="card">
+                    <h3>ביצועים</h3>
+                    <ul>
+                        <li>זמן זיהוי: < 3 שניות</li>
+                        <li>דיוק: > 95%</li>
+                        <li>תמיכה: כל דפדפן מודרני</li>
+                        <li>גודל: < 2MB</li>
+                        <li>מהירות: 60fps</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <!-- Business Impact -->
+        <div class="preview-section">
+            <h2 class="heading">💰 השפעה עסקית</h2>
+            <p>הפוטנציאל הכלכלי והחיסכון הצפוי</p>
+            
+            <div class="grid grid-4">
+                <div class="stats-card">
+                    <span class="stats-number">40M</span>
+                    <div class="stats-label">חיסכון שנתי ₪</div>
+                </div>
+                <div class="stats-card">
+                    <span class="stats-number">15B</span>
+                    <div class="stats-label">שוק עולמי $</div>
+                </div>
+                <div class="stats-card">
+                    <span class="stats-number">25%</span>
+                    <div class="stats-label">צמיחה שנתית</div>
+                </div>
+                <div class="stats-card">
+                    <span class="stats-number">95%</span>
+                    <div class="stats-label">דיוק זיהוי</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Next Steps -->
+        <div class="preview-section">
+            <h2 class="heading">🚀 הצעדים הבאים</h2>
+            <p>תכנית הפיתוח והפריסה</p>
+            
+            <div class="grid grid-3">
+                <div class="card">
+                    <h3>שלב 1: פיילוט</h3>
+                    <p><strong>3 חודשים</strong></p>
+                    <ul>
+                        <li>פיתוח דמואים ✓</li>
+                        <li>מצגות לקופות חולים ✓</li>
+                        <li>פיילוט במרפאה אחת</li>
+                        <li>איסוף נתונים ראשוני</li>
+                    </ul>
+                </div>
+
+                <div class="card">
+                    <h3>שלב 2: הרחבה</h3>
+                    <p><strong>6 חודשים</strong></p>
+                    <ul>
+                        <li>התקנה ב-10 מרפאות</li>
+                        <li>אינטגרציה עם מערכות</li>
+                        <li>אפליקציה לנייד</li>
+                        <li>אישורי רגולציה</li>
+                    </ul>
+                </div>
+
+                <div class="card">
+                    <h3>שלב 3: פריסה מלאה</h3>
+                    <p><strong>12 חודשים</strong></p>
+                    <ul>
+                        <li>התקנה בכל המרפאות</li>
+                        <li>אפליקציה למטופלים</li>
+                        <li>שוק בינלאומי</li>
+                        <li>פיתוחים מתקדמים</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <!-- Call to Action -->
+        <div class="preview-section text-center">
+            <h2 class="heading">מוכנים להתחיל?</h2>
+            <p>התחילו לחקור את הפרויקט ולחוות את הטכנולוגיה</p>
+            
+            <div class="flex flex-center gap-lg" style="margin-top: 2rem;">
+                <a href="index.html" class="btn btn-primary">דף הבית</a>
+                <a href="01_landing_pages/breathing_shazam_landing.html" class="btn btn-secondary">דף נחיתה</a>
+                <a href="02_demos/breathing_demo.html" class="btn btn-tertiary">הדגמה</a>
+            </div>
+        </div>
+
+        <div class="footer text-center">
+            <p>🫁 שאזם נשימות - פרויקט פיתוח מתקדם © 2024</p>
+            <p>טכנולוגיה מהפכנית שמשלבת זיהוי ביומטרי וטיפול דיגיטלי</p>
+        </div>
+    </div>
+
+    <script src="06_assets/shared-scripts.js"></script>
+    <script>
+        // Add some interactive effects
+        document.querySelectorAll('.preview-item').forEach(item => {
+            item.addEventListener('mouseenter', function() {
+                this.style.transform = 'translateY(-5px) scale(1.02)';
+            });
+            
+            item.addEventListener('mouseleave', function() {
+                this.style.transform = 'translateY(0) scale(1)';
+            });
+        });
+
+        // Animate stats on scroll
+        const observerOptions = {
+            threshold: 0.5,
+            rootMargin: '0px 0px -100px 0px'
+        };
+
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    const statsNumbers = entry.target.querySelectorAll('.stats-number');
+                    statsNumbers.forEach(stat => {
+                        const target = parseInt(stat.textContent.replace(/[^\d]/g, ''));
+                        animateNumber(stat, target, 2000);
+                    });
+                    observer.unobserve(entry.target);
+                }
+            });
+        }, observerOptions);
+
+        const statsSection = document.querySelector('.stats-section');
+        if (statsSection) {
+            observer.observe(statsSection);
+        }
+    </script>
+</body>
+</html> 
