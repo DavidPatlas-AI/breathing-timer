@@ -1,0 +1,2 @@
+# BREATH OS 4.2 — Immersive Experience
+2026-12-03. Standalone HTML demo. Four procedural worlds including aurora, optional synthesized ambient sound, mute and volume, fullscreen/focus, manual lung controls. Software-projected 3D rendered on Canvas 2D, not a verified anatomical model. No microphone or VR integration. 11 boolean browser tests passed in desktop Chromium and simulated mobile viewport; no JS errors. Real sound quality, mobile hardware and VR untested. Existing app and production not modified. Full ZIP, screenshots and test script archived in Drive.
