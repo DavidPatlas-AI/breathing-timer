@@ -1,0 +1,3 @@
+# BREATH OS 3.7 — Phase Lab (2026-12-03)
+
+Standalone manual-anchor predictor. Open index.html locally; run `node phase-tracker.test.mjs`. No network, microphone, raw recordings or patient data. Collect alternating inhale/exhale markers, estimate median of last three complete cycles, abstain if inconsistent or after one period without an anchor. Animation is a forecast from taps, not a measurement or automated treatment. The HTML uses an illustrative 2D lung drawing; future integration can pass expansion to LivingLungs.tsx. Floot daily action quota prevents direct integration and 3.6 readback; existing live preview remains 3.6. No changes to main/Netlify. Test results: 17/17 deterministic cases passed in JavaScript. No human or clinical validation.
