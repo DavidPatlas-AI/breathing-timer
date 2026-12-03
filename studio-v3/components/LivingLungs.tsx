@@ -1,0 +1,34 @@
+import React,{useEffect,useRef,useState} from "react";
+import * as THREE from "three";
+import styles from "./LivingLungs.module.css";
+export type LungMode="guided"|"sound"|"natural";
+export function LivingLungs({active,period,quiet,mode,level}:{active:boolean;period:number;quiet:boolean;mode:LungMode;level:number}){
+const host=useRef<HTMLDivElement>(null),props=useRef({active,period,quiet,mode,level});props.current={active,period,quiet,mode,level};
+const [failed,setFailed]=useState(false);
+useEffect(()=>{const el=host.current;if(!el)return;let renderer:THREE.WebGLRenderer;try{renderer=new THREE.WebGLRenderer({alpha:true,antialias:true});}catch{setFailed(true);return}
+renderer.setPixelRatio(Math.min(window.devicePixelRatio,1.65));renderer.setClearColor(0x06161e,1);renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.25;el.appendChild(renderer.domElement);
+const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(36,1,.1,100);camera.position.set(0,.15,8.6);const root=new THREE.Group();scene.add(root);
+scene.add(new THREE.HemisphereLight(0xa9f9f0,0x183345,2.5));const light=new THREE.DirectionalLight(0xc2ffec,3);light.position.set(-3,4,5);scene.add(light);const rim=new THREE.DirectionalLight(0x479dff,4);rim.position.set(4,1,-4);scene.add(rim);
+const lobes:THREE.Group[]=[];const tissue=new THREE.MeshPhysicalMaterial({color:0x68b9ae,roughness:.32,metalness:.12,transparent:true,opacity:.8,clearcoat:.8,side:THREE.FrontSide});const airway=new THREE.MeshStandardMaterial({color:0xb3ffe0,emissive:0x1b8a70,emissiveIntensity:.55,roughness:.4});
+function tube(points:THREE.Vector3[],radius:number,group:THREE.Group){const mesh=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points),16,radius,8,false),airway);group.add(mesh)}
+for(const side of [-1,1]){const g=new THREE.Group();g.position.x=side*.12;root.add(g);lobes.push(g);
+const geo=new THREE.SphereGeometry(1,64,48),pos=geo.attributes.position;
+for(let i=0;i<pos.count;i++){const x=pos.getX(i),y=pos.getY(i),z=pos.getZ(i);const f=Math.sqrt(Math.max(0,1-y*y));const notch=side===-1?.16*Math.exp(-(((y+.12)*4)**2)):0;const width=.80*(1-.17*y);pos.setXYZ(i,side*(.92+x*width-notch*Math.max(0,-x)),y*1.48+.06,z*.61*(.9+.1*f))}
+geo.computeVertexNormals();g.add(new THREE.Mesh(geo,tissue));const wire=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({color:0x7fead4,wireframe:true,transparent:true,opacity:.055}));g.add(wire);
+const base=new THREE.Vector3(side*.19,.59,.16),mid=new THREE.Vector3(side*.66,.24,.19);tube([base,mid,new THREE.Vector3(side*.83,-.05,.18)],.075,g);
+function branch(from:THREE.Vector3,dir:THREE.Vector3,len:number,depth:number){if(depth===0)return;const to=from.clone().addScaledVector(dir,len);tube([from,from.clone().lerp(to,.52).add(new THREE.Vector3(0,.03,.025)),to],.013+depth*.008,g);for(const turn of [-1,1]){const d=dir.clone().applyAxisAngle(new THREE.Vector3(0,0,1),turn*.55).add(new THREE.Vector3(0,0,turn*.15)).normalize();branch(to,d,len*.64,depth-1)}}
+branch(mid,new THREE.Vector3(side*.55,-.85,.03).normalize(),.65,4);branch(mid,new THREE.Vector3(side*.8,.55,-.1).normalize(),.49,3);
+}
+tube([new THREE.Vector3(0,1.95,0),new THREE.Vector3(0,1.2,0),new THREE.Vector3(0,.72,.08)],.12,root);
+for(const side of [-1,1])tube([new THREE.Vector3(0,.78,.08),new THREE.Vector3(side*.32,.5,.16),new THREE.Vector3(side*.7,.25,.2)],.09,root);
+const diaphragm=new THREE.Mesh(new THREE.TorusGeometry(1.48,.025,8,100),new THREE.MeshBasicMaterial({color:0x5be7cc,transparent:true,opacity:.55}));diaphragm.rotation.x=Math.PI/2;diaphragm.scale.y=.48;diaphragm.position.y=-1.38;root.add(diaphragm);
+const halo=new THREE.Mesh(new THREE.TorusGeometry(1.95,.012,6,128),new THREE.MeshBasicMaterial({color:0x54a5bc,transparent:true,opacity:.35}));halo.rotation.x=Math.PI/2;halo.position.y=-1.74;scene.add(halo);
+const particles=new Float32Array(420*3);for(let i=0;i<420;i++){const a=i*2.399963,r=2.1+(i%19)*.09;particles[i*3]=Math.cos(a)*r;particles[i*3+1]=Math.sin(a)*r;particles[i*3+2]=((i*13)%31-15)*.11}const pg=new THREE.BufferGeometry();pg.setAttribute("position",new THREE.BufferAttribute(particles,3));const stars=new THREE.Points(pg,new THREE.PointsMaterial({color:0x85d7dd,size:.022,transparent:true,opacity:.58}));scene.add(stars);
+let frame=0,phase=0,last=performance.now(),expand=.25,yaw=0,targetYaw=0,drag=false,lastX=0;
+const down=(e:PointerEvent)=>{drag=true;lastX=e.clientX;renderer.domElement.setPointerCapture?.(e.pointerId)};const move=(e:PointerEvent)=>{if(drag){targetYaw=Math.max(-1.1,Math.min(1.1,targetYaw+(e.clientX-lastX)*.009));lastX=e.clientX}};const up=()=>{drag=false};renderer.domElement.addEventListener("pointerdown",down);renderer.domElement.addEventListener("pointermove",move);renderer.domElement.addEventListener("pointerup",up);renderer.domElement.addEventListener("pointercancel",up);
+const resize=()=>{const w=el.clientWidth,h=el.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);camera.aspect=w/h;camera.position.z=w/h<.9?10.4:8.6;camera.updateProjectionMatrix()};const ro=new ResizeObserver(resize);ro.observe(el);resize();
+function tick(now:number){const dt=Math.min(.05,(now-last)/1000);last=now;const p=props.current;phase+=p.active&&!p.quiet&&p.mode==="guided"?dt*2*Math.PI/Math.max(3,p.period):0;const target=p.quiet?.25:p.mode==="sound"?Math.min(1,Math.max(0,p.level*18)):p.active&&p.mode==="guided"?(1-Math.cos(phase))/2:.25;expand+=(target-expand)*Math.min(1,dt*5);for(const g of lobes){g.scale.set(1+expand*.12,1+expand*.085,1+expand*.15)}diaphragm.position.y=-1.37-expand*.2;airway.emissiveIntensity=.35+expand*.65;yaw+=(targetYaw-yaw)*.12;root.rotation.y=yaw+(p.quiet?0:Math.sin(now*.00025)*.075);stars.rotation.z=p.quiet?0:now*.000025;renderer.render(scene,camera);if(el)el.dataset.expansion=expand.toFixed(3);frame=requestAnimationFrame(tick)}frame=requestAnimationFrame(tick);
+return()=>{cancelAnimationFrame(frame);ro.disconnect();renderer.domElement.removeEventListener("pointerdown",down);renderer.domElement.removeEventListener("pointermove",move);renderer.domElement.removeEventListener("pointerup",up);renderer.domElement.removeEventListener("pointercancel",up);const geometries=new Set<THREE.BufferGeometry>(),materials=new Set<THREE.Material>();scene.traverse(o=>{if(o instanceof THREE.Mesh||o instanceof THREE.Points){geometries.add(o.geometry);for(const m of Array.isArray(o.material)?o.material:[o.material])materials.add(m)}});geometries.forEach(g=>g.dispose());materials.forEach(m=>m.dispose());renderer.dispose();renderer.domElement.remove()}
+},[]);
+return <div className={styles.stage} data-living-lungs="true"><div className={styles.viewport} ref={host} role="img" aria-label="מודל תלת ממדי אמנותי של ריאות; אפשר לסובב בגרירה"/>{failed&&<div className={styles.fallback}>תלת־ממד אינו זמין במכשיר זה. ניתן לבחור עולם אחר.</div>}<div className={styles.hint}>3D LIVE · גרור לסיבוב</div></div>
+}
