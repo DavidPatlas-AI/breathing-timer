@@ -1,0 +1,66 @@
+[
+  {
+    "name": "valid plan",
+    "pass": true
+  },
+  {
+    "name": "minutes math",
+    "pass": true
+  },
+  {
+    "name": "no patient data",
+    "pass": true
+  },
+  {
+    "name": "no automated adaptation",
+    "pass": true
+  },
+  {
+    "name": "consent required",
+    "pass": true
+  },
+  {
+    "name": "pending review",
+    "pass": true
+  },
+  {
+    "name": "invalid route",
+    "pass": true
+  },
+  {
+    "name": "duration bound",
+    "pass": true
+  },
+  {
+    "name": "fraction days",
+    "pass": true
+  },
+  {
+    "name": "weeks bound",
+    "pass": true
+  },
+  {
+    "name": "review gate",
+    "pass": true
+  },
+  {
+    "name": "feedback off",
+    "pass": true
+  },
+  {
+    "name": "pilot valid",
+    "pass": true
+  },
+  {
+    "name": "pilot bound",
+    "pass": true
+  },
+  {
+    "name": "pilot review",
+    "pass": true
+  },
+  {
+    "name": "export marked draft",
+    "pass": true
+  }
+]
