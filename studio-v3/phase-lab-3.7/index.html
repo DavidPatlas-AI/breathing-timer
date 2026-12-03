@@ -1,0 +1,32 @@
+<!doctype html><html lang="he" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>BREATH OS 3.7 | Phase Lab</title><style>
+*{box-sizing:border-box}body{margin:0;background:#071d25;color:#d9f4ed;font-family:Arial,sans-serif;padding:24px}main{max-width:920px;margin:auto}h1{font-size:clamp(28px,6vw,48px);margin:12px 0}p{line-height:1.6;color:#a8c9c7}small{color:#a8c9c7}.layout{display:grid;grid-template-columns:1.1fr 1fr;gap:18px}.stage,.panel{border:1px solid #285055;border-radius:24px;padding:20px;background:#102e34}.stage{text-align:center;background:radial-gradient(ellipse,#1c5156,#081e28 75%)}svg{width:100%;max-height:340px}button{font:inherit;color:#d9f4ed;background:#183a40;border:1px solid #477676;border-radius:12px;padding:13px 15px;cursor:pointer;margin:4px}button.primary{background:#a9efd8;color:#092b27}button:focus-visible{outline:3px solid white}.metrics{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 0}.metrics div{background:#0b242b;padding:12px;border-radius:12px}.metrics strong{display:block;font-size:28px;margin-top:6px}.meter{height:8px;border-radius:8px;background:#2b4b50;overflow:hidden}.meter div{height:100%;background:#a9efd8}#status{min-height:42px}#lungs{transform-origin:160px 135px}footer{margin:20px 0;font-size:12px;color:#9bc3bf}@media(max-width:660px){body{padding:14px}.layout{grid-template-columns:1fr}}</style><main><small>BREATH OS / RESEARCH STUDIO / 3.7</small><h1>הריאות מתכווננות אליך</h1><p>מעבדת סנכרון ידנית. המודל לומד את זמני הסימונים שלך ומנבא מחזור אחד בלבד. לא מדידת נשימה ולא הנחיה רפואית.</p><div class="layout"><section class="stage"><svg viewBox="0 0 320 270" aria-label="המחשת ריאות מסוגננת"><defs><radialGradient id="g"><stop stop-color="#b8f4df"/><stop offset=".7" stop-color="#398f93"/><stop offset="1" stop-color="#12505b"/></radialGradient></defs><g id="lungs"><path d="M147 70 C113 25 72 54 53 110 C24 171 26 223 63 233 C103 246 138 226 147 198Z M173 70 C207 25 248 54 267 110 C296 171 294 223 257 233 C217 246 182 226 173 198Z" fill="url(#g)" stroke="#a9efd8" stroke-width="1.5"/><path d="M160 24V76 M160 76L105 126L78 179 M160 76L215 126L242 179 M105 126L77 109 M105 126L115 185 M215 126L243 109 M215 126L205 185 M78 179L51 200 M242 179L269 200" fill="none" stroke="#c3fce8" stroke-width="7" stroke-linecap="round"/></g><path id="diaphragm" d="M48 250Q160 220 272 250" fill="none" stroke="#a9efd8" stroke-width="2"/></svg><h2 id="phase">ממתין לסימונים</h2><div class="meter"><div id="bar" style="width:0%"></div></div><p id="status" role="status"></p></section><section class="panel"><h2>סימון שלבי הנשימה</h2><p>נשום כרגיל. לחץ בתחילת כל שאיפה ונשיפה טבעית. אין צורך להתאמץ. דרושים שלושה מחזורים עקביים.</p><button class="primary" id="in">תחילת שאיפה</button><button id="out">תחילת נשיפה</button><button id="reset">איפוס</button><button id="demo">הדגמה סינתטית</button><div class="metrics"><div><small>סימונים</small><strong id="count">0</strong></div><div><small>מחזור משוער בשניות</small><strong id="period">—</strong></div></div><p>כאשר אין סימון חדש או כשהמחזורים לא עקביים, המנוע מפסיק לנבא. הסנכרון הוא לפי לחיצות בלבד, לא לפי מיקרופון.</p><small>לא נשמרים או מועברים נתונים. אפשר לעצור בכל רגע.</small></section></div><footer>אב־טיפוס עצמאי • 3.7 • 03.12.2026 • איור דו־ממדי לצורך בדיקת מנוע הסנכרון; מודל Three.js הקיים בגרסה 3.6 אינו כלול.</footer></main><script>
+function createPhaseTracker(){
+ let marks=[];
+ const median=a=>{const s=[...a].sort((x,y)=>x-y),i=Math.floor(s.length/2);return s.length%2?s[i]:(s[i-1]+s[i])/2};
+ function reset(){marks=[]}
+ function mark(kind,t){if(!["in","out"].includes(kind)||!Number.isFinite(t)||t<0)return false;
+ const last=marks.at(-1);if(last&&(t<=last.t||kind===last.kind||t-last.t<.35))return false;
+ if(last&&t-last.t>15)marks=[];marks.push({kind,t});marks=marks.slice(-16);return true}
+ function model(){const cycles=[];for(let i=0;i+2<marks.length;i++){const [a,b,c]=marks.slice(i,i+3);if(a.kind==="in"&&b.kind==="out"&&c.kind==="in")cycles.push({period:c.t-a.t,inhale:b.t-a.t})}
+ const recent=cycles.slice(-3);if(recent.length<3)return null;
+ if(recent.some(c=>c.period<3||c.period>15||c.inhale<.5||c.period-c.inhale<.5))return null;
+ const period=median(recent.map(c=>c.period)),inhale=median(recent.map(c=>c.inhale));
+ if(recent.some(c=>Math.abs(c.period-period)/period>.20||Math.abs(c.inhale-inhale)/inhale>.30))return null;
+ return {period,inhale}}
+ function estimate(now){const last=marks.at(-1);const base={state:"collecting",phase:null,expansion:null,period:null};if(!last||!Number.isFinite(now)||now<last.t)return base;
+ const m=model();if(!m)return base;
+ const age=now-last.t;if(age>m.period)return {...base,state:"stale"};
+ const elapsed=(age+(last.kind==="out"?m.inhale:0))%m.period;
+ const inside=elapsed<m.inhale;
+ const fraction=inside?elapsed/m.inhale:(elapsed-m.inhale)/(m.period-m.inhale);
+ const easing=(1-Math.cos(Math.PI*fraction))/2;
+ return {state:"predicted",phase:inside?"in":"out",expansion:inside?easing:1-easing,period:m.period,inhale:m.inhale,age}}
+ return {mark,estimate,reset,count:()=>marks.length}
+}
+const t=createPhaseTracker(),$=id=>document.getElementById(id);let origin=performance.now()/1000,demo=false,note="";
+const clock=()=>performance.now()/1000-origin;
+function mark(k){if(demo){t.reset();demo=false;origin=performance.now()/1000}note=t.mark(k,clock())?"":"הסימון לא התקבל. יש לסמן שלבים לסירוגין.";};
+$("in").onclick=()=>mark("in");$("out").onclick=()=>mark("out");$("reset").onclick=()=>{t.reset();origin=performance.now()/1000;demo=false;note=""};
+$("demo").onclick=()=>{t.reset();demo=true;origin=performance.now()/1000-18;for(let i=0;i<3;i++){t.mark("in",i*6);t.mark("out",i*6+2)}t.mark("in",18);note=""};
+function frame(){const m=t.estimate(clock()),x=m.expansion??.25,scale=.94+x*.13;$("lungs").setAttribute("transform","translate(160 135) scale("+scale+") translate(-160 -135)");$("diaphragm").setAttribute("d","M48 250Q160 "+(218+x*23)+" 272 250");$("bar").style.width=m.expansion===null?"0%":(x*100)+"%";$("count").textContent=t.count();$("period").textContent=m.period===null?"—":m.period.toFixed(1);$("phase").textContent=m.state==="predicted"?(m.phase==="in"?"שאיפה משוערת":"נשיפה משוערת"):m.state==="stale"?"הניבוי הופסק":"ממתין לסימונים";$("status").textContent=note||(demo?"אותות סינתטיים בלבד. ":"")+(m.state==="predicted"?"תחזית לפי סימונים — לא מדידה.":m.state==="stale"?"נדרש סימון עדכני.":"נדרשים שלושה מחזורים עקביים.");requestAnimationFrame(frame)}frame();
+</script></html>
