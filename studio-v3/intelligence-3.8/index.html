@@ -1,0 +1,65 @@
+<!doctype html><html lang="he" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>BREATH OS 3.8 | Phase Lab</title><style>
+*{box-sizing:border-box}body{margin:0;background:#071d25;color:#d9f4ed;font-family:Arial,sans-serif;padding:24px}main{max-width:920px;margin:auto}h1{font-size:clamp(28px,6vw,48px);margin:12px 0}p{line-height:1.6;color:#a8c9c7}small{color:#a8c9c7}.layout{display:grid;grid-template-columns:1.1fr 1fr;gap:18px}.stage,.panel{border:1px solid #285055;border-radius:24px;padding:20px;background:#102e34}.stage{text-align:center;background:radial-gradient(ellipse,#1c5156,#081e28 75%)}svg{width:100%;max-height:340px}button{font:inherit;color:#d9f4ed;background:#183a40;border:1px solid #477676;border-radius:12px;padding:13px 15px;cursor:pointer;margin:4px}button.primary{background:#a9efd8;color:#092b27}button:focus-visible{outline:3px solid white}.metrics{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 0}.metrics div{background:#0b242b;padding:12px;border-radius:12px}.metrics strong{display:block;font-size:28px;margin-top:6px}.meter{height:8px;border-radius:8px;background:#2b4b50;overflow:hidden}.meter div{height:100%;background:#a9efd8}#status{min-height:42px}#lungs{transform-origin:160px 135px}footer{margin:20px 0;font-size:12px;color:#9bc3bf}@media(max-width:660px){body{padding:14px}.layout{grid-template-columns:1fr}}</style><main><small>BREATH OS / RESEARCH STUDIO / 3.8</small><h1>הריאות מתכווננות אליך</h1><p>מעבדת סנכרון משולבת. המודל לומד את זמני הסימונים שלך ומנבא מחזור אחד בלבד. לא מדידת נשימה ולא הנחיה רפואית.</p><div class="layout"><section class="stage"><svg viewBox="0 0 320 270" aria-label="המחשת ריאות מסוגננת"><defs><radialGradient id="g"><stop stop-color="#b8f4df"/><stop offset=".7" stop-color="#398f93"/><stop offset="1" stop-color="#12505b"/></radialGradient></defs><g id="lungs"><path d="M147 70 C113 25 72 54 53 110 C24 171 26 223 63 233 C103 246 138 226 147 198Z M173 70 C207 25 248 54 267 110 C296 171 294 223 257 233 C217 246 182 226 173 198Z" fill="url(#g)" stroke="#a9efd8" stroke-width="1.5"/><path d="M160 24V76 M160 76L105 126L78 179 M160 76L215 126L242 179 M105 126L77 109 M105 126L115 185 M215 126L243 109 M215 126L205 185 M78 179L51 200 M242 179L269 200" fill="none" stroke="#c3fce8" stroke-width="7" stroke-linecap="round"/></g><path id="diaphragm" d="M48 250Q160 220 272 250" fill="none" stroke="#a9efd8" stroke-width="2"/></svg><h2 id="phase">ממתין לסימונים</h2><div class="meter"><div id="bar" style="width:0%"></div></div><p id="status" role="status"></p></section><section class="panel"><h2>סימון שלבי הנשימה</h2><p>נשום כרגיל. לחץ בתחילת כל שאיפה ונשיפה טבעית. אין צורך להתאמץ. דרושים שלושה מחזורים עקביים.</p><button class="primary" id="in">תחילת שאיפה</button><button id="out">תחילת נשיפה</button><button id="reset">איפוס</button><button id="demo">הדגמה סינתטית</button><div class="metrics"><div><small>סימונים</small><strong id="count">0</strong></div><div><small>מחזור משוער בשניות</small><strong id="period">—</strong></div></div><p>כאשר אין סימון חדש או כשהמחזורים לא עקביים, המנוע מפסיק לנבא. המיקרופון בודק התאמת קצב בלבד ואינו מזהה שאיפה או נשיפה.</p><small>לא נשמרים או מועברים נתונים. אפשר לעצור בכל רגע.</small><hr><h2>ערוץ שמע ניסיוני</h2><p>השוואת קצב שמע לחיזוי הידני. אין זיהוי נשימה מהשמע.</p><button id="mic">הפעל מיקרופון</button><button id="agree">הדמיית התאמה</button><button id="conflict">הדמיית אי־התאמה</button><label style="display:block;margin:12px"><input type="checkbox" id="require"> עצור תחזית אם אין התאמת קצב</label><p id="audioStatus" aria-live="polite">שמע כבוי</p><p id="syncStatus"></p></section></div><footer>אב־טיפוס עצמאי • 3.8 • 03.12.2026 • איור דו־ממדי לצורך בדיקת מנוע הסנכרון; מודל Three.js הקיים בגרסה 3.6 אינו כלול.</footer></main><script>
+/* Manual-anchor research prototype. No physiological measurement. */
+function createPhaseTracker(){
+ let marks=[];
+ const median=a=>{const s=[...a].sort((x,y)=>x-y),i=Math.floor(s.length/2);return s.length%2?s[i]:(s[i-1]+s[i])/2};
+ function reset(){marks=[]}
+ function mark(kind,t){if(!["in","out"].includes(kind)||!Number.isFinite(t)||t<0)return false;
+ const last=marks.at(-1);if(last&&(t<=last.t||kind===last.kind||t-last.t<.35))return false;
+ if(last&&t-last.t>15)marks=[];marks.push({kind,t});marks=marks.slice(-16);return true}
+ function model(){const cycles=[];for(let i=0;i+2<marks.length;i++){const [a,b,c]=marks.slice(i,i+3);if(a.kind==="in"&&b.kind==="out"&&c.kind==="in")cycles.push({period:c.t-a.t,inhale:b.t-a.t})}
+ const recent=cycles.slice(-3);if(recent.length<3)return null;
+ if(recent.some(c=>c.period<3||c.period>15||c.inhale<.5||c.period-c.inhale<.5))return null;
+ const period=median(recent.map(c=>c.period)),inhale=median(recent.map(c=>c.inhale));
+ if(recent.some(c=>Math.abs(c.period-period)/period>.20||Math.abs(c.inhale-inhale)/inhale>.30))return null;
+ return {period,inhale}}
+ function estimate(now){const last=marks.at(-1);const base={state:"collecting",phase:null,expansion:null,period:null};if(!last||!Number.isFinite(now)||now<last.t)return base;
+ const m=model();if(!m)return base;
+ const age=now-last.t;if(age>=m.period)return {...base,state:"stale"};
+ const elapsed=(age+(last.kind==="out"?m.inhale:0))%m.period;
+ const inside=elapsed<m.inhale;
+ const fraction=inside?elapsed/m.inhale:(elapsed-m.inhale)/(m.period-m.inhale);
+ const easing=(1-Math.cos(Math.PI*fraction))/2;
+ return {state:"predicted",phase:inside?"in":"out",expansion:inside?easing:1-easing,period:m.period,inhale:m.inhale,age}}
+ return {mark,estimate,reset,count:()=>marks.length}
+}
+
+function reconcilePhase(anchor,audio,now,requireAudio=false){
+ const result=(state,reason)=>({state,reason,expansion:null,phase:null,source:"none"});
+ if(anchor?.state!=="predicted"||!Number.isFinite(anchor.period)||anchor.period<3||anchor.period>15||!Number.isFinite(anchor.expansion)||anchor.expansion<0||anchor.expansion>1||!["in","out"].includes(anchor.phase))return result("waiting","manual-anchor-required");
+ const fresh=audio&&Number.isFinite(audio.at)&&Number.isFinite(now)&&now>=audio.at&&now-audio.at<=2.5;
+ const valid=fresh&&audio.reason==="periodic"&&Number.isFinite(audio.rate)&&audio.rate>=4&&audio.rate<=30&&audio.score>=.78&&audio.score<=1;
+ if(valid&&Math.abs(audio.rate-60/anchor.period)/(60/anchor.period)>.20)return result("paused","rate-mismatch");
+ if(requireAudio&&!valid)return result("paused","audio-unavailable");
+ return {state:"forecast",reason:valid?"rate-agreement-only":"manual-only",expansion:anchor.expansion,phase:anchor.phase,source:"manual-prediction"};
+}
+function estimateEnvelope(samples,now){
+ const fail=reason=>({reason,rate:null,score:0,at:now});
+ if(!Number.isFinite(now)||samples.length<120)return fail("collecting");
+ const end=samples.at(-1).t,start=Math.max(samples[0].t,end-45);
+ if(end-start<16)return fail("collecting");
+ const a=[];let i=0;
+ for(let t=start;t<end-.01;t+=.1){while(i+1<samples.length&&samples[i+1].t<t)i++;const x=samples[i],y=samples[i+1];if(!x||!y||!Number.isFinite(x.v)||!Number.isFinite(y.v)||y.t<=x.t||y.t-x.t>.4)return fail("irregular");a.push(x.v+(y.v-x.v)*(t-x.t)/(y.t-x.t))}
+ const avg=a.reduce((x,y)=>x+y,0)/a.length,sd=Math.sqrt(a.reduce((x,y)=>x+(y-avg)**2,0)/a.length);
+ if(avg<.002||sd<.001||sd/avg<.08)return fail("weak");
+ const b=a.map((_,j)=>{const v=a.slice(Math.max(0,j-2),j+3);return v.reduce((x,y)=>x+y,0)/v.length});
+ const corr=lag=>{let sx=0,sy=0,sxx=0,syy=0,sxy=0,n=b.length-lag;for(let j=0;j<n;j++){const x=b[j],y=b[j+lag];sx+=x;sy+=y;sxx+=x*x;syy+=y*y;sxy+=x*y}return(sxy-sx*sy/n)/Math.max(1e-12,Math.sqrt(Math.max(0,sxx-sx*sx/n)*Math.max(0,syy-sy*sy/n)))};
+ const max=Math.min(150,Math.floor(b.length/2.8)),c=[];for(let k=19;k<=max+1;k++)c[k]=corr(k);
+ for(let k=20;k<=max;k++)if(c[k]>=.78&&c[k]>=c[k-1]&&c[k]>c[k+1])return {reason:"periodic",rate:Math.round(600/k*10)/10,score:Math.min(1,c[k]),at:now};
+ return fail("irregular")
+}
+const t=createPhaseTracker(),$=id=>document.getElementById(id);let origin=performance.now()/1000,demo=false,note="",acoustic=null,sim=null,stream=null,ctx=null,interval=null,generation=0,samples=[];
+const clock=()=>performance.now()/1000-origin;
+function stopMic(){generation++;if(interval)clearInterval(interval);interval=null;if(stream)stream.getTracks().forEach(x=>x.stop());stream=null;if(ctx)ctx.close().catch(()=>{});ctx=null;samples=[];acoustic=null;$("mic").textContent="הפעל מיקרופון";$("audioStatus").textContent="שמע כבוי"}
+function reset(){stopMic();sim=null;t.reset();origin=performance.now()/1000;demo=false;note=""}
+function mark(k){if(demo)reset();note=t.mark(k,clock())?"":"יש לסמן שלבים לסירוגין."}
+$("in").onclick=()=>mark("in");$("out").onclick=()=>mark("out");$("reset").onclick=reset;
+$("demo").onclick=()=>{reset();demo=true;origin=performance.now()/1000-18;for(let i=0;i<3;i++){t.mark("in",i*6);t.mark("out",i*6+2)}t.mark("in",18)};
+$("agree").onclick=()=>{stopMic();sim=10;$("audioStatus").textContent="הדמיה בלבד: 10 מחזורי שמע בדקה"};
+$("conflict").onclick=()=>{stopMic();sim=20;$("audioStatus").textContent="הדמיה בלבד: 20 מחזורי שמע בדקה"};
+$("mic").onclick=async()=>{if(stream||$("mic").textContent==="ממתין להרשאה — ביטול"){stopMic();return}sim=null;stopMic();const token=++generation;$("mic").textContent="ממתין להרשאה — ביטול";try{const s=await navigator.mediaDevices.getUserMedia({audio:true});if(token!==generation){s.getTracks().forEach(x=>x.stop());return}stream=s;ctx=new AudioContext();await ctx.resume();if(token!==generation)return;const an=ctx.createAnalyser();ctx.createMediaStreamSource(s).connect(an);an.fftSize=1024;const data=new Float32Array(1024);let last=-1;$("mic").textContent="כבה מיקרופון";interval=setInterval(()=>{const now=clock();an.getFloatTimeDomainData(data);const v=Math.sqrt(data.reduce((a,b)=>a+b*b,0)/data.length);samples.push({t:now,v});samples=samples.filter(x=>now-x.t<=45.2);if(now-last>=1){last=now;acoustic=estimateEnvelope(samples,now);$("audioStatus").textContent=acoustic.rate===null?"שמע חי: "+acoustic.reason:"שמע חי: "+acoustic.rate+" מחזורים בדקה (לא נשימות)"}},100)}catch(e){if(token===generation){stopMic();$("audioStatus").textContent="המיקרופון לא זמין. אפשר להמשיך ידנית."}}};
+document.addEventListener("visibilitychange",()=>{if(document.hidden){stopMic();sim=null;t.reset()}});window.addEventListener("pagehide",stopMic);
+const reasons={"manual-anchor-required":"נדרשים סימוני נשימה עקביים ועדכניים","rate-mismatch":"התחזית נעצרה: אין התאמת קצב","audio-unavailable":"התחזית נעצרה: אין אות שמע מתאים","manual-only":"תחזית ידנית בלבד","rate-agreement-only":"התאמת קצב בלבד; שלב הנשימה עדיין מבוסס על לחיצות"};
+function frame(){const now=clock(),a=t.estimate(now),m=reconcilePhase(a,sim!==null?{reason:"periodic",rate:sim,score:.95,at:now}:acoustic,now,$("require").checked),x=m.expansion??.25,scale=.94+x*.13;$("lungs").setAttribute("transform","translate(160 135) scale("+scale+") translate(-160 -135)");$("diaphragm").setAttribute("d","M48 250Q160 "+(218+x*23)+" 272 250");$("bar").style.width=m.expansion===null?"0%":x*100+"%";$("count").textContent=t.count();$("period").textContent=a.period===null?"—":a.period.toFixed(1);$("phase").textContent=m.state==="forecast"?(m.phase==="in"?"שאיפה משוערת":"נשיפה משוערת"):m.state==="paused"?"תחזית בהשהיה":"ממתין לסימונים";$("status").textContent=note||(demo?"סימונים סינתטיים. ":"")+reasons[m.reason];$("syncStatus").textContent="מקור האנימציה: "+(m.source==="manual-prediction"?"תחזית ידנית":"ללא תחזית");requestAnimationFrame(frame)}frame();
+</script></html>
