@@ -1,0 +1,18 @@
+{
+  "aurora": true,
+  "audio_enabled": true,
+  "mute": true,
+  "volume": true,
+  "switch_world_audio": true,
+  "sound_off": true,
+  "lung_response": true,
+  "expansion_values": [
+    0.999,
+    0.002
+  ],
+  "focus": true,
+  "focus_stop": true,
+  "fullscreen_or_focus": true,
+  "page_errors": [],
+  "mobile_no_overflow": true
+}
