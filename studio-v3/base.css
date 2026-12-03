@@ -1,0 +1,25 @@
+@import url('https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&display=swap');
+:root {
+  /* Overlay layers */
+  --z-overlay: 400;
+
+  --z-spotlight: 1000; /* Tutorial spotlights/guided help */
+
+  /* System layers */
+  --z-critical: 2000; /* Critical system notifications */
+
+  /* spacing */
+  --spacing-1: 0.25rem;
+  --spacing-2: 0.5rem;
+  --spacing-3: 0.75rem;
+  --spacing-4: 1rem;
+  --spacing-6: 1.5rem;
+  --spacing-8: 2rem;
+  --spacing-12: 3rem;
+  --spacing-16: 4rem;
+  --spacing-20: 5rem;
+}
+:root {
+--background:#081c20;--foreground:#eaf5ef;--surface:#102b30;--surface-foreground:#eaf5ef;--sidebar:#0c2328;--sidebar-foreground:#c0d6d2;--card:#112e33;--card-foreground:#edf9f4;--popup:#17363c;--popup-foreground:#eaf5ef;--primary:#a7efd2;--primary-foreground:#0b2925;--secondary:#224047;--secondary-foreground:#e2f1eb;--accent:#9de8cb;--accent-foreground:#102c28;--muted:#18373d;--muted-foreground:#9ab7b6;--success:#a7efd2;--success-foreground:#0b2925;--error:#ffb4ab;--error-foreground:#381615;--warning:#e5c18c;--warning-foreground:#38260e;--info:#8ac5da;--info-foreground:#112c38;--info-hover:#a5d8e7;--info-active:#70b1c9;--border:#29484b;--font-family-base:'Heebo',sans-serif;--font-family-display:'Heebo',sans-serif;--font-family-monospace:monospace;--font-family-cursive:cursive;--shadow:0 4px 16px #00151440;--shadow-md:0 8px 28px #00151460;--shadow-lg:0 16px 48px #00151480;--shadow-focus:0 0 0 3px #a7efd260;--radius-sm:8px;--radius:14px;--radius-md:18px;--radius-lg:26px;--radius-full:999px;--animation-duration-fast:150ms;--animation-duration-normal:250ms;--animation-duration-slow:500ms;--chart-color-1:#a7efd2;--chart-color-2:#8ac5da;--chart-color-3:#e5c18c;--chart-color-4:#a5a9d9;--chart-color-5:#dbb4b0;
+}
+.dark {}
