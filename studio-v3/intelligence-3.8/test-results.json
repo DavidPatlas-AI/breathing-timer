@@ -1,0 +1,58 @@
+[
+  {
+    "name": "manual forecast",
+    "pass": true
+  },
+  {
+    "name": "audio-only never predicts",
+    "pass": true
+  },
+  {
+    "name": "rate agreement preserves manual phase",
+    "pass": true
+  },
+  {
+    "name": "mismatch pauses",
+    "pass": true
+  },
+  {
+    "name": "stale audio pauses when required",
+    "pass": true
+  },
+  {
+    "name": "weak audio pauses when required",
+    "pass": true
+  },
+  {
+    "name": "future timestamp rejected",
+    "pass": true
+  },
+  {
+    "name": "missing audio allowed in manual mode",
+    "pass": true
+  },
+  {
+    "name": "stale anchor always stops",
+    "pass": true
+  },
+  {
+    "name": "invalid expansion rejected",
+    "pass": true
+  },
+  {
+    "name": "nonfinite acoustic rate rejected",
+    "pass": true
+  },
+  {
+    "name": "synthetic 10/min envelope",
+    "pass": true
+  },
+  {
+    "name": "flat envelope rejected",
+    "pass": true
+  },
+  {
+    "name": "short envelope abstains",
+    "pass": true
+  }
+]
