@@ -1,0 +1,70 @@
+[
+  {
+    "name": "empty returns no estimate",
+    "pass": true
+  },
+  {
+    "name": "first mark accepted",
+    "pass": true
+  },
+  {
+    "name": "duplicate rejected",
+    "pass": true
+  },
+  {
+    "name": "reversed time rejected",
+    "pass": true
+  },
+  {
+    "name": "too-fast mark rejected",
+    "pass": true
+  },
+  {
+    "name": "insufficient cycles abstains",
+    "pass": true
+  },
+  {
+    "name": "learns six-second period",
+    "pass": true
+  },
+  {
+    "name": "mid-inhale expansion",
+    "pass": true
+  },
+  {
+    "name": "phase transition",
+    "pass": true
+  },
+  {
+    "name": "peak expansion",
+    "pass": true
+  },
+  {
+    "name": "mid-exhale contraction",
+    "pass": true
+  },
+  {
+    "name": "stale abstains",
+    "pass": true
+  },
+  {
+    "name": "new exhale anchor",
+    "pass": true
+  },
+  {
+    "name": "reset clears",
+    "pass": true
+  },
+  {
+    "name": "slow 15-second period",
+    "pass": true
+  },
+  {
+    "name": "irregular cycles abstain",
+    "pass": true
+  },
+  {
+    "name": "long gap resets history",
+    "pass": true
+  }
+]
