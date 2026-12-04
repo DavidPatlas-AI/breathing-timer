@@ -1,0 +1,29 @@
+{
+  "checks": {
+    "default_idle": true,
+    "all_navigation_targets": true,
+    "shazam_navigation": true,
+    "pending_mic_visible": true,
+    "cancel_late_shazam_mic": true,
+    "cancel_late_guard_mic": true,
+    "cancel_late_ble": true,
+    "stop_shazam_keeps_summary": true,
+    "summary_retained": true,
+    "offer_dismissed": true,
+    "ambient_stopped": true,
+    "demo_sensor_cleared": true,
+    "all_local_outputs_stopped": true,
+    "central_storage_opt_in": true,
+    "two_way_privacy_sync": true,
+    "delete_cancel_retains": true,
+    "delete_both": true,
+    "mini_stop_available": true,
+    "focus_stop_available": true,
+    "mobile_no_overflow": true,
+    "no_js_errors": true
+  },
+  "passed": 21,
+  "total": 21,
+  "errors": [],
+  "scope": "Chromium set_content, synthetic BLE and microphone permission promises, mocked storage, no actual hardware, iOS or physiological validation"
+}
