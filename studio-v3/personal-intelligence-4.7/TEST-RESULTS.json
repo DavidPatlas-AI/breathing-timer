@@ -1,0 +1,28 @@
+{
+  "checks": {
+    "default_no_storage": true,
+    "existing_shazam_guardian": true,
+    "weekly_math": true,
+    "invalid_date": true,
+    "guardian_direction_gate": true,
+    "demo_session_count": true,
+    "feedback_upsert": true,
+    "demo_isolation": true,
+    "opt_in_storage": true,
+    "opt_out_removes_storage": true,
+    "mini_visibility": true,
+    "mini_manual_in": true,
+    "mini_manual_out": true,
+    "mini_stop": true,
+    "restore_full": true,
+    "clear_shazam": true,
+    "guardian_retained": true,
+    "mobile_mini_toggle": true,
+    "mobile_overflow": true,
+    "no_js_errors": true
+  },
+  "passed": 20,
+  "total": 20,
+  "errors": [],
+  "scope": "Chromium set_content; mocked storage; no physical iPhone, widget, microphone or physiological validation"
+}
