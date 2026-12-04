@@ -1,0 +1,14 @@
+{
+  "checks": {
+    "inhale_only": true,
+    "exhale_only": true,
+    "zero_boundary": true,
+    "silence": true,
+    "phase_wrap": true,
+    "invalid": true,
+    "bounded_mix": true,
+    "bed_optional": true
+  },
+  "passed": 8,
+  "total": 8
+}
