@@ -1,0 +1,12 @@
+# BREATH OS 5.2 — Breath Ear
+2026-12-04. Separate prototype derived from 5.1. No public deployment.
+
+## New in 5.2
+- One procedural Web Audio engine with separate filtered inhale/exhale textures and optional synthesized ocean/forest beds (not recordings). Shazam uses the same absolute-time phase as its illustrated lung motion, starting from a manual profile or synthetic demo. Guardian uses a user-selected illustrated cycle of 6, 8 or 10 seconds, not a measured respiratory rate.
+- Breath Ear panel: three sound presets, adjustable relative level, mute, phase indicator, demo shortcut, manual audio-route confirmation and unified stop. The Ear volume/mute applies to the new engine, not the separate ambient world audio; unified stop stops both.
+- Explicit manual destination confirmation before starting new Ear audio. No headset detection or guaranteed routing. Devicechange revokes confirmation and stops playback; a physical disconnect may not be reported by a browser. Guardian's automatic intervention remains synthetic demo only. The live acoustic estimate does not start audio or determine inhale/exhale. No simultaneous live microphone guidance or automatic recovery detection.
+- Sum of nominal digital mix target gains bounded by 0.16; this is not a sound-pressure or hearing-safety measurement. Default relative level 25%; listen comfortably at low device volume. Stop any uncomfortable session; no use while driving or requiring attention. No therapeutic or clinical outcome claim.
+- Preserve previous modules and iOS source starter. No new data collection, remote upload or permissions.
+
+## Reproduce and scope
+Run `node test_ear.js`, `python test_ear.py`, `node test_intelligence.js`, `python test_lab.py`, `python test.py`, `python test_connect.py`, `python test_unified.py` in this folder. Python requires Playwright/Chromium at /usr/bin/chromium. 8 Ear unit checks + 14 Ear browser checks + 108 repeated checks = 130 successful checks. Browser Ear tests use headless Web Audio (including OfflineAudioContext digital signal render and zero-output mute), mocked storage and device-change event. The first long regression run timed out; the individual rerun completed 32/32. Existing hardware, storage and signal tests retain their documented simulation limitations. Physical headset, listening quality, acoustic safety/dB SPL, clinical benefit, live physiological phase, and native iOS/VR have not been validated. No medical device claims. `ear.js` and `intelligence.js` are embedded in standalone `index.html`.
