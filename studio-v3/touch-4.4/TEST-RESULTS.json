@@ -1,0 +1,20 @@
+{
+  "checks": {
+    "opt_in_default": true,
+    "test_pattern": true,
+    "manual_in": true,
+    "manual_out": true,
+    "stop_cancel": true,
+    "guided_transition": true,
+    "visual_fallback": true,
+    "mock_gamepad": true,
+    "disable": true,
+    "world_preserved": true,
+    "mobile_no_overflow": true,
+    "no_js_errors": true
+  },
+  "passed": 12,
+  "total": 12,
+  "errors": [],
+  "hardware": "mock phone and gamepad only; no actual haptics, smartwatch or VR hardware"
+}
