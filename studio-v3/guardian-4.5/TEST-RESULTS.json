@@ -1,0 +1,29 @@
+{
+  "checks": {
+    "default_off": true,
+    "invalid_signal": true,
+    "sustained_only": true,
+    "periodic_sample": true,
+    "flat_rejected": true,
+    "noise_no_offer": true,
+    "manual_offer": true,
+    "demo_separate": true,
+    "dismiss": true,
+    "audio_armed": true,
+    "auto_sim_only": true,
+    "self_report": true,
+    "no_false_live_records": true,
+    "rise_filter": true,
+    "fall_filter": true,
+    "date_filter": true,
+    "manual_session": true,
+    "stop": true,
+    "delete": true,
+    "mobile_layout": true,
+    "no_js_errors": true
+  },
+  "passed": 21,
+  "total": 21,
+  "errors": [],
+  "limitations": "Synthetic data, browser audio state; no real mic, headphones, physical or clinical testing."
+}
