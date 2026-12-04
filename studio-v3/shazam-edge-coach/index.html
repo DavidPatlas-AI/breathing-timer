@@ -1,0 +1,693 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>BREATH OS · Shazam Edge Coach</title>
+<meta name="description" content="שזם נשימות: הקשבה לנשימה שלך, למידת הדפוס האישי, ומציאת הקצה — הדרכה הדרגתית להאט או להאיץ.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@300;400;600;800&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#041016;--ink:#e9f8f5;--mute:#9fbfbc;--mint:#a5f0d4;--mint2:#5fd6b0;--coral:#ff9f8a;--line:#1f3a41;--card:#0a2029;--glass:#0b232dcc}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Heebo,Arial,sans-serif;-webkit-font-smoothing:antialiased}
+body{background:radial-gradient(1200px 700px at 50% -10%,#0f3340 0%,transparent 60%),radial-gradient(900px 600px at 100% 100%,#1a1530 0%,transparent 60%),var(--bg);min-height:100vh}
+main{max-width:1180px;margin:auto;padding:18px 20px 40px}
+.latin{font-family:"Space Grotesk",Arial,sans-serif;direction:ltr;unicode-bidi:isolate}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px 0 16px;border-bottom:1px solid var(--line)}
+.brand{font-family:"Space Grotesk";letter-spacing:5px;font-size:15px;font-weight:700;direction:ltr}
+.brand b{color:var(--mint)}
+.ver{font-size:12px;color:var(--mute);border:1px solid var(--line);border-radius:99px;padding:4px 12px}
+h1{font-weight:800;font-size:clamp(30px,5.4vw,58px);letter-spacing:-1.5px;line-height:1.08;margin:28px 0 8px}
+h1 em{font-style:normal;background:linear-gradient(90deg,var(--mint),#7cc7ff);-webkit-background-clip:text;background-clip:text;color:transparent}
+.lead{color:var(--mute);max-width:640px;margin:0 0 18px;font-size:17px}
+
+/* stage */
+.stage{position:relative;height:min(78vh,680px);min-height:520px;border:1px solid var(--line);border-radius:34px;overflow:hidden;background:radial-gradient(circle at 50% 46%,#0e2c37 0%,#061820 55%,#040f15 100%);isolation:isolate}
+#scene{position:absolute;inset:0;width:100%;height:100%;display:block}
+.hud{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:space-between;padding:18px 20px;pointer-events:none}
+.hud>*{pointer-events:auto}
+.topbar{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{font:inherit;font-size:13px;color:var(--ink);background:var(--glass);border:1px solid #3b5b6266;border-radius:99px;padding:7px 14px;cursor:pointer;backdrop-filter:blur(8px)}
+.chip[aria-pressed=true]{background:var(--mint);color:#06231f;border-color:var(--mint);font-weight:600}
+.chip:focus-visible,.btn:focus-visible,.shazam:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.chip:disabled{opacity:.4;cursor:default}
+.badge{font-size:12px;color:var(--mute);background:var(--glass);border:1px solid #3b5b6244;border-radius:12px;padding:6px 10px;max-width:320px}
+.center{position:absolute;left:50%;top:46%;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:14px;pointer-events:none;width:min(92%,520px);text-align:center}
+.center>*{pointer-events:auto}
+.shazam{width:clamp(150px,24vw,210px);aspect-ratio:1;border-radius:50%;border:0;cursor:pointer;position:relative;color:#04211c;font:800 15px Heebo;letter-spacing:.5px;
+  background:radial-gradient(circle at 35% 30%,#d9fff0 0%,var(--mint) 35%,var(--mint2) 75%,#2a9c82 100%);
+  box-shadow:0 0 0 10px #a5f0d414,0 0 0 22px #a5f0d40a,0 20px 60px #5fd6b055,inset 0 -10px 30px #0b5c4a55;transition:transform .25s,width .4s,box-shadow .3s;touch-action:none;user-select:none;-webkit-user-select:none}
+.shazam:hover{transform:scale(1.03)}
+.shazam.holding{transform:scale(1.1);box-shadow:0 0 0 14px #a5f0d433,0 0 0 30px #a5f0d418,0 20px 80px #5fd6b099}
+.shazam .glyph{display:block;font:700 clamp(28px,4.6vw,40px) "Space Grotesk";letter-spacing:2px;direction:ltr}
+.shazam .sub{display:block;font-size:13px;font-weight:600;opacity:.8;margin-top:2px}
+.shazam.small{width:120px}
+.shazam.small .glyph{font-size:22px}
+.status{font-size:clamp(18px,2.6vw,24px);font-weight:600;min-height:1.6em;text-shadow:0 2px 20px #000}
+.hint{font-size:14px;color:var(--mute);min-height:1.4em;margin-top:-8px;text-shadow:0 1px 10px #000}
+.dots{display:flex;gap:8px;justify-content:center}
+.dots i{width:11px;height:11px;border-radius:50%;background:#1d3c44;border:1px solid #4a7a80;transition:.3s}
+.dots i.on{background:var(--mint);box-shadow:0 0 14px var(--mint)}
+.phaseWord{font-size:clamp(34px,6vw,64px);font-weight:800;letter-spacing:-1px;line-height:1;text-shadow:0 4px 30px #000}
+.phaseWord small{display:block;font-size:15px;font-weight:400;color:var(--mute);letter-spacing:0;margin-top:6px}
+.bottombar{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;background:linear-gradient(transparent,#030c10cc);margin:0 -20px -18px;padding:30px 20px 18px}
+.meter{display:flex;gap:18px;flex-wrap:wrap}
+.meter div{min-width:84px}
+.meter b{display:block;font:700 26px "Space Grotesk";direction:ltr;text-align:right}
+.meter span{font-size:12px;color:var(--mute)}
+.btn{font:inherit;font-size:14px;border:1px solid #3e646b;background:#0d2a33;color:var(--ink);border-radius:14px;padding:10px 16px;cursor:pointer}
+.btn.primary{background:var(--mint);color:#06231f;border-color:var(--mint);font-weight:700}
+.btn.warn{border-color:#ff9f8a88;color:#ffd5cc}
+.btn:disabled{opacity:.4;cursor:default}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+
+/* ladder (pace path) */
+.ladder{position:absolute;top:70px;bottom:120px;left:22px;width:54px;display:flex;flex-direction:column;align-items:center;gap:6px;font-size:11px;color:var(--mute)}
+.ladder .rail{position:relative;flex:1;width:6px;border-radius:6px;background:linear-gradient(#ff9f8a55,#a5f0d455,#7cc7ff55)}
+.ladder .mk{position:absolute;left:50%;transform:translate(-50%,-50%);border-radius:50%}
+.ladder .now{width:18px;height:18px;background:var(--mint);box-shadow:0 0 16px var(--mint);transition:top .8s}
+.ladder .tgt{width:12px;height:12px;border:2px solid #fff;background:transparent}
+.ladder .edge{width:26px;height:4px;border-radius:2px;background:var(--coral);box-shadow:0 0 10px var(--coral)}
+.ladder .lbl{position:absolute;right:16px;transform:translateY(-50%);white-space:nowrap;font-size:11px}
+
+/* cards under stage */
+.panels{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin:18px 0}
+.card{background:linear-gradient(150deg,#0e2a33,#081b23);border:1px solid var(--line);border-radius:24px;padding:20px;min-width:0}
+.card h3{margin:0 0 6px;font-size:18px}
+.card p{margin:6px 0;color:var(--mute);font-size:14px}
+.kicker{font-size:12px;letter-spacing:2px;color:var(--mint);font-family:"Space Grotesk";direction:ltr;text-align:right}
+.overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:20px;background:#020a0ecc;backdrop-filter:blur(6px);z-index:5}
+.overlay[hidden]{display:none}
+.sheet{width:min(680px,100%);max-height:100%;overflow:auto;background:linear-gradient(160deg,#10323c,#071a22);border:1px solid #2f5259;border-radius:28px;padding:24px;box-shadow:0 30px 80px #000a}
+.sheet h2{margin:2px 0 12px;font-size:clamp(22px,3.4vw,30px)}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:12px 0 16px}
+.stat{background:#06171e;border:1px solid #24434a;border-radius:16px;padding:12px}
+.stat b{display:block;font:700 26px "Space Grotesk";direction:ltr;text-align:right}
+.stat span{font-size:12px;color:var(--mute)}
+.goals{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0}
+.goal{font:inherit;text-align:right;border:1px solid #33555c;background:#0a222b;color:var(--ink);border-radius:16px;padding:12px;cursor:pointer}
+.goal b{display:block;font-size:16px}
+.goal small{color:var(--mute);font-size:12px}
+.goal[aria-pressed=true]{border-color:var(--mint);background:#123b3c;box-shadow:inset 0 0 0 1px var(--mint)}
+.profiles{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 14px}
+.note{font-size:12px;color:#93b4b0;border-right:2px solid #4f8a83;padding-right:10px;margin:10px 0}
+canvas.chart{width:100%;height:170px;display:block;background:#06171e;border:1px solid #24434a;border-radius:16px}
+.feel{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+.history{list-style:none;padding:0;margin:8px 0;max-height:220px;overflow:auto}
+.history li{display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid #1d3940;padding:8px 2px;font-size:13px;color:#c8e1dc}
+.roadmap{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:8px 0 0}
+.rm{border:1px solid var(--line);border-radius:16px;padding:12px;background:#071b22;font-size:13px}
+.rm b{display:block;font:700 18px "Space Grotesk";direction:ltr;text-align:right;color:var(--mute)}
+.rm.now{border-color:var(--mint);background:#0f3236}
+.rm.now b{color:var(--mint)}
+footer{font-size:12px;color:#7fa19d;margin-top:24px;border-top:1px solid var(--line);padding-top:14px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+@media(max-width:860px){.stage{height:auto;min-height:760px}.center{top:40%}.meter{gap:6px;width:100%;justify-content:space-between;flex-wrap:nowrap}.meter div{min-width:0}.meter b{font-size:20px}.meter span{font-size:10px;line-height:1.2;display:block}.bottombar .row{width:100%;justify-content:space-between}.btn{padding:8px 11px;font-size:13px}.status{font-size:17px}.panels{grid-template-columns:1fr}.roadmap{grid-template-columns:repeat(2,1fr)}.stats{grid-template-columns:repeat(2,1fr)}.goals{grid-template-columns:1fr}.ladder{display:none}.stage{min-height:600px}main{padding:12px 12px 30px}.badge{display:none}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <div class="brand">BREATH <b>OS</b> · SHAZAM EDGE</div>
+  <span class="ver">מודול Edge Coach · משלים את Shazam One 4.6</span>
+</header>
+
+<h1>לחיצה אחת.<br><em>המערכת לומדת את הנשימה שלך.</em></h1>
+<p class="lead">המערכת לא מכתיבה לך קצב. קודם היא מקשיבה, לומדת את הדפוס האישי שלך ומוצאת את הקצה שלך. אחר כך היא מדריכה אותך לאט, צעד אחר צעד, לקצב שבחרת.</p>
+
+<section class="stage" id="stage" aria-label="מסך השזם">
+  <canvas id="scene" aria-hidden="true"></canvas>
+
+  <div class="ladder" id="ladder" hidden aria-hidden="true">
+    <span class="latin" id="ladTop">20</span>
+    <div class="rail" id="rail"><i class="mk tgt" id="mkT"></i><i class="mk edge" id="mkE" hidden></i><i class="mk now" id="mkN"></i>
+      <span class="lbl" id="lbT">יעד</span><span class="lbl" id="lbE" hidden>הקצה</span></div>
+    <span class="latin" id="ladBot">4</span>
+  </div>
+
+  <div class="hud">
+    <div class="topbar">
+      <div class="chips" role="group" aria-label="מקור הנשימה" id="sources">
+        <button class="chip" data-src="demo" aria-pressed="true">הדגמה</button>
+        <button class="chip" data-src="manual" aria-pressed="false">סימון ידני</button>
+        <button class="chip" data-src="mic" aria-pressed="false">מיקרופון · ניסיוני</button>
+      </div>
+      <div class="badge" id="srcNote">במצב הדגמה נושם אדם מדומה. זה מאפשר לראות את כל התהליך בלי חיישן.</div>
+    </div>
+
+    <div class="center" id="center">
+      <div class="phaseWord" id="phaseWord" hidden>שאיפה<small id="phaseSub"></small></div>
+      <button class="shazam" id="shazam" aria-describedby="hint"><span class="glyph">SHAZAM</span><span class="sub" id="btnSub">הקשב לנשימה שלי</span></button>
+      <div class="dots" id="dots" hidden aria-hidden="true"><i></i><i></i><i></i></div>
+      <div class="status" id="status" role="status" aria-live="polite">מוכן להקשיב</div>
+      <div class="hint" id="hint">לחצו על הכפתור ונשמו כרגיל</div>
+    </div>
+
+    <div class="bottombar" id="bottombar">
+      <div class="meter" id="meter">
+        <div><b id="mRate">—</b><span>הקצב שלך · נשימות לדקה</span></div>
+        <div><b id="mGuide">—</b><span>קצב ההדרכה</span></div>
+        <div><b id="mTarget">—</b><span>יעד</span></div>
+        <div><b id="mTime">0:00</b><span>זמן</span></div>
+      </div>
+      <div class="row">
+        <button class="btn" id="bSound" aria-pressed="true">🔊 צליל נשימה</button>
+        <button class="btn" id="bVib" aria-pressed="false">רטט</button>
+        <button class="btn warn" id="bHard" hidden>קשה לי</button>
+        <button class="btn" id="bRetry" hidden>לנסות שוב מעבר לקצה</button>
+        <button class="btn primary" id="bStop" hidden>עצור</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- result: your pattern + goal -->
+  <div class="overlay" id="ovPattern" hidden role="dialog" aria-modal="true" aria-labelledby="ptTitle">
+    <div class="sheet">
+      <div class="kicker">PATTERN FOUND</div>
+      <h2 id="ptTitle">זה הדפוס שלך עכשיו</h2>
+      <div class="stats">
+        <div class="stat"><b id="pRate">—</b><span>נשימות לדקה</span></div>
+        <div class="stat"><b id="pIn">—</b><span>שאיפה (שניות)</span></div>
+        <div class="stat"><b id="pOut">—</b><span>נשיפה (שניות)</span></div>
+        <div class="stat"><b id="pStab">—</b><span id="pStabL">יציבות</span></div>
+      </div>
+      <p class="note" id="pNote"></p>
+      <h3>לאן ממשיכים?</h3>
+      <div class="goals" role="group" aria-label="מטרה">
+        <button class="goal" data-goal="stay" aria-pressed="false"><b>להישאר בקצב שלי</b><small>המערכת נושמת איתך</small></button>
+        <button class="goal" data-goal="slower" aria-pressed="true"><b>להאט בהדרגה</b><small>חצי נשימה לדקה בכל צעד</small></button>
+        <button class="goal" data-goal="faster" aria-pressed="false"><b>להאיץ בהדרגה</b><small>להתעורר בעדינות</small></button>
+      </div>
+      <div class="profiles" id="profiles" aria-label="מסלולי תרגול"></div>
+      <p class="note">הקצב משתנה רק אחרי שהצלחת לעמוד בקצב הנוכחי במשך כמה מחזורים. כשהמערכת מזהה שאתה לא עומד בקצב, היא מסמנת את <b>הקצה</b> שלך, חוזרת צעד אחד אחורה ונשארת שם. השינוי בכל סשן מוגבל ל־40%, והסשן נמשך עד 10 דקות.</p>
+      <div class="row"><button class="btn primary" id="bBegin">התחל הדרכה</button><button class="btn" id="bRelisten">להקשיב שוב</button></div>
+    </div>
+  </div>
+
+  <!-- summary -->
+  <div class="overlay" id="ovSummary" hidden role="dialog" aria-modal="true" aria-labelledby="smTitle">
+    <div class="sheet">
+      <div class="kicker">SESSION SUMMARY</div>
+      <h2 id="smTitle">סיכום המפגש</h2>
+      <div class="stats">
+        <div class="stat"><b id="sFrom">—</b><span>קצב התחלתי</span></div>
+        <div class="stat"><b id="sTo">—</b><span>קצב בסיום</span></div>
+        <div class="stat"><b id="sEdge">—</b><span>הקצה שנמצא</span></div>
+        <div class="stat"><b id="sMin">—</b><span>דקות</span></div>
+      </div>
+      <canvas class="chart" id="chart" aria-label="גרף: קצב ההדרכה מול הקצב שלך"></canvas>
+      <p class="note" id="sNote"></p>
+      <h3>איך אתה מרגיש?</h3>
+      <div class="feel" role="group" aria-label="תחושה">
+        <button class="chip" data-feel="calmer" aria-pressed="false">רגוע יותר</button>
+        <button class="chip" data-feel="same" aria-pressed="false">ללא שינוי</button>
+        <button class="chip" data-feel="less" aria-pressed="false">פחות נינוח</button>
+      </div>
+      <label class="row" style="margin:10px 0;font-size:14px"><input type="checkbox" id="consent"> לשמור את הסיכום במכשיר הזה בלבד (בלי הקלטות ובלי ענן)</label>
+      <div class="row"><button class="btn primary" id="bSave">סיום</button><button class="btn" id="bAgain">מפגש חדש</button></div>
+    </div>
+  </div>
+</section>
+
+<section class="panels">
+  <article class="card">
+    <div class="kicker">01 · LISTEN</div>
+    <h3>הקשבה ולמידה</h3>
+    <p>לחיצה על SHAZAM מתחילה הקשבה. המערכת מחכה לשלושה מחזורי נשימה עקביים, ומחשבת מהם קצב, משך שאיפה ונשיפה ויציבות. כשהאות חלש או לא סדיר, היא לא מנחשת.</p>
+  </article>
+  <article class="card">
+    <div class="kicker">02 · SYNC</div>
+    <h3>הריאות נושמות איתך</h3>
+    <p>הריאות וצליל הנשימה מתחילים בקצב שלך, לא בקצב קבוע מראש. רטט אפשרי: פעימה אחת בשאיפה ושתיים בנשיפה, כמו ב־Breath Touch.</p>
+  </article>
+  <article class="card">
+    <div class="kicker">03 · EDGE</div>
+    <h3>מציאת הקצה</h3>
+    <p>בכל צעד הקצב משתנה בחצי נשימה לדקה. כשאתה לא עומד בקצב, או לוחץ "קשה לי", המערכת מסמנת את הקצה ונשארת בקצב האחרון שהיה לך נוח.</p>
+  </article>
+</section>
+
+<section class="card">
+  <div class="kicker">HISTORY · LOCAL ONLY</div>
+  <h3>המפגשים שלי</h3>
+  <ul class="history" id="history"><li>אין עדיין מפגשים שמורים.</li></ul>
+  <div class="row"><button class="btn" id="bExport">ייצוא JSON</button><button class="btn warn" id="bWipe">מחיקת הכל</button></div>
+</section>
+
+<section class="card" style="margin-top:16px">
+  <div class="kicker">ROADMAP</div>
+  <h3>איפה המודול נכנס</h3>
+  <div class="roadmap">
+    <div class="rm"><b>4.6</b>Shazam One · כפתור מרכזי, רמפה קבועה ±10%</div>
+    <div class="rm now"><b>EDGE</b>המודול הזה · מציאת הקצה והתאמת צעדים לפי המשתמש</div>
+    <div class="rm"><b>4.7–4.9</b>Insights · ריאות · Connect</div>
+    <div class="rm"><b>5.0–5.2</b>איחוד · Signal Lab · Breath Ear</div>
+    <div class="rm"><b>הבא</b>לשלב את Edge Coach בתוך Shazam של 5.x</div>
+  </div>
+</section>
+
+<footer>
+  Shazam Edge Coach הוא אב־טיפוס מחקרי, לא מכשיר רפואי. הקצב נלמד מהסימון שלך, מאדם מדומה במצב הדגמה, או מניתוח ניסיוני של עוצמת הקול במיקרופון (קצב בלבד, בלי זיהוי שלבים). המערכת לא מאבחנת לחץ, רגיעה או מצב רפואי. אם מופיעה סחרחורת או אי־נוחות, הפסיקו ונשמו כרגיל. לא להשתמש בזמן נהיגה. שום הקלטה לא נשמרת.
+</footer>
+</main>
+
+<script src="shazam-core.js"></script>
+<script>
+/* Experimental audio-envelope periodicity (copied from intelligence-3.8/sync-controller.mjs). Rate only — never phase. */
+function estimateEnvelope(samples,now){
+ const fail=reason=>({reason,rate:null,score:0,at:now});
+ if(!Number.isFinite(now)||samples.length<120)return fail("collecting");
+ const end=samples.at(-1).t,start=Math.max(samples[0].t,end-45);
+ if(end-start<16)return fail("collecting");
+ const a=[];let i=0;
+ for(let t=start;t<end-.01;t+=.1){while(i+1<samples.length&&samples[i+1].t<t)i++;const x=samples[i],y=samples[i+1];if(!x||!y||!Number.isFinite(x.v)||!Number.isFinite(y.v)||y.t<=x.t||y.t-x.t>.4)return fail("irregular");a.push(x.v+(y.v-x.v)*(t-x.t)/(y.t-x.t))}
+ const avg=a.reduce((x,y)=>x+y,0)/a.length,sd=Math.sqrt(a.reduce((x,y)=>x+(y-avg)**2,0)/a.length);
+ if(avg<.002||sd<.001||sd/avg<.08)return fail("weak");
+ const b=a.map((_,j)=>{const v=a.slice(Math.max(0,j-2),j+3);return v.reduce((x,y)=>x+y,0)/v.length});
+ const corr=lag=>{let sx=0,sy=0,sxx=0,syy=0,sxy=0,n=b.length-lag;for(let j=0;j<n;j++){const x=b[j],y=b[j+lag];sx+=x;sy+=y;sxx+=x*x;syy+=y*y;sxy+=x*y}return(sxy-sx*sy/n)/Math.max(1e-12,Math.sqrt(Math.max(0,sxx-sx*sx/n)*Math.max(0,syy-sy*sy/n)))};
+ const max=Math.min(150,Math.floor(b.length/2.8)),c=[];for(let k=19;k<=max+1;k++)c[k]=corr(k);
+ for(let k=20;k<=max;k++)if(c[k]>=.78&&c[k]>=c[k-1]&&c[k]>c[k+1])return {reason:"periodic",rate:Math.round(600/k*10)/10,score:Math.min(1,c[k]),at:now};
+ return fail("irregular")
+}
+</script>
+<script>
+(() => {
+"use strict";
+const C = window.ShazamCore;
+const $ = id => document.getElementById(id);
+const fmt = x => Number.isFinite(x) ? (Math.round(x*10)/10).toString() : "—";
+const mmss = s => `${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,"0")}`;
+const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const STORE = "breathos.shazam.edge";
+
+const S = {
+  mode: "idle",            // idle | listening | pattern | session | summary
+  src: "demo",
+  learner: C.createRhythmLearner({cycles:3}),
+  demo: null, coach: null, pattern: null, plan: null,
+  goal: "slower", profile: null,
+  t0: 0, sessionStart: 0, lastCycleStart: null,
+  holding: false, userExp: 0, lastMarkT: 0,
+  sound: true, vib: false, feel: null,
+  mic: null, micSamples: [], micLast: null, micReportAt: 0,
+  events: [], targetHeldCycles: 0, lastPhase: null, ended: false
+};
+const now = () => performance.now()/1000;
+const clock = () => now() - S.t0;
+
+/* ---------- source chips ---------- */
+const srcNotes = {
+  demo: "במצב הדגמה נושם אדם מדומה, שיש לו קצה נוחות משלו. כך אפשר לראות את כל התהליך בלי חיישן.",
+  manual: "לחצו והחזיקו את הכפתור (או מקש רווח) בזמן השאיפה, ושחררו בנשיפה. זה המקור המדויק ביותר באב־טיפוס.",
+  mic: "ניסיוני: המערכת מנתחת את עוצמת הקול ליד המיקרופון ומזהה ממנה קצב בלבד, בלי שאיפה ונשיפה. בסביבה רועשת היא לא תציג תוצאה. האודיו לא נשמר."
+};
+document.querySelectorAll("#sources .chip").forEach(b => b.onclick = () => {
+  if (S.mode !== "idle") return;
+  S.src = b.dataset.src;
+  document.querySelectorAll("#sources .chip").forEach(x => x.setAttribute("aria-pressed", x === b));
+  $("srcNote").textContent = srcNotes[S.src];
+  $("hint").textContent = S.src === "manual" ? "החזיקו את הכפתור בשאיפה ושחררו בנשיפה" : "לחצו על הכפתור ונשמו כרגיל";
+});
+const lockSources = on => document.querySelectorAll("#sources .chip").forEach(x => x.disabled = on);
+
+/* ---------- audio: synthesized breath + low drone ---------- */
+const A = { ctx: null, noise: null, filt: null, gain: null, master: null };
+function audioInit(){
+  if (A.ctx) return;
+  const ctx = new (window.AudioContext || window.webkitAudioContext)();
+  const len = ctx.sampleRate * 2, buf = ctx.createBuffer(1, len, ctx.sampleRate), d = buf.getChannelData(0);
+  let b0=0,b1=0,b2=0; for (let i=0;i<len;i++){ const w=Math.random()*2-1; b0=.997*b0+w*.029591; b1=.985*b1+w*.032534; b2=.95*b2+w*.048056; d[i]=(b0+b1+b2+w*.05)*.5; }
+  const src = ctx.createBufferSource(); src.buffer = buf; src.loop = true;
+  const filt = ctx.createBiquadFilter(); filt.type = "bandpass"; filt.Q.value = .9; filt.frequency.value = 700;
+  const gain = ctx.createGain(); gain.gain.value = 0;
+  const master = ctx.createGain(); master.gain.value = .9;
+  src.connect(filt).connect(gain).connect(master).connect(ctx.destination); src.start();
+  Object.assign(A, { ctx, noise: src, filt, gain, master });
+}
+function audioFrame(ph){
+  if (!A.ctx) return;
+  const t = A.ctx.currentTime;
+  const on = S.sound && S.mode === "session" && ph;
+  const shape = ph ? Math.sin(Math.PI * ph.progress) : 0;
+  const g = on ? (ph.phase === "in" ? .22 : .17) * Math.pow(shape, .8) : 0;
+  A.gain.gain.setTargetAtTime(g, t, .06);
+  if (ph) A.filt.frequency.setTargetAtTime(ph.phase === "in" ? 900 + 500*ph.expansion : 450 + 400*ph.expansion, t, .1);
+}
+$("bSound").onclick = () => { S.sound = !S.sound; $("bSound").setAttribute("aria-pressed", S.sound); $("bSound").textContent = S.sound ? "🔊 צליל נשימה" : "🔈 צליל כבוי"; if (S.sound) audioInit(); };
+$("bVib").onclick = () => {
+  S.vib = !S.vib; $("bVib").setAttribute("aria-pressed", S.vib);
+  if (S.vib && !("vibrate" in navigator)) { $("bVib").textContent = "רטט לא נתמך כאן"; S.vib = false; $("bVib").setAttribute("aria-pressed", false); return; }
+  $("bVib").textContent = S.vib ? "רטט פעיל" : "רטט";
+};
+const buzz = phase => { if (S.vib && navigator.vibrate) navigator.vibrate(phase === "in" ? 45 : [30,70,30]); };
+
+/* ---------- marks from manual hold ---------- */
+function pressIn(){
+  if (S.src !== "manual" || !["listening","session"].includes(S.mode)) return;
+  if (S.holding) return; S.holding = true; $("shazam").classList.add("holding");
+  if (S.learner.mark("in", clock())) S.lastMarkT = clock();
+}
+function pressOut(){
+  if (!S.holding) return; S.holding = false; $("shazam").classList.remove("holding");
+  if (S.learner.mark("out", clock())) S.lastMarkT = clock();
+}
+const btn = $("shazam");
+btn.addEventListener("pointerdown", e => { if (S.src === "manual" && ["listening","session"].includes(S.mode)) { e.preventDefault(); btn.setPointerCapture?.(e.pointerId); pressIn(); } });
+btn.addEventListener("pointerup", pressOut); btn.addEventListener("pointercancel", pressOut);
+addEventListener("keydown", e => { if (e.code === "Space" && S.src === "manual" && ["listening","session"].includes(S.mode)) { e.preventDefault(); if (!e.repeat) pressIn(); } if (e.key === "Escape" && S.mode === "session") endSession("stopped"); });
+addEventListener("keyup", e => { if (e.code === "Space") pressOut(); });
+
+/* ---------- main button ---------- */
+btn.addEventListener("click", async () => {
+  if (S.mode === "idle") return startListening();
+  if (S.mode === "listening" && S.src !== "manual") return resetAll("ההקשבה בוטלה");
+});
+
+async function startListening(){
+  if (S.sound) audioInit(); A.ctx?.resume?.();
+  S.learner.reset(); S.t0 = now(); S.mode = "listening"; S.lastCycleStart = null; S.events = [];
+  lockSources(true);
+  $("dots").hidden = false; setDots(0);
+  $("btnSub").textContent = S.src === "manual" ? "החזק בשאיפה" : "מקשיב… (לחיצה לביטול)";
+  $("status").textContent = "מקשיב לנשימה שלך";
+  if (S.src === "demo") {
+    { const r0 = 13 + Math.random()*2; S.demo = C.createDemoBreather({ rate: r0, ratio: 1.25 + Math.random()*.3, jitter: .05, comfortMin: r0*.72, comfortMax: r0*1.25, seed: (Date.now()%100000)+1 }); }
+    $("hint").textContent = "האדם המדומה נושם כרגיל…";
+  } else if (S.src === "manual") {
+    $("hint").textContent = "החזיקו בשאיפה ושחררו בנשיפה. נשמו כרגיל, בלי לשנות";
+  } else {
+    $("hint").textContent = "מבקש הרשאה למיקרופון…";
+    try { await micStart(); $("hint").textContent = "נשמו ליד המיקרופון בשקט. זה לוקח כ־20 שניות"; }
+    catch (e) { resetAll("אין גישה למיקרופון. אפשר לבחור סימון ידני"); }
+  }
+}
+function setDots(n){ document.querySelectorAll("#dots i").forEach((d,i) => d.classList.toggle("on", i < n)); }
+
+/* ---------- microphone (experimental, rate only) ---------- */
+async function micStart(){
+  const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+  audioInit();
+  const src = A.ctx.createMediaStreamSource(stream), an = A.ctx.createAnalyser(); an.fftSize = 2048; src.connect(an);
+  const data = new Float32Array(an.fftSize);
+  S.micSamples = []; S.micLast = null;
+  const iv = setInterval(() => {
+    an.getFloatTimeDomainData(data); let s=0; for (const v of data) s += v*v;
+    S.micSamples.push({ t: clock(), v: Math.sqrt(s/data.length) });
+    if (S.micSamples.length > 600) S.micSamples.shift();
+  }, 100);
+  S.mic = { stream, iv };
+}
+function micStop(){ if (!S.mic) return; clearInterval(S.mic.iv); S.mic.stream.getTracks().forEach(t => t.stop()); S.mic = null; }
+function micEstimate(){ const r = estimateEnvelope(S.micSamples, clock()); S.micLast = r; return r; }
+
+/* ---------- listening → pattern ---------- */
+function listeningTick(t){
+  if (S.src === "demo") S.demo.tick(t).forEach(m => S.learner.mark(m.kind, m.t));
+  if (S.src === "mic") {
+    const r = micEstimate();
+    const labels = { collecting: "אוסף אות…", weak: "האות חלש. נסו להתקרב או להחליף לסימון ידני", irregular: "האות לא סדיר. לא אנחש קצב" };
+    if (r.reason === "periodic") {
+      S.pattern = { ready: true, rate: r.rate, period: Math.round(600/r.rate)/10, inhale: null, exhale: null, ratio: 1.3, stability: Math.round(r.score*100)/100, quality: "audio", cycles: 3 };
+      return showPattern();
+    }
+    $("status").textContent = labels[r.reason] || "מקשיב";
+    setDots(Math.min(3, Math.floor(t/7)));
+    if (t > 75) resetAll("לא נמצא קצב ברור במיקרופון. נסו סימון ידני");
+    return;
+  }
+  const p = S.learner.pattern();
+  setDots(Math.min(3, p.cycles));
+  if (p.ready) { S.pattern = p; return showPattern(); }
+  if (p.cycles >= 3 && !p.ready) $("status").textContent = "הנשימה עדיין משתנה. ממשיך להקשיב…";
+  else $("status").textContent = p.cycles ? `מחזור ${p.cycles} מתוך 3` : "מחכה לנשימה הראשונה";
+  if (t > 90) resetAll("לא הצלחתי ללמוד דפוס יציב. אפשר לנסות שוב");
+}
+
+function showPattern(){
+  S.mode = "pattern"; micStop();
+  const p = S.pattern;
+  $("pRate").textContent = fmt(p.rate);
+  $("pIn").textContent = p.inhale != null ? fmt(p.inhale) : "—";
+  $("pOut").textContent = p.exhale != null ? fmt(p.exhale) : "—";
+  $("pStab").textContent = Math.round(p.stability*100) + "%";
+  $("pStabL").textContent = { steady: "יציבות · יציב", variable: "יציבות · משתנה", irregular: "יציבות · לא סדיר", audio: "התאמת אות (מיקרופון)" }[p.quality] || "יציבות";
+  $("pNote").textContent = S.src === "mic"
+    ? "את הקצב זיהינו מעוצמת הקול בלבד. את היחס בין שאיפה לנשיפה הנחנו (1:1.3), לא מדדנו."
+    : S.src === "demo" ? "אלה נתונים של אדם מדומה. במצב ידני הדפוס נלמד מהסימון שלך."
+    : `היחס בין נשיפה לשאיפה הוא ${fmt(p.ratio)}. הנתונים נלמדו מהסימון שלך ב־3 המחזורים האחרונים.`;
+  $("ovPattern").hidden = false; $("dots").hidden = true;
+  $("status").textContent = "נמצא דפוס"; $("hint").textContent = "";
+  $("mRate").textContent = fmt(p.rate);
+  setTimeout(() => document.querySelector('.goal[aria-pressed=true]').focus(), 50);
+}
+document.querySelectorAll(".goal").forEach(g => g.onclick = () => {
+  S.goal = g.dataset.goal; S.profile = null;
+  document.querySelectorAll(".goal").forEach(x => x.setAttribute("aria-pressed", x === g));
+  document.querySelectorAll("#profiles .chip").forEach(x => x.setAttribute("aria-pressed", false));
+});
+C.PROFILES.forEach(pr => {
+  const b = document.createElement("button"); b.className = "chip"; b.setAttribute("aria-pressed","false");
+  b.textContent = `${pr.label} · ${pr.rate}`; b.title = pr.note;
+  b.onclick = () => {
+    S.profile = S.profile?.id === pr.id ? null : pr;
+    document.querySelectorAll("#profiles .chip").forEach(x => x.setAttribute("aria-pressed", x === b && !!S.profile));
+    if (S.profile && S.pattern) { const g = pr.rate < S.pattern.rate ? "slower" : pr.rate > S.pattern.rate ? "faster" : "stay"; S.goal = g; document.querySelectorAll(".goal").forEach(x => x.setAttribute("aria-pressed", x.dataset.goal === g)); }
+  };
+  $("profiles").appendChild(b);
+});
+$("bRelisten").onclick = () => { $("ovPattern").hidden = true; resetAll(); startListening(); };
+$("bBegin").onclick = beginSession;
+
+/* ---------- session ---------- */
+function beginSession(){
+  $("ovPattern").hidden = true;
+  const p = S.pattern;
+  S.plan = C.planTarget(p, S.goal, S.profile ? { targetRate: S.profile.rate } : {});
+  S.coach = C.createCoach({ startRate: S.plan.startRate, targetRate: S.plan.targetRate, startRatio: p.ratio || 1.3, targetRatio: S.profile?.ratio, cyclesPerStep: 3 });
+  S.mode = "session"; S.sessionStart = clock(); S.targetHeldCycles = 0; S.ended = false; S.lastPhase = null;
+  const lc = S.learner.lastCycle(); S.lastCycleStart = lc ? lc.start : null; S.micReportAt = clock() + 20;
+  if (S.src === "mic") { micStart().catch(() => {}); }
+  $("phaseWord").hidden = false; btn.classList.add("small");
+  $("btnSub").textContent = S.src === "manual" ? "החזק בשאיפה" : "";
+  ["bHard","bStop"].forEach(id => $(id).hidden = false);
+  $("ladder").hidden = false;
+  $("mTarget").textContent = fmt(S.plan.targetRate);
+  $("hint").textContent = S.goal === "stay" ? "נשמו יחד עם הריאות" : "נשמו יחד עם הריאות. הקצב ישתנה רק כשתהיו מוכנים";
+  A.ctx?.resume?.();
+}
+$("bHard").onclick = () => { if (!S.coach) return; S.coach.hard(clock()); S.events.push({ t: clock()-S.sessionStart, kind: "hard" }); flash("סימנתי את הקצה. חוזרים צעד אחד ונשארים כאן"); $("bRetry").hidden = false; };
+$("bRetry").onclick = () => { S.coach?.release(); $("bRetry").hidden = true; flash("ננסה שוב בעדינות"); };
+$("bStop").onclick = () => endSession("stopped");
+let flashTo; function flash(msg){ $("status").textContent = msg; clearTimeout(flashTo); flashTo = setTimeout(() => { flashTo = null; }, 3500); }
+
+function sessionTick(t){
+  const ph = S.coach.phaseAt(t);
+  const st = S.coach.state();
+  // feed user rhythm
+  if (S.src === "demo") { S.demo.setFollow(st.rate); S.demo.tick(t).forEach(m => S.learner.mark(m.kind, m.t)); }
+  if (S.src === "demo" || S.src === "manual") {
+    const c = S.learner.lastCycle();
+    if (c && c.start !== S.lastCycleStart) {
+      S.lastCycleStart = c.start;
+      const r = S.coach.reportCycle(c.period, t);
+      $("mRate").textContent = fmt(60/c.period);
+      onCoachResult(r);
+    }
+    if (S.src === "manual" && t - S.lastMarkT > 20 && !flashTo) $("status").textContent = "לא קיבלתי סימון. ממשיך בקצב הנוכחי";
+  } else if (S.src === "mic" && t >= S.micReportAt) {
+    S.micReportAt = t + 60/st.rate * 2;
+    const r = micEstimate();
+    if (r.reason === "periodic") { $("mRate").textContent = fmt(r.rate); onCoachResult(S.coach.reportCycle(60/r.rate, t)); }
+    else if (!flashTo) $("status").textContent = "אות המיקרופון לא ברור. ממשיך בלי לשנות קצב";
+  }
+  // phase change: haptics + word
+  if (ph.phase !== S.lastPhase) { S.lastPhase = ph.phase; buzz(ph.phase); }
+  $("phaseWord").firstChild.nodeValue = ph.phase === "in" ? "שאיפה" : "נשיפה";
+  $("phaseSub").textContent = `${Math.max(1, Math.ceil(ph.remaining))} · ${fmt(ph.inhaleSec)} שאיפה / ${fmt(ph.exhaleSec)} נשיפה`;
+  $("mGuide").textContent = fmt(ph.rate);
+  const el = t - S.sessionStart; $("mTime").textContent = mmss(el);
+  updateLadder(st);
+  if (st.done && ph.newCycle) { S.targetHeldCycles++; if (S.targetHeldCycles === 1) flash("הגעת ליעד 🎯 נשארים כאן עוד כמה נשימות"); if (S.targetHeldCycles >= 6) endSession("target"); }
+  if (S.goal === "stay" && el > 180) endSession("time");
+  if (el > S.coach.maxSeconds) endSession("time");
+  audioFrame(ph);
+  return ph;
+}
+function onCoachResult(r){
+  if (!r || r.follow === null) return;
+  if (r.action === "step") flash(`עמדת בקצב. צעד הבא: ${fmt(r.rate)} נשימות לדקה`);
+  else if (r.action === "edge") { flash(`מצאתי את הקצה שלך (${fmt(S.coach.state().edge.rate)}). חוזר ל־${fmt(r.rate)} ונשאר שם`); $("bRetry").hidden = false; S.events.push({ t: clock()-S.sessionStart, kind: "edge" }); }
+  else if (!flashTo) $("status").textContent = r.follow ? "אתה נושם איתי ✓" : "לוקח לך זמן להתאים. מחכה לך";
+}
+function updateLadder(st){
+  const lo = Math.max(4, Math.min(st.rate, st.target) - 3), hi = Math.min(20, Math.max(st.rate, st.target, S.plan.startRate) + 3);
+  const y = r => `${(1 - (r - lo)/(hi - lo)) * 100}%`;
+  $("ladTop").textContent = fmt(hi); $("ladBot").textContent = fmt(lo);
+  $("mkN").style.top = y(st.rate); $("mkT").style.top = y(st.target); $("lbT").style.top = y(st.target);
+  if (st.edge) { $("mkE").hidden = $("lbE").hidden = false; $("mkE").style.top = $("lbE").style.top = y(st.edge.rate); }
+}
+
+function endSession(reason){
+  if (S.mode !== "session" || S.ended) return; S.ended = true;
+  micStop(); audioFrame(null);
+  const sum = S.coach.summary(clock() - S.sessionStart);
+  S.summary = sum; S.mode = "summary";
+  $("sFrom").textContent = fmt(sum.startRate); $("sTo").textContent = fmt(sum.endRate);
+  $("sEdge").textContent = sum.edge ? fmt(sum.edge.rate) : "—"; $("sMin").textContent = fmt(sum.minutes);
+  const why = { target: "הגעת ליעד ונשארת בו כמה נשימות.", time: "המפגש הגיע לאורך המרבי.", stopped: "עצרת את המפגש." }[reason];
+  $("sNote").textContent = `${why} ${sum.edge ? `הקצה שנמצא: ${fmt(sum.edge.rate)} נשימות לדקה. בפעם הבאה ההדרכה יכולה להתחיל קרוב אליו.` : "לא נמצא קצה במפגש הזה."} עמדת בקצב ב־${sum.cyclesFollowed} מתוך ${sum.cyclesTotal} מחזורים. אלה נתוני תרגול, לא מדידה רפואית.`;
+  $("ovSummary").hidden = false;
+  drawChart();
+  $("phaseWord").hidden = true; ["bHard","bStop","bRetry"].forEach(id => $(id).hidden = true);
+}
+document.querySelectorAll("[data-feel]").forEach(b => b.onclick = () => { S.feel = b.dataset.feel; document.querySelectorAll("[data-feel]").forEach(x => x.setAttribute("aria-pressed", x === b)); });
+$("bSave").onclick = () => { if ($("consent").checked) saveRecord(); $("ovSummary").hidden = true; resetAll("המפגש נשמר"); };
+$("bAgain").onclick = () => { if ($("consent").checked) saveRecord(); $("ovSummary").hidden = true; resetAll(); startListening(); };
+
+function drawChart(){
+  const cv = $("chart"), dpr = devicePixelRatio || 1, w = cv.clientWidth, h = cv.clientHeight;
+  cv.width = w*dpr; cv.height = h*dpr; const g = cv.getContext("2d"); g.scale(dpr,dpr);
+  const log = S.coach.log(); if (!log.length) { g.fillStyle="#9fbfbc"; g.font="13px Heebo"; g.textAlign="center"; g.fillText("אין מספיק מחזורים לגרף", w/2, h/2); return; }
+  const t0 = log[0].t, t1 = Math.max(log.at(-1).t, t0 + 1);
+  const rs = log.flatMap(x => [x.rate, x.userRate]); const lo = Math.min(...rs) - 1, hi = Math.max(...rs) + 1;
+  const X = t => 30 + (t - t0)/(t1 - t0) * (w - 50), Y = r => 12 + (1 - (r - lo)/(hi - lo)) * (h - 34);
+  g.direction = "ltr"; g.textAlign = "left"; g.strokeStyle = "#1d3940"; g.fillStyle = "#7fa19d"; g.font = "11px Space Grotesk"; g.lineWidth = 1;
+  for (let k = Math.ceil(lo); k <= hi; k += Math.max(1, Math.round((hi-lo)/4))) { g.beginPath(); g.moveTo(30, Y(k)); g.lineTo(w-20, Y(k)); g.stroke(); g.fillText(k, 6, Y(k)+4); }
+  if (S.coach.state().edge) { g.strokeStyle = "#ff9f8a"; g.setLineDash([5,5]); g.beginPath(); g.moveTo(30, Y(S.coach.state().edge.rate)); g.lineTo(w-20, Y(S.coach.state().edge.rate)); g.stroke(); g.setLineDash([]); }
+  g.strokeStyle = "#a5f0d4"; g.lineWidth = 2.5; g.beginPath(); log.forEach((x,i) => { const px = X(x.t), py = Y(x.rate); if (i) { g.lineTo(px, Y(log[i-1].rate)); g.lineTo(px, py); } else g.moveTo(px, py); }); g.stroke();
+  log.forEach(x => { g.fillStyle = x.follow ? "#7cc7ff" : "#ff9f8a"; g.beginPath(); g.arc(X(x.t), Y(x.userRate), 3.5, 0, 7); g.fill(); });
+  g.font = "12px Heebo"; g.direction = "rtl"; g.textAlign = "right";
+  g.fillStyle = "#a5f0d4"; g.fillText("קו: קצב ההדרכה", w - 20, h - 6);
+  g.fillStyle = "#7cc7ff"; g.fillText("נקודות: הקצב שלך", w - 130, h - 6);
+  g.fillStyle = "#ff9f8a"; g.fillText("מקווקו: הקצה", w - 245, h - 6);
+}
+
+/* ---------- local history (opt-in) ---------- */
+const load = () => { try { return JSON.parse(localStorage.getItem(STORE)) || []; } catch { return []; } };
+function saveRecord(){
+  const rec = C.makeRecord(S.pattern, S.summary, { source: S.src, goal: S.goal, profile: S.profile?.id, feel: S.feel });
+  const all = load(); all.unshift(rec); localStorage.setItem(STORE, JSON.stringify(all.slice(0, 200))); renderHistory();
+}
+const feelHe = { calmer: "רגוע יותר", same: "ללא שינוי", less: "פחות נינוח" };
+const srcHe = { demo: "הדגמה", manual: "ידני", mic: "מיקרופון" };
+function renderHistory(){
+  const all = load(), ul = $("history"); ul.innerHTML = "";
+  if (!all.length) { ul.innerHTML = "<li>אין עדיין מפגשים שמורים.</li>"; return; }
+  all.forEach(r => {
+    const li = document.createElement("li"), d = new Date(r.at);
+    li.innerHTML = `<span>${d.toLocaleDateString("he-IL")} ${d.toLocaleTimeString("he-IL",{hour:"2-digit",minute:"2-digit"})} · ${srcHe[r.source]||r.source}</span><span class="latin">${fmt(r.summary.startRate)} → ${fmt(r.summary.endRate)}${r.summary.edge ? " · edge " + fmt(r.summary.edge.rate) : ""}</span><span>${feelHe[r.feel] || ""}</span>`;
+    ul.appendChild(li);
+  });
+}
+$("bExport").onclick = () => { const blob = new Blob([JSON.stringify(load(), null, 2)], { type: "application/json" }); const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "breath-os-shazam-sessions.json"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); };
+$("bWipe").onclick = () => { localStorage.removeItem(STORE); renderHistory(); };
+renderHistory();
+
+/* ---------- reset ---------- */
+function resetAll(msg){
+  micStop(); audioFrame(null);
+  S.mode = "idle"; S.coach = null; S.demo = null; S.holding = false; S.feel = null; S.profile = null;
+  S.learner.reset(); lockSources(false);
+  btn.classList.remove("small","holding"); $("btnSub").textContent = "הקשב לנשימה שלי";
+  $("dots").hidden = true; $("phaseWord").hidden = true; $("ladder").hidden = true; $("mkE").hidden = $("lbE").hidden = true;
+  ["bHard","bStop","bRetry"].forEach(id => $(id).hidden = true);
+  document.querySelectorAll("[data-feel]").forEach(x => x.setAttribute("aria-pressed", false)); $("consent").checked = false;
+  $("status").textContent = msg || "מוכן להקשיב";
+  $("hint").textContent = S.src === "manual" ? "החזיקו את הכפתור בשאיפה ושחררו בנשיפה" : "לחצו על הכפתור ונשמו כרגיל";
+  ["mRate","mGuide","mTarget"].forEach(id => $(id).textContent = "—"); $("mTime").textContent = "0:00";
+}
+document.addEventListener("visibilitychange", () => { if (document.hidden && S.mode === "session") endSession("stopped"); });
+
+/* ---------- scene: lungs + ripples ---------- */
+const cv = $("scene"), g = cv.getContext("2d");
+let W = 0, H = 0, DPR = 1;
+function resize(){ DPR = Math.min(2, devicePixelRatio || 1); W = cv.clientWidth; H = cv.clientHeight; cv.width = W*DPR; cv.height = H*DPR; g.setTransform(DPR,0,0,DPR,0,0); }
+addEventListener("resize", resize); resize();
+const parts = Array.from({ length: 70 }, () => ({ a: Math.random()*Math.PI*2, r: .3 + Math.random()*.7, s: .3 + Math.random()*.7 }));
+let exp = 0, ripple = 0;
+
+function lobe(cx, cy, s, side, e){
+  // side: -1 left lobe, +1 right lobe (screen); bezier silhouette
+  const k = s * (0.86 + 0.2*e), m = side;
+  g.beginPath();
+  g.moveTo(cx + m*14*k, cy - 120*k);
+  g.bezierCurveTo(cx + m*70*k, cy - 150*k, cx + m*130*k, cy - 60*k, cx + m*138*k, cy + 40*k);
+  g.bezierCurveTo(cx + m*144*k, cy + 120*k, cx + m*110*k, cy + 160*k, cx + m*60*k, cy + 150*k);
+  g.bezierCurveTo(cx + m*30*k, cy + 145*k, cx + m*22*k, cy + 110*k, cx + m*24*k, cy + 60*k);
+  g.bezierCurveTo(cx + m*26*k, cy + 10*k, cx + m*10*k, cy - 40*k, cx + m*14*k, cy - 120*k);
+  g.closePath();
+}
+function drawLungs(cx, cy, s, e, alpha){
+  g.save(); g.globalAlpha = alpha;
+  const grad = g.createRadialGradient(cx, cy - 20*s, 10*s, cx, cy + 40*s, 190*s);
+  grad.addColorStop(0, `rgba(255,190,170,${.55 + .35*e})`); grad.addColorStop(.55, `rgba(240,120,130,${.35 + .3*e})`); grad.addColorStop(1, "rgba(120,60,110,.15)");
+  g.shadowColor = `rgba(255,150,140,${.25 + .45*e})`; g.shadowBlur = 40 + 50*e;
+  for (const side of [-1, 1]) { lobe(cx, cy, s, side, e); g.fillStyle = grad; g.fill(); }
+  g.shadowBlur = 0;
+  // trachea + bronchi
+  g.strokeStyle = `rgba(255,235,225,${.55 + .3*e})`; g.lineCap = "round";
+  g.lineWidth = 9*s; g.beginPath(); g.moveTo(cx, cy - 190*s); g.lineTo(cx, cy - 70*s); g.stroke();
+  const k = .86 + .2*e;
+  const branch = (x, y, ang, len, w, depth) => {
+    if (depth === 0) return;
+    const x2 = x + Math.cos(ang)*len, y2 = y + Math.sin(ang)*len;
+    g.lineWidth = w; g.beginPath(); g.moveTo(x, y); g.lineTo(x2, y2); g.stroke();
+    branch(x2, y2, ang - .45, len*.72, w*.66, depth - 1); branch(x2, y2, ang + .4, len*.7, w*.66, depth - 1);
+  };
+  g.strokeStyle = `rgba(255,225,215,${.35 + .35*e})`;
+  branch(cx, cy - 70*s, Math.PI*.5 + .75, 48*s*k, 6*s, 4);
+  branch(cx, cy - 70*s, Math.PI*.5 - .75, 48*s*k, 6*s, 4);
+  g.restore();
+}
+function frame(){
+  const t = S.t0 ? clock() : 0;
+  let target = 0, ph = null;
+  if (S.mode === "listening") listeningTick(t);
+  if (S.mode === "session" && S.coach) { ph = sessionTick(t); target = ph.expansion; }
+  else if (S.mode === "listening") {
+    // mirror the user's own breathing: manual hold, demo marks
+    const m = S.learner.marks().at(-1);
+    target = m ? (m.kind === "in" ? Math.min(1, (t - m.t)/2) : Math.max(0, 1 - (t - m.t)/3)) : 0;
+    if (S.src === "mic" && S.micSamples.length) target = Math.min(1, S.micSamples.at(-1).v * 25);
+  } else target = .35 + .15*Math.sin(performance.now()/1600);
+  exp += (target - exp) * (reduced ? 1 : .12);
+
+  g.clearRect(0, 0, W, H);
+  const cx = W/2, cy = H*.46, s = Math.min(W, H) / 520;
+  // ripples (listening) — Shazam-like rings
+  ripple += S.mode === "listening" ? .012 : .004;
+  for (let i = 0; i < 4; i++) {
+    const p = (ripple + i/4) % 1, r = (110 + p*Math.min(W,H)*.55) * (S.mode === "listening" ? 1 : .9);
+    g.strokeStyle = `rgba(165,240,212,${(1 - p) * (S.mode === "listening" ? .35 : .08)})`; g.lineWidth = 2;
+    g.beginPath(); g.arc(cx, cy, r, 0, Math.PI*2); g.stroke();
+  }
+  // lungs behind the button: faint while idle, strong in session
+  const la = S.mode === "session" ? .95 : S.mode === "listening" ? .45 : .22;
+  drawLungs(cx, cy + 10*s, s*1.15, exp, la);
+  // air particles
+  if (S.mode === "session" || S.mode === "listening") {
+    const inflow = ph ? (ph.phase === "in" ? 1 : -1) : 0;
+    parts.forEach(p => {
+      p.r -= inflow * .004 * p.s; if (p.r < .2) p.r = 1; if (p.r > 1) p.r = .2;
+      const R = p.r * Math.min(W, H) * .5, x = cx + Math.cos(p.a)*R, y = cy + Math.sin(p.a)*R*.8;
+      g.fillStyle = `rgba(190,245,255,${.15 + .5*(1 - p.r)})`; g.beginPath(); g.arc(x, y, 1.6, 0, 7); g.fill();
+    });
+  }
+  // guide ring: expands with guided breath
+  if (ph) {
+    g.strokeStyle = ph.phase === "in" ? "rgba(165,240,212,.8)" : "rgba(124,199,255,.75)"; g.lineWidth = 3;
+    g.beginPath(); g.arc(cx, cy, (150 + 70*ph.expansion) * s * 1.15, -Math.PI/2, -Math.PI/2 + Math.PI*2*ph.progress); g.stroke();
+  }
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+// test hooks (used by test.py; harmless in production)
+window.__shazam = { S, C, endSession };
+})();
+</script>
+</body>
+</html>

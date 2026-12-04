@@ -1,0 +1,32 @@
+{
+ "date": "2026-12-04",
+ "checks": {
+  "idle_state": true,
+  "core_loaded": true,
+  "listening_locks_sources": true,
+  "demo_pattern_rate_plausible": true,
+  "pattern_has_inhale_exhale": true,
+  "session_running": true,
+  "target_capped_40pct": true,
+  "phase_word_visible": true,
+  "edge_found_in_demo": true,
+  "stepped_before_edge": true,
+  "ladder_shows_edge": true,
+  "retry_releases_hold": true,
+  "hard_holds": true,
+  "summary_shows_edge": true,
+  "no_save_without_consent": true,
+  "save_with_consent": true,
+  "record_has_no_raw_marks": true,
+  "history_rendered": true,
+  "wipe": true,
+  "manual_pattern_learned": true,
+  "relisten_returns_to_listening": true,
+  "mobile_no_overflow": true,
+  "no_js_errors": true
+ },
+ "passed": 23,
+ "total": 23,
+ "errors": [],
+ "limitations": "Demo breather and keyboard marks only. No real microphone, headphones, vibration hardware or clinical testing."
+}
