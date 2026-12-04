@@ -1,0 +1,27 @@
+{
+  "checks": {
+    "default_off": true,
+    "profile_three_cycles": true,
+    "irregular_abstain": true,
+    "insufficient_abstain": true,
+    "ramp_slow": true,
+    "ramp_fast": true,
+    "ramp_start": true,
+    "manual_marks": true,
+    "duplicate_ignored": true,
+    "demo_separate": true,
+    "guide_drives_model": true,
+    "stop_summary": true,
+    "feedback": true,
+    "other_mode_stops": true,
+    "permission_denied": true,
+    "guardian_preserved": true,
+    "world_preserved": true,
+    "mobile_no_overflow": true,
+    "no_js_errors": true
+  },
+  "passed": 19,
+  "total": 19,
+  "errors": [],
+  "limitations": "Chromium desktop and mobile viewport; no real microphone, audio playback, headset or physiology validation."
+}
