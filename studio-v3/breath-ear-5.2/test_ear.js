@@ -1,0 +1,10 @@
+const {earMix,EAR_PRESETS}=require('./ear.js');const assert=require('node:assert/strict');const fs=require('node:fs');const checks={};const add=(name,test)=>{checks[name]=!!test();assert.ok(checks[name],name)};
+add('inhale_only',()=>earMix(.2,.4,1).in>.15&&earMix(.2,.4,1).out===0);
+add('exhale_only',()=>earMix(.7,.4,1).out>.15&&earMix(.7,.4,1).in===0);
+add('zero_boundary',()=>[0,.4,1].every(p=>earMix(p,.4,1).in+earMix(p,.4,1).out<1e-10));
+add('silence',()=>Object.values(earMix(.2,.4,0,'ocean')).every(v=>v===0));
+add('phase_wrap',()=>Math.abs(earMix(-.8,.4,1).in-earMix(.2,.4,1).in)<1e-10);
+add('invalid',()=>[earMix(NaN,.4,1),earMix(.2,0,1),earMix(.2,.4,Infinity),earMix(.2,.4,1,'unknown')].every(m=>Object.values(m).every(v=>v===0)));
+add('bounded_mix',()=>Object.keys(EAR_PRESETS).every(s=>Array.from({length:1000},(_,i)=>earMix(i/1000,.43,10,s)).every(m=>Object.values(m).every(v=>Number.isFinite(v)&&v>=0)&&Object.values(m).reduce((a,b)=>a+b,0)<=.160000001)));
+add('bed_optional',()=>earMix(.2,.4,1,'soft').bed===0&&earMix(.2,.4,1,'ocean').bed>0);
+const r={checks,passed:Object.values(checks).filter(Boolean).length,total:Object.keys(checks).length};fs.writeFileSync('EAR-UNIT-RESULTS.json',JSON.stringify(r,null,2));console.log(r);
