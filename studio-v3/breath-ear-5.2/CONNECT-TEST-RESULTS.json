@@ -1,0 +1,28 @@
+{
+  "checks": {
+    "default_no_data": true,
+    "decode_8_16_bit": true,
+    "invalid_packets": true,
+    "demo_labeled": true,
+    "demo_no_session": true,
+    "mock_sensor": true,
+    "invalid_preserves_last": true,
+    "disconnect_clears": true,
+    "cancel_pending": true,
+    "permission_denial": true,
+    "stale_clears": true,
+    "route_manual_only": true,
+    "stop_audio": true,
+    "devicechange_revokes": true,
+    "pagehide_disconnect": true,
+    "mini_hides_connect": true,
+    "mocked_local_storage": true,
+    "mocked_storage_delete": true,
+    "mobile_layout": true,
+    "no_js_errors": true
+  },
+  "passed": 20,
+  "total": 20,
+  "errors": [],
+  "scope": "Chromium set_content; mocked secure context, BLE and storage; no physical sensor, headset, or native Apple frameworks tested"
+}
