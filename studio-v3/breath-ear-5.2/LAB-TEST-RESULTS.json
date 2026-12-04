@@ -1,0 +1,20 @@
+{
+  "checks": {
+    "periodic_demo": true,
+    "no_session": true,
+    "reject_flat": true,
+    "reject_noise": true,
+    "reject_drift": true,
+    "reject_gap": true,
+    "reject_overload": true,
+    "guide_active": true,
+    "stop": true,
+    "demo_report_isolation": true,
+    "mobile": true,
+    "no_js_errors": true
+  },
+  "passed": 12,
+  "total": 12,
+  "errors": [],
+  "scope": "Chromium with mocked storage; synthetic signal."
+}
