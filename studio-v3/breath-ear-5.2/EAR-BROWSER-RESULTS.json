@@ -1,0 +1,22 @@
+{
+  "checks": {
+    "default_off": true,
+    "unconfirmed_no_audio": true,
+    "shazam_audio_active": true,
+    "no_live_claim": true,
+    "mute_visual": true,
+    "route_revocation": true,
+    "guard_unconfirmed": true,
+    "guard_audio": true,
+    "central_stop": true,
+    "offline_audio_render": true,
+    "offline_mute": true,
+    "mobile_no_overflow": true,
+    "mini_hides_ear": true,
+    "no_js_errors": true
+  },
+  "passed": 14,
+  "total": 14,
+  "errors": [],
+  "scope": "Headless Chromium Web Audio and OfflineAudioContext rendering; mock storage and devicechange; no physical headset, audible quality, dB SPL, live breath phase or clinical testing"
+}
