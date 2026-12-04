@@ -1,0 +1,23 @@
+{
+  "checks": {
+    "renderer_or_fallback": true,
+    "keyboard_orbit": true,
+    "reset_orbit": true,
+    "manual_animation": true,
+    "audio_started": true,
+    "stereo_pan": true,
+    "audio_stopped": true,
+    "xr_fallback": true,
+    "mobile_no_overflow": true,
+    "no_page_errors": true
+  },
+  "expansion": [
+    1,
+    0
+  ],
+  "errors": [],
+  "passed": 10,
+  "total": 10,
+  "webgl_available": false,
+  "environment": "Chromium headless; physical headset and audible quality untested; WebGL unavailable on this runner"
+}
