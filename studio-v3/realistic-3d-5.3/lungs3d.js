@@ -28,10 +28,11 @@
 
   /* ---------- lung shell geometry ---------- */
   // side: -1 = patient's RIGHT lung (viewer's left in front view), +1 = LEFT lung.
-  function lungGeometry(T, side) {
+  function lungGeometry(T, side, opt) {
     const right = side < 0;
     const W = right ? .64 : .58, Hh = right ? 1.08 : 1.16, D = .56;
-    const geo = new T.SphereGeometry(1, 180, 140);
+    const segW = (opt && opt.segW) || 180, segH = (opt && opt.segH) || 140;
+    const geo = new T.SphereGeometry(1, segW, segH);
     const p = geo.attributes.position, n = p.count;
     const colors = new Float32Array(n * 3), lobe = new Float32Array(n);
     const v = new T.Vector3();
@@ -233,7 +234,7 @@
 
     const narrow = () => Math.min(window.innerWidth, window.innerHeight) < 600;
     const renderer = new T.WebGLRenderer({ antialias: !narrow(), alpha: true, powerPreference: "high-performance", preserveDrawingBuffer: !!opts.preserve });
-    renderer.setPixelRatio(Math.min(narrow() ? 1.5 : 2, window.devicePixelRatio || 1));
+    renderer.setPixelRatio(Math.min(narrow() ? 1.25 : 2, window.devicePixelRatio || 1));
     renderer.outputEncoding = T.sRGBEncoding;
     renderer.toneMapping = T.ACESFilmicToneMapping; renderer.toneMappingExposure = .9;
     renderer.setClearColor(0x000000, 0);
@@ -282,7 +283,7 @@
     const bronchiMeshes = [], vesselMeshes = [], capLines = [];
     [-1, 1].forEach(side => {
       const right = side < 0;
-      const geo = lungGeometry(T, side), ud = geo.userData;
+      const geo = lungGeometry(T, side, narrow() ? { segW: 96, segH: 72 } : null), ud = geo.userData;
       const cx = right ? -.66 : .68, cy = -.22;
       const pivot = new T.Group(); pivot.position.set(cx, cy + ud.Hh, 0); root.add(pivot); // expand downward from apex
       const holder = new T.Group(); holder.position.set(0, -ud.Hh, 0); pivot.add(holder);
@@ -314,7 +315,7 @@
         .forEach(([d, l, r, md, sd]) => growTree(T, vt, lines, { seed: sd + (right ? 0 : 50), start: hilV, dir: d, len: l, radius: r, maxDepth: md, center, radii, vol: ud.vol, twigs: 3 }));
       const aMesh = new T.Mesh(at.build(T), arteryMat), vMesh = new T.Mesh(vt.build(T), veinMat); aMesh.scale.setScalar(1); 
       aMesh.renderOrder = vMesh.renderOrder = 2; holder.add(aMesh, vMesh); vesselMeshes.push(aMesh, vMesh);
-      capillaryNet(T, ud.vol, lines, right ? 777 : 888, 520, 200);
+      capillaryNet(T, ud.vol, lines, right ? 777 : 888, narrow() ? 220 : 520, narrow() ? 80 : 200);
       const lg = new T.BufferGeometry(); lg.setAttribute("position", new T.Float32BufferAttribute(lines, 3));
       const cap = new T.LineSegments(lg, capMat); cap.renderOrder = 2; holder.add(cap); capLines.push(cap);
 
@@ -334,7 +335,7 @@
     beam.position.y = .3; plat.add(beam);
 
     /* air particles */
-    const PN = 700, pp = new Float32Array(PN * 3), pr = rngFrom(5); const pseed = new Float32Array(PN);
+    const PN = narrow() ? 180 : 700, pp = new Float32Array(PN * 3), pr = rngFrom(5); const pseed = new Float32Array(PN);
     for (let i = 0; i < PN; i++) { const a = pr() * Math.PI * 2, r = .3 + pr() * 2.4; pp[i * 3] = Math.cos(a) * r; pp[i * 3 + 1] = -1.6 + pr() * 4; pp[i * 3 + 2] = Math.sin(a) * r * .7 - .4; pseed[i] = pr(); }
     const pg = new T.BufferGeometry(); pg.setAttribute("position", new T.BufferAttribute(pp, 3));
     const pts = new T.Points(pg, new T.PointsMaterial({ color: 0x9ffcff, size: .018, transparent: true, opacity: .55, blending: T.AdditiveBlending, depthWrite: false }));
@@ -378,7 +379,7 @@
     /* sizing */
     function resize() {
       const w = host.clientWidth || 1, h = host.clientHeight || 1;
-      renderer.setPixelRatio(Math.min(narrow() ? 1.5 : 2, window.devicePixelRatio || 1));
+      renderer.setPixelRatio(Math.min(narrow() ? 1.25 : 2, window.devicePixelRatio || 1));
       renderer.setSize(w, h, false); camera.aspect = w / h;
       // fit: keep the lungs framed on tall phones
       camera.fov = w / h < .8 ? 44 : 30; camera.updateProjectionMatrix();
@@ -441,10 +442,10 @@
     function clearModel() { if (state.model) root.remove(state.model); state.model = null; lungs.forEach(L => L.pivot.visible = true); state.source = "procedural"; }
 
     /* animation loop */
-    let last = performance.now(), frames = 0, fpsT = last, raf = 0, disposed = false;
+    let last = performance.now(), frames = 0, fpsT = last, raf = 0, disposed = false, paused = false;
     const clock0 = performance.now();
     function tick(now) {
-      if (disposed) return;
+      if (disposed || paused) { raf = 0; return; }
       raf = requestAnimationFrame(tick);
       const dt = Math.min(.1, (now - last) / 1000); last = now; frames++;
       if (now - fpsT > 1000) { state.fps = Math.round(frames * 1000 / (now - fpsT)); frames = 0; fpsT = now; }
@@ -489,10 +490,12 @@
     return {
       kind: "webgl",
       setExpansion(e, flow) { state.exp = Math.min(1, Math.max(0, +e || 0)); state.flow = flow || 0; },
+      pause() { if (paused) return; paused = true; cancelAnimationFrame(raf); raf = 0; state.fps = 0; },
+      resume() { if (disposed || !paused) return; paused = false; last = performance.now(); if (!raf) raf = requestAnimationFrame(tick); },
       setMode, setLayer, view, loadLocalModel, clearModel,
       setSway(on) { state.sway = !!on; if (on) state.userMoved = false; },
       setReducedMotion(on) { state.reduced = !!on; },
-      stats() { const i = renderer.info.render; return { kind: "webgl", webgl2: renderer.capabilities.isWebGL2, renderer: (gl.getParameter(gl.VERSION) || "") + "", triangles: i.triangles, calls: i.calls, fps: state.fps, mode: state.mode, layers: { ...state.layers }, source: state.source, bloom: !!composer, expansion: state.exp, anatomy, visible: { bronchi: bronchiMeshes[0].visible, vessels: vesselMeshes[0].visible, rings: rings.visible, tissue: lungs[0].tissue.visible, model: !!state.model }, camera: { theta: +orbit.theta.toFixed(3), dist: +orbit.dist.toFixed(2) }, lungScale: lungs[0].pivot.scale.y }; },
+      stats() { const i = renderer.info.render; return { kind: "webgl", webgl2: renderer.capabilities.isWebGL2, renderer: (gl.getParameter(gl.VERSION) || "") + "", triangles: i.triangles, calls: i.calls, fps: state.fps, mode: state.mode, layers: { ...state.layers }, source: state.source, bloom: !!composer, expansion: state.exp, anatomy, visible: { bronchi: bronchiMeshes[0].visible, vessels: vesselMeshes[0].visible, rings: rings.visible, tissue: lungs[0].tissue.visible, model: !!state.model }, camera: { theta: +orbit.theta.toFixed(3), dist: +orbit.dist.toFixed(2) }, lungScale: lungs[0].pivot.scale.y, paused }; },
       dispose() { disposed = true; cancelAnimationFrame(raf); ro.disconnect(); renderer.dispose(); host.removeChild(renderer.domElement); }
     };
   }
@@ -501,8 +504,9 @@
   function createFallback(host, state) {
     const c = document.createElement("canvas"); c.className = "fallback2d"; host.appendChild(c);
     c.setAttribute("aria-label", "תצוגת גיבוי דו־ממדית. WebGL לא זמין במכשיר הזה");
-    const x = c.getContext("2d"); let raf = 0;
+    const x = c.getContext("2d"); let raf = 0, paused = false;
     function draw() {
+      if (paused) { raf = 0; return; }
       raf = requestAnimationFrame(draw);
       const w = c.width = host.clientWidth * (devicePixelRatio || 1), h = c.height = host.clientHeight * (devicePixelRatio || 1);
       x.clearRect(0, 0, w, h); const s = Math.min(w, h) / 600, e = state.exp;
@@ -516,6 +520,8 @@
     return {
       kind: "canvas2d",
       setExpansion(e) { state.exp = Math.min(1, Math.max(0, +e || 0)); },
+      pause() { paused = true; cancelAnimationFrame(raf); raf = 0; },
+      resume() { if (!paused) return; paused = false; if (!raf) raf = requestAnimationFrame(draw); },
       setMode() {}, setLayer() {}, view() {}, setSway() {}, setReducedMotion() {}, clearModel() {},
       loadLocalModel() { return Promise.reject(new Error("WebGL לא זמין")); },
       stats() { return { kind: "canvas2d", webgl2: false, triangles: 0, fps: 0, source: "fallback", expansion: state.exp }; },

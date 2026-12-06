@@ -392,6 +392,7 @@ $("badge3d").textContent = lungs.kind === "webgl"
   : "WebGL לא זמין. מוצגת תצוגת גיבוי דו־ממדית, לא תלת־ממד.";
 
 /* ---------- state ---------- */
+let exp = 0, frameRaf = 0, halted = false;
 const S = {
   tab: "listen", src: "manual", mode: "idle",          // idle | listening | profile | guiding
   learner: SC.createRhythmLearner({ cycles: 3 }), demo: null, profile: null, t0: now(),
@@ -415,7 +416,7 @@ function openDrawer(which) {
   $("frame").src = "classic-5.2.html" + (which === "guardian" ? "#guardian" : "");
   $("drawer").hidden = false; $("drawerClose").focus();
 }
-$("drawerClose").onclick = () => { $("drawer").hidden = true; $("frame").src = "about:blank"; };
+$("drawerClose").onclick = () => { $("drawer").hidden = true; $("frame").src = "about:blank"; resumeAll(); };
 addEventListener("keydown", e => { if (e.key === "Escape" && !$("drawer").hidden) $("drawerClose").click(); });
 
 /* ---------- source ---------- */
@@ -436,6 +437,7 @@ lbtn.addEventListener("click", e => {
   if (S.mode === "listening" && S.src !== "manual") return cancelListen("ההקשבה בוטלה");
 });
 function startListen() {
+  resumeAll();
   stopGuide(); S.learner.reset(); S.t0 = now(); S.mode = "listening"; S.profile = null;
   $("profileBox").hidden = true; $("dots").hidden = false; setDots(0);
   $("listenWrap").classList.add("listening");
@@ -448,7 +450,8 @@ function startListen() {
   if (S.src === "mic") micStart().then(() => { $("hint").textContent = "נשמו בשקט ליד המיקרופון. הקול לא נשמר"; }).catch(() => cancelListen("אין גישה למיקרופון. אפשר לבחור סימון ידני"));
 }
 function cancelListen(msg) {
-  micStop(); S.mode = "idle"; $("listenWrap").classList.remove("listening"); $("dots").hidden = true; $("srcSel").disabled = false;
+  micStop(); S.mode = "idle"; S.demo = null; S.holding = false; lbtn.classList.remove("hold");
+  $("listenWrap").classList.remove("listening"); $("dots").hidden = true; $("srcSel").disabled = false;
   $("lbtnTxt").textContent = "LISTEN NOW"; $("lbtnSub").textContent = "הקשב עכשיו"; $("status").textContent = msg || "מוכן להקשיב"; setLive(false);
 }
 function setDots(n) { document.querySelectorAll("#dots i").forEach((d, i) => d.classList.toggle("on", i < n)); }
@@ -520,6 +523,7 @@ $("syncStop").onclick = () => stopGuide("נעצר");
 $("hard").onclick = () => { if (S.coach) { S.coach.hard(clock()); $("status").textContent = "סימנתי את הקצה. חוזרים צעד ונשארים כאן"; } };
 function startGuide() {
   const p = S.profile; if (!p) return;
+  resumeAll();
   const start = now();
   let initial = 0;
   const lm = S.learner.marks().at(-1);
@@ -598,6 +602,7 @@ $("earStart").onclick = async () => {
   try {
     const ctx = new (window.AudioContext || window.webkitAudioContext)(); await ctx.resume();
     S.audio = ctx; S.ear = createEarGraph(ctx); S.earOn = true; $("earStart").textContent = "עצור צליל";
+    resumeAll();
   } catch (e) { $("earStart").textContent = "שמע לא זמין"; }
 };
 $("earMute").onclick = () => { S.earMuted = !S.earMuted; $("earMute").setAttribute("aria-pressed", S.earMuted); $("earMute").textContent = S.earMuted ? "בטל השתקה" : "השתק"; };
@@ -606,9 +611,35 @@ navigator.mediaDevices?.addEventListener?.("devicechange", () => { if ($("route"
 
 /* ---------- haptics / stop / visibility ---------- */
 $("hapt").onclick = () => { if (!("vibrate" in navigator)) { $("hapt").textContent = "רטט לא נתמך"; return; } S.hapt = !S.hapt; $("hapt").setAttribute("aria-pressed", S.hapt); };
-function stopAll(why) { stopGuide(why === "drawer" ? null : "הכל נעצר"); if (S.mode === "listening") cancelListen("הכל נעצר"); micStop(); earStop(); if (navigator.vibrate) navigator.vibrate(0); }
+function stopAll(why) {
+  pressOut();
+  stopGuide(why === "drawer" ? null : "הכל נעצר");
+  if (S.mode === "listening") cancelListen("הכל נעצר");
+  micStop(); earStop();
+  S.demo = null; S.holding = false; S.coach = null; S.run = null;
+  if (navigator.vibrate) navigator.vibrate(0);
+  exp = 0;
+  if (lungs && lungs.setExpansion) lungs.setExpansion(0, 0);
+  if (lungs && lungs.pause) lungs.pause();
+  halted = true;
+  if (frameRaf) { cancelAnimationFrame(frameRaf); frameRaf = 0; }
+  $("phaseEn").textContent = "STOPPED"; $("phaseHe").textContent = "";
+  $("inSec").textContent = "—"; $("outSec").textContent = "—";
+  setLive(false);
+  if (why !== "drawer" && why !== "hidden") $("status").textContent = "הכל נעצר";
+}
+function resumeAll() {
+  if (!halted && frameRaf) return;
+  halted = false;
+  if (lungs && lungs.resume) lungs.resume();
+  if (!frameRaf) frameRaf = requestAnimationFrame(frame);
+}
 $("stopAll").onclick = () => stopAll();
-document.addEventListener("visibilitychange", () => { if (document.hidden) stopAll("hidden"); });
+let haltedByHide = false;
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) { if (!halted) { haltedByHide = true; stopAll("hidden"); } }
+  else if (haltedByHide) { haltedByHide = false; resumeAll(); }
+});
 
 /* ---------- anatomy controls ---------- */
 document.querySelectorAll("[data-mode]").forEach(b => b.onclick = () => { lungs.setMode(b.dataset.mode); document.querySelectorAll("[data-mode]").forEach(x => x.setAttribute("aria-pressed", x === b)); });
@@ -648,9 +679,9 @@ function drawWaves(t, e) {
 }
 
 /* ---------- main loop: one phase driver for 3D, Ear, haptics, bar ---------- */
-let exp = 0;
 function frame() {
-  requestAnimationFrame(frame);
+  if (halted) { frameRaf = 0; return; }
+  frameRaf = requestAnimationFrame(frame);
   const t = clock();
   let G = null, target = 0, flow = 0, q = .4, p = 0, phase = null;
   if (S.mode === "listening") listenTick(t);
@@ -682,9 +713,9 @@ function frame() {
   if (S.tab === "listen" && !reduced) drawWaves(t, exp);
   if (S.tab === "anatomy" && Math.round(t * 2) % 2 === 0) { const st = lungs.stats(); $("glInfo").textContent = st.kind === "webgl" ? `WebGL${st.webgl2 ? "2" : ""} · ${st.triangles.toLocaleString()} משולשים · ${st.fps} FPS` : "תצוגת גיבוי 2D"; }
 }
-requestAnimationFrame(frame);
+frameRaf = requestAnimationFrame(frame);
 
-window.__bos53 = { S, lungs, guideNow, stopAll, setTab };
+window.__bos53 = { S, lungs, guideNow, stopAll, resumeAll, setTab };
 })();
 </script>
 </body>
