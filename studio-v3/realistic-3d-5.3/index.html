@@ -1,0 +1,676 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#03141a">
+<title>BREATH OS 5.3 — Living Lungs 3D</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@300;400;500;700;800&family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#020d12;--ink:#e6fbf7;--mute:#93b9b5;--dim:#5f8783;--mint:#7ff6e0;--mint2:#2fd6bd;--glass:rgba(8,34,42,.52);--glass2:rgba(10,44,52,.66);--line:rgba(127,246,224,.16);--line2:rgba(127,246,224,.32);--warm:#ffad85;--r:26px}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:var(--bg);color:var(--ink);font:15px/1.55 Heebo,Arial,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+body{background:
+  radial-gradient(60vw 50vh at 50% 42%,rgba(20,110,110,.28),transparent 70%),
+  radial-gradient(40vw 40vh at 85% 10%,rgba(30,90,120,.25),transparent 70%),
+  radial-gradient(50vw 40vh at 10% 95%,rgba(25,80,80,.25),transparent 70%),
+  linear-gradient(#03161c,#020b10 70%)}
+.latin{font-family:"Space Grotesk",Arial,sans-serif;direction:ltr;unicode-bidi:isolate}
+button,select,input{font:inherit;color:inherit}
+:focus-visible{outline:2px solid #fff;outline-offset:3px}
+
+/* 3D viewport: fixed behind the UI on desktop */
+#gl{position:fixed;inset:0;z-index:0}
+#gl canvas{width:100%!important;height:100%!important;display:block;outline:none;cursor:grab}
+#gl canvas:active{cursor:grabbing}
+.vignette{position:fixed;inset:0;pointer-events:none;z-index:1;background:radial-gradient(ellipse at 50% 45%,transparent 45%,rgba(1,8,11,.75) 100%)}
+.aurora{position:fixed;inset:-20%;pointer-events:none;z-index:0;opacity:.35;filter:blur(60px);background:conic-gradient(from 200deg at 30% 20%,transparent,rgba(64,220,200,.25),transparent 30%),conic-gradient(from 20deg at 75% 30%,transparent,rgba(60,140,220,.2),transparent 25%);animation:aur 30s linear infinite alternate}
+@keyframes aur{to{transform:translate3d(3%,2%,0) rotate(6deg)}}
+
+.ui{position:relative;z-index:2;min-height:100vh;display:flex;flex-direction:column;pointer-events:none}
+.ui>*{pointer-events:auto}
+header{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:16px 26px 6px;gap:12px}
+.brand{grid-column:2;font:700 22px "Space Grotesk";letter-spacing:10px;direction:ltr;text-align:center;text-shadow:0 0 30px rgba(127,246,224,.25)}
+.brand b{color:var(--mint)}
+.hdrR{display:flex;gap:8px;align-items:center}
+.hdrL{display:flex;gap:8px;justify-content:flex-end;align-items:center}
+.ver{font:500 11px "Space Grotesk";letter-spacing:2px;color:var(--mute);direction:ltr}
+.pill{border:1px solid var(--line2);background:var(--glass);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-radius:999px;padding:8px 14px;cursor:pointer;display:inline-flex;gap:8px;align-items:center;font-size:13px}
+.pill[aria-pressed=true]{background:rgba(127,246,224,.16);border-color:var(--mint);box-shadow:0 0 20px rgba(127,246,224,.25),inset 0 0 12px rgba(127,246,224,.12)}
+.pill.stop{border-color:rgba(255,173,133,.5);color:#ffd9c8}
+nav{display:flex;justify-content:center;gap:8px;padding:8px 16px 4px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+nav::-webkit-scrollbar{display:none}
+nav .pill{padding:10px 20px;font-size:14px;white-space:nowrap}
+nav svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.8}
+
+.layout{flex:1;display:grid;grid-template-columns:360px 1fr 360px;gap:20px;padding:18px 26px 120px;pointer-events:none}
+.layout>*{pointer-events:auto}
+.layout .spacer{pointer-events:none}
+.glass{background:linear-gradient(160deg,rgba(14,56,64,.55),rgba(5,24,30,.5));border:1px solid var(--line);border-radius:var(--r);backdrop-filter:blur(18px) saturate(1.2);-webkit-backdrop-filter:blur(18px) saturate(1.2);box-shadow:0 20px 60px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.06)}
+.panel{padding:22px}
+.kicker{font:500 11px "Space Grotesk";letter-spacing:3px;color:var(--mute);direction:ltr;text-align:right;text-transform:uppercase}
+.panel h2{font-weight:700;font-size:30px;line-height:1.1;margin:10px 0 8px;letter-spacing:-.5px}
+.panel p{color:var(--mute);margin:0 0 10px}
+.col{display:flex;flex-direction:column;gap:14px;align-self:start}
+[hidden]{display:none!important}
+
+/* shazam button */
+.listen{position:relative;width:200px;height:200px;margin:18px auto 14px;display:grid;place-items:center}
+.listen .wave{position:absolute;inset:-40px -90px;pointer-events:none;opacity:.7}
+.lbtn{position:relative;width:170px;height:170px;border-radius:50%;cursor:pointer;border:2px solid rgba(127,246,224,.65);background:radial-gradient(circle at 50% 40%,rgba(127,246,224,.22),rgba(8,40,46,.85) 70%);box-shadow:0 0 0 10px rgba(127,246,224,.05),0 0 40px rgba(127,246,224,.35),inset 0 0 30px rgba(127,246,224,.2);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;touch-action:none;user-select:none;-webkit-user-select:none;transition:transform .2s,box-shadow .3s}
+.lbtn:hover{transform:scale(1.03)}
+.lbtn.hold{transform:scale(1.08);box-shadow:0 0 0 18px rgba(127,246,224,.1),0 0 70px rgba(127,246,224,.6),inset 0 0 40px rgba(127,246,224,.35)}
+.lbtn .bars{display:flex;gap:4px;align-items:center;height:40px}
+.lbtn .bars i{width:4px;border-radius:3px;background:var(--mint);box-shadow:0 0 8px var(--mint);height:12px;transition:height .15s}
+.listening .lbtn .bars i{animation:bar 1s ease-in-out infinite}
+@keyframes bar{50%{height:38px}}
+.lbtn .bars i:nth-child(2){animation-delay:.1s}.lbtn .bars i:nth-child(3){animation-delay:.2s}.lbtn .bars i:nth-child(4){animation-delay:.3s}.lbtn .bars i:nth-child(5){animation-delay:.4s}.lbtn .bars i:nth-child(6){animation-delay:.5s}.lbtn .bars i:nth-child(7){animation-delay:.6s}
+.lbtn b{font:700 13px "Space Grotesk";letter-spacing:3px;direction:ltr}
+.lbtn small{font-size:12px;color:var(--mute);margin-top:-6px}
+.listen .pulse{position:absolute;inset:15px;border-radius:50%;border:1px solid rgba(127,246,224,.5);opacity:0}
+.listening .pulse{animation:pul 2.4s ease-out infinite}.listening .pulse.p2{animation-delay:1.2s}
+@keyframes pul{0%{transform:scale(.9);opacity:.8}100%{transform:scale(1.7);opacity:0}}
+.field{display:flex;align-items:center;gap:12px;border:1px solid var(--line);border-radius:18px;padding:10px 14px;background:rgba(4,22,28,.55)}
+.field svg{width:26px;height:26px;stroke:var(--mint);fill:none;stroke-width:1.5;flex:none}
+.field label{display:block;font-size:13px}
+.field select{width:100%;background:transparent;border:0;color:var(--mute);font-size:12px;letter-spacing:1px;padding:2px 0;appearance:none;cursor:pointer}
+.field select option{background:#06222a;color:var(--ink)}
+.status{font-weight:500;text-align:center;min-height:1.5em;margin-top:6px}
+.hint{font-size:13px;color:var(--mute);text-align:center;min-height:1.3em}
+.dots{display:flex;gap:7px;justify-content:center;margin:6px 0}
+.dots i{width:9px;height:9px;border-radius:50%;border:1px solid var(--line2);background:rgba(127,246,224,.06)}
+.dots i.on{background:var(--mint);box-shadow:0 0 10px var(--mint)}
+.profile{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0}
+.profile div{background:rgba(3,20,26,.6);border:1px solid var(--line);border-radius:14px;padding:9px 8px;text-align:center}
+.profile b{display:block;font:700 20px "Space Grotesk";direction:ltr}
+.profile span{font-size:11px;color:var(--mute)}
+.btn{border:1px solid var(--line2);background:rgba(127,246,224,.08);border-radius:14px;padding:10px 16px;cursor:pointer}
+.btn.primary{background:linear-gradient(135deg,var(--mint),var(--mint2));color:#022019;border-color:transparent;font-weight:700;box-shadow:0 8px 30px rgba(47,214,189,.35)}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{border:1px solid var(--line);background:rgba(4,22,28,.6);border-radius:999px;padding:7px 13px;cursor:pointer;font-size:13px}
+.chip[aria-pressed=true]{border-color:var(--mint);background:rgba(127,246,224,.15);color:#dffff8}
+.chip:disabled{opacity:.35;cursor:not-allowed}
+.note{font-size:12px;color:var(--dim);border-right:2px solid var(--line2);padding-right:10px;margin:10px 0 0}
+.sub{font-size:13px;color:var(--mute);margin:14px 0 6px}
+.toggle{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}
+.toggle input{accent-color:var(--mint);width:18px;height:18px}
+input[type=range]{width:100%;accent-color:var(--mint)}
+
+/* insights */
+.insHead{display:flex;justify-content:space-between;align-items:center}
+.live{font:500 11px "Space Grotesk";letter-spacing:2px;color:var(--dim);direction:ltr;display:flex;align-items:center;gap:6px}
+.live i{width:7px;height:7px;border-radius:50%;background:var(--dim)}
+.live.on{color:var(--mint)}.live.on i{background:var(--mint);box-shadow:0 0 8px var(--mint)}
+.insBody{display:grid;grid-template-columns:130px 1fr;gap:16px;align-items:center;margin-top:12px}
+.ring{position:relative;width:130px;height:130px}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring .v{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.ring .v b{font:700 34px "Space Grotesk";direction:ltr;line-height:1}
+.ring .v span{font-size:11px;color:var(--mute);margin-top:4px}
+.metric{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid var(--line);font-size:13px}
+.metric:last-child{border:0}
+.metric b{font:500 13px "Space Grotesk";color:var(--dim);direction:ltr}
+.metric b.ok{color:var(--mint);font-size:16px}
+.src{font-size:11px;color:var(--mute);margin-top:8px}
+.spark{display:flex;align-items:flex-end;gap:3px;height:44px;flex:1}
+.spark i{flex:1;background:linear-gradient(var(--mint),rgba(127,246,224,.15));border-radius:2px;min-height:3px;box-shadow:0 0 6px rgba(127,246,224,.35)}
+.patternCard{display:flex;gap:14px;align-items:center}
+.patternCard div:last-child{min-width:110px}
+.patternCard b{display:block;font-size:17px}
+.sessGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+.sessGrid b{display:block;font:700 19px "Space Grotesk";direction:ltr}
+.sessGrid span{font-size:11px;color:var(--mute)}
+
+/* breathing bar */
+.breath{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:3;width:min(560px,92vw);display:grid;grid-template-columns:70px 1fr 70px;align-items:center;gap:12px;text-align:center;pointer-events:none}
+.breath .t{font:700 22px "Space Grotesk";direction:ltr}
+.breath .t span{display:block;font:500 10px "Space Grotesk";letter-spacing:2px;color:var(--mute)}
+.breath .lbl{grid-column:1/-1;font:500 13px "Space Grotesk";letter-spacing:5px;color:var(--mute);direction:ltr}
+.breath .lbl b{color:var(--mint)}
+.breath svg{width:100%;height:46px;overflow:visible}
+.badge3d{position:fixed;left:26px;bottom:22px;z-index:3;font-size:11px;color:var(--dim);max-width:260px;line-height:1.4}
+
+/* drawer for full 5.2 */
+.drawer{position:fixed;inset:0;z-index:20;background:rgba(1,8,11,.7);backdrop-filter:blur(6px);display:flex;align-items:stretch;justify-content:center;padding:18px}
+.drawer .box{position:relative;flex:1;max-width:1300px;display:flex;flex-direction:column;overflow:hidden}
+.drawer .bar{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border-bottom:1px solid var(--line)}
+.drawer iframe{flex:1;border:0;width:100%;background:#06151d}
+footer{display:none;position:relative;z-index:2;font-size:11px;color:var(--dim);text-align:center;padding:0 20px 30px}
+
+@media (max-width:1100px){.layout{grid-template-columns:320px 1fr 320px;gap:14px;padding:14px 16px 120px}}
+@media (max-width:900px){
+  #gl{position:relative;height:56vh;min-height:360px}
+  .vignette{display:none}
+  .ui{min-height:0}
+  header{grid-template-columns:auto 1fr auto;padding:12px 14px 4px}
+  .brand{grid-column:2;font-size:17px;letter-spacing:6px}
+  .hdrR .ver{display:none}
+  nav{justify-content:flex-start}
+  .layout{display:flex;flex-direction:column;padding:10px 14px 30px}
+  .layout .spacer{display:none}
+  .breath{position:relative;left:auto;bottom:auto;transform:none;margin:-8px auto 6px;z-index:2}
+  .badge3d{position:relative;left:auto;bottom:auto;margin:0 auto 8px;text-align:center;max-width:none;padding:0 16px}
+  .listen{width:170px;height:170px}.lbtn{width:150px;height:150px}
+  .panel h2{font-size:26px}
+  .mobileTop{position:absolute;top:0;left:0;right:0}
+  footer{display:block}
+  .drawer{padding:0}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="aurora" aria-hidden="true"></div>
+<div id="gl" role="img" aria-label="ריאות תלת־ממדיות אינטראקטיביות"></div>
+<div class="vignette" aria-hidden="true"></div>
+
+<div class="ui">
+  <header>
+    <div class="hdrR"><span class="ver">UNIFIED STUDIO / 5.3</span></div>
+    <div class="brand">BREATH <b>OS</b></div>
+    <div class="hdrL">
+      <button class="pill" id="hapt" aria-pressed="false" title="רטט: פעימה בשאיפה, שתיים בנשיפה">רטט</button>
+      <button class="pill stop" id="stopAll">עצור הכל</button>
+    </div>
+  </header>
+
+  <nav aria-label="מצבים" id="tabs">
+    <button class="pill" data-tab="listen" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M2 12h4l2-6 4 12 3-9 2 3h5"/></svg>הקשבה</button>
+    <button class="pill" data-tab="sync" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M7 8a4 4 0 1 0 0 8c3 0 7-8 10-8a4 4 0 1 1 0 8c-3 0-7-8-10-8z"/></svg>סנכרון</button>
+    <button class="pill" data-tab="ear" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3" y="14" width="4" height="6" rx="2"/><rect x="17" y="14" width="4" height="6" rx="2"/></svg>אוזן</button>
+    <button class="pill" data-tab="anatomy" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M12 2l9 5-9 5-9-5 9-5z"/><path d="M3 12l9 5 9-5"/><path d="M3 17l9 5 9-5"/></svg>אנטומיה</button>
+    <button class="pill" data-open="guardian"><svg viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6l8-3z"/></svg>שומר</button>
+    <button class="pill" data-open="studio"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M8 21h8"/></svg>סטודיו 5.2</button>
+  </nav>
+
+  <main class="layout">
+    <!-- right column (RTL start): mode panels -->
+    <div class="col">
+      <section class="glass panel" data-panel="listen" id="pListen">
+        <div class="kicker">BREATH SHAZAM</div>
+        <h2>זהה את הנשימה שלך</h2>
+        <p>המערכת מקשיבה ולומדת את הדפוס הנוכחי שלך, לפני שהיא מציעה קצב כלשהו.</p>
+        <div class="listen" id="listenWrap">
+          <svg class="wave" viewBox="0 0 380 280" aria-hidden="true"><path id="waveA" fill="none" stroke="rgba(127,246,224,.35)" stroke-width="1.5"/><path id="waveB" fill="none" stroke="rgba(127,246,224,.18)" stroke-width="1"/></svg>
+          <i class="pulse"></i><i class="pulse p2"></i>
+          <button class="lbtn" id="lbtn" aria-describedby="hint">
+            <span class="bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+            <b id="lbtnTxt">LISTEN NOW</b><small id="lbtnSub">הקשב עכשיו</small>
+          </button>
+        </div>
+        <div class="dots" id="dots" hidden aria-hidden="true"><i></i><i></i><i></i></div>
+        <div class="status" id="status" role="status" aria-live="polite">מוכן להקשיב</div>
+        <div class="hint" id="hint">בחרו מצב זיהוי ולחצו על הכפתור</div>
+        <div class="field" style="margin-top:12px">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="8" stroke-dasharray="3 3"/></svg>
+          <div style="flex:1"><label for="srcSel">מצב זיהוי</label>
+            <select id="srcSel">
+              <option value="manual">סימון ידני · החזקה בשאיפה</option>
+              <option value="demo">הדגמה · אדם מדומה</option>
+              <option value="mic">מיקרופון · מחזוריות אקוסטית (ניסיוני)</option>
+            </select></div>
+        </div>
+        <div id="profileBox" hidden>
+          <div class="profile" aria-label="הדפוס שנלמד">
+            <div><b id="prRate">—</b><span>נשימות/דקה</span></div>
+            <div><b id="prIn">—</b><span>שאיפה ש׳</span></div>
+            <div><b id="prOut">—</b><span>נשיפה ש׳</span></div>
+            <div><b id="prStab">—</b><span id="prStabL">יציבות</span></div>
+          </div>
+          <div class="row"><button class="btn primary" id="toSync">המשך לסנכרון</button><button class="btn" id="relisten">הקשבה מחדש</button></div>
+        </div>
+      </section>
+
+      <section class="glass panel" data-panel="sync" id="pSync" hidden>
+        <div class="kicker">BREATH SYNC</div>
+        <h2>נושמים יחד</h2>
+        <p id="syncIntro">קודם צריך ללמוד את הדפוס שלך בלשונית "הקשבה".</p>
+        <div class="sub">יעד</div>
+        <div class="chips" role="group" aria-label="יעד" id="goals">
+          <button class="chip" data-goal="same" aria-pressed="true">באותו קצב</button>
+          <button class="chip" data-goal="slow" aria-pressed="false">האטה 10%</button>
+          <button class="chip" data-goal="fast" aria-pressed="false">האצה 10%</button>
+          <button class="chip" data-goal="edge" aria-pressed="false">מציאת הקצה</button>
+        </div>
+        <p class="note" id="goalNote">מעבר הדרגתי של 45 שניות, כמו ב־5.2. זו המחשה, לא מדידת נשימה בזמן אמת.</p>
+        <div class="row" style="margin-top:14px"><button class="btn primary" id="syncStart" disabled>התחל</button><button class="btn" id="hard" hidden>קשה לי</button><button class="btn" id="syncStop" hidden>עצור</button></div>
+        <div class="sessGrid">
+          <div><b id="sgRate">—</b><span>קצב הדרכה</span></div>
+          <div><b id="sgTarget">—</b><span>יעד</span></div>
+          <div><b id="sgEdge">—</b><span>הקצה</span></div>
+        </div>
+      </section>
+
+      <section class="glass panel" data-panel="ear" id="pEar" hidden>
+        <div class="kicker">BREATH EAR</div>
+        <h2>צליל נשימה</h2>
+        <p>צלילי שאיפה ונשיפה מסונתזים (לא הקלטות) שעוקבים אחרי אותו שלב שמניע את הריאות.</p>
+        <div class="sub">סגנון</div>
+        <div class="chips" id="presets">
+          <button class="chip" data-preset="soft" aria-pressed="true">רך</button>
+          <button class="chip" data-preset="ocean" aria-pressed="false">אוקיינוס</button>
+          <button class="chip" data-preset="forest" aria-pressed="false">יער</button>
+        </div>
+        <div class="sub">עוצמה יחסית <span id="lvlV" class="latin">25%</span></div>
+        <input type="range" id="lvl" min="0" max="100" value="25" aria-label="עוצמה יחסית">
+        <div class="sub">כשאין סשן: מחזור המחשה</div>
+        <div class="chips" id="cycles">
+          <button class="chip" data-cycle="6" aria-pressed="false">6 ש׳</button>
+          <button class="chip" data-cycle="8" aria-pressed="true">8 ש׳</button>
+          <button class="chip" data-cycle="10" aria-pressed="false">10 ש׳</button>
+        </div>
+        <label class="toggle" style="margin-top:10px"><span>אני מאשר שהשמע יוצא להתקן שבחרתי (אוזניות או רמקול)</span><input type="checkbox" id="route"></label>
+        <div class="row" style="margin-top:12px"><button class="btn primary" id="earStart">הפעל צליל</button><button class="btn" id="earMute" aria-pressed="false">השתק</button></div>
+        <p class="note">המערכת לא מזהה אוזניות ולא מבטיחה ניתוב. כשמחוברים או מנותקים התקני שמע, האישור מתבטל והצליל נעצר. מומלץ להתחיל בעוצמה נמוכה במכשיר. לא להשתמש בזמן נהיגה.</p>
+      </section>
+
+      <section class="glass panel" data-panel="anatomy" id="pAnat" hidden>
+        <div class="kicker">LIVING LUNGS STUDIO</div>
+        <h2>אנטומיה תלת־ממדית</h2>
+        <div class="sub">תצוגה</div>
+        <div class="chips" id="modes">
+          <button class="chip" data-mode="holo" aria-pressed="true">הולוגרמה</button>
+          <button class="chip" data-mode="tissue" aria-pressed="false">רקמה</button>
+          <button class="chip" data-mode="xray" aria-pressed="false">רנטגן*</button>
+          <button class="chip" data-mode="thermal" aria-pressed="false">תרמי*</button>
+        </div>
+        <div class="sub">שכבות</div>
+        <label class="toggle"><span>סימפונות</span><input type="checkbox" data-layer="bronchi" checked></label>
+        <label class="toggle"><span>כלי דם (עורקים ורידים)</span><input type="checkbox" data-layer="vessels" checked></label>
+        <label class="toggle"><span>צביעת אונות</span><input type="checkbox" data-layer="lobes"></label>
+        <label class="toggle"><span>טבעות הקנה</span><input type="checkbox" data-layer="rings" checked></label>
+        <label class="toggle"><span>תנועת מצלמה עדינה</span><input type="checkbox" id="sway" checked></label>
+        <div class="sub">מבט</div>
+        <div class="chips"><button class="chip" data-view="front">חזית</button><button class="chip" data-view="side">צד</button><button class="chip" data-view="back">גב</button><button class="chip" data-view="fit">התאמה</button></div>
+        <div class="sub">מודל מקומי (GLB/glTF, לא נשלח לשום שרת)</div>
+        <div class="row"><input type="file" id="glb" accept=".glb,.gltf,model/gltf-binary" aria-label="טעינת מודל מקומי"><button class="btn" id="clearModel" hidden>חזרה למודל הפרוצדורלי</button></div>
+        <p class="src" id="modelSrc">מקור: מודל פרוצדורלי. זה אב־טיפוס אנטומי שנבנה מכללים, לא סריקה רפואית.</p>
+        <p class="note">* רנטגן ותרמי הם אפקטים חזותיים בלבד, לא הדמיה רפואית. <span id="glInfo"></span></p>
+      </section>
+    </div>
+
+    <div class="spacer"></div>
+
+    <!-- left column: insights -->
+    <div class="col">
+      <section class="glass panel">
+        <div class="insHead"><div class="kicker">SESSION INSIGHTS</div><div class="live" id="live"><i></i><span id="liveTxt">IDLE</span></div></div>
+        <div class="insBody">
+          <div class="ring"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="52" stroke="rgba(127,246,224,.12)" stroke-width="5" fill="none"/><circle id="ringArc" cx="60" cy="60" r="52" stroke="#7ff6e0" stroke-width="5" fill="none" stroke-linecap="round" stroke-dasharray="327" stroke-dashoffset="327" style="filter:drop-shadow(0 0 6px #7ff6e0)"/></svg>
+            <div class="v"><b id="inRate">—</b><span>נשימות/דקה</span></div></div>
+          <div>
+            <div class="metric"><span>קוהרנטיות</span><b>לא נמדד</b></div>
+            <div class="metric"><span>דופק</span><b id="hrV">לא מחובר</b></div>
+            <div class="metric"><span>HRV</span><b>לא זמין</b></div>
+          </div>
+        </div>
+        <div class="src" id="inSrc">מקור: אין עדיין נתון</div>
+        <p class="note">המערכת לא מודדת קוהרנטיות, דופק או HRV. דופק אמיתי אפשר לחבר בחיבור BLE דרך "סטודיו 5.2". אב־טיפוס מחקרי, לא מכשיר רפואי.</p>
+      </section>
+      <section class="glass panel">
+        <div class="patternCard"><div class="spark" id="spark" aria-hidden="true"></div><div><span class="kicker" style="text-align:right">PATTERN</span><b id="patTxt">אין נתונים</b></div></div>
+      </section>
+      <section class="glass panel">
+        <div class="insHead"><div class="kicker">SESSION</div><span class="ver" id="sessDate"></span></div>
+        <div class="sessGrid">
+          <div><b id="ssDur">0:00</b><span>משך</span></div>
+          <div><b id="ssCyc">0</b><span>מחזורים</span></div>
+          <div><b id="ssFollow">—</b><span>עמידה בקצב</span></div>
+        </div>
+      </section>
+    </div>
+  </main>
+  <footer>BREATH OS 5.3 הוא אב־טיפוס מחקרי, לא מכשיר רפואי. המערכת לא מודדת קוהרנטיות, לחץ, ריכוז או HRV, ולא מציגה ערכים כאלה. אם מופיעה אי־נוחות, הפסיקו ונשמו כרגיל. כל היכולות של 5.2 (שומר, דוחות, Connect, עולמות, Mini) זמינות דרך "שומר" ו"סטודיו 5.2".</footer>
+</div>
+
+<div class="breath" id="breath" aria-live="off">
+  <div class="lbl">BREATHING · <b id="phaseEn">IDLE</b> <span id="phaseHe" style="letter-spacing:0;font-family:Heebo"></span></div>
+  <div class="t"><b id="inSec">—</b><span>INHALE</span></div>
+  <svg viewBox="0 0 300 46" aria-hidden="true"><path id="bpath" d="" fill="none" stroke="rgba(127,246,224,.7)" stroke-width="2"/><circle id="bdot" r="5" fill="#dffff8" style="filter:drop-shadow(0 0 6px #7ff6e0)"/></svg>
+  <div class="t"><b id="outSec">—</b><span>EXHALE</span></div>
+</div>
+<div class="badge3d" id="badge3d"></div>
+
+<div class="drawer" id="drawer" hidden role="dialog" aria-modal="true" aria-label="סטודיו 5.2 המלא">
+  <div class="box glass">
+    <div class="bar"><b id="drawerTitle">סטודיו 5.2</b><button class="btn" id="drawerClose">סגירה</button></div>
+    <iframe id="frame" title="BREATH OS 5.2" loading="lazy"></iframe>
+  </div>
+</div>
+
+<!-- vendored three.js r147 (MIT) — no CDN at runtime -->
+<script src="vendor/three/three.min.js"></script>
+<script src="vendor/three/RoomEnvironment.js"></script>
+<script src="vendor/three/GLTFLoader.js"></script>
+<script src="vendor/three/CopyShader.js"></script>
+<script src="vendor/three/LuminosityHighPassShader.js"></script>
+<script src="vendor/three/EffectComposer.js"></script>
+<script src="vendor/three/RenderPass.js"></script>
+<script src="vendor/three/ShaderPass.js"></script>
+<script src="vendor/three/UnrealBloomPass.js"></script>
+<!-- 5.2 engines reused unchanged -->
+<script src="ear.js"></script>
+<script src="intelligence.js"></script>
+<!-- Edge coach (Claude Code module) -->
+<script src="shazam-core.js"></script>
+<script src="lungs3d.js"></script>
+<script>
+(() => {
+"use strict";
+const $ = id => document.getElementById(id);
+const fmt = x => Number.isFinite(x) ? (Math.round(x * 10) / 10).toFixed(1) : "—";
+const mmss = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
+const now = () => performance.now() / 1000;
+const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const SC = window.ShazamCore;
+
+/* 5.2 semantics (copied from breath-ear-5.2 Shazam): same / slow -10% / fast +10%, 45 s linear ramp */
+function shazamTarget(rate, direction) { if (!Number.isFinite(rate) || rate < 4 || rate > 20) return null; return Math.max(4, Math.min(20, rate * ({ same: 1, slow: .9, fast: 1.1 }[direction] ?? 1))); }
+
+/* ---------- 3D ---------- */
+const lungs = LivingLungs3D.createLungScene($("gl"), { reducedMotion: reduced, preserve: /[?&]test/.test(location.search) });
+$("badge3d").textContent = lungs.kind === "webgl"
+  ? "תלת־ממד אמיתי (WebGL) · מודל פרוצדורלי, לא סריקה. גרירה מסובבת, גלגלת מקרבת."
+  : "WebGL לא זמין. מוצגת תצוגת גיבוי דו־ממדית, לא תלת־ממד.";
+
+/* ---------- state ---------- */
+const S = {
+  tab: "listen", src: "manual", mode: "idle",          // idle | listening | profile | guiding
+  learner: SC.createRhythmLearner({ cycles: 3 }), demo: null, profile: null, t0: now(),
+  holding: false, goal: "same", run: null, coach: null, lastCycleStart: null,
+  mic: null, micSamples: [], earOn: false, earMuted: false, preset: "soft", level: .25, cycle: 8,
+  audio: null, ear: null, hapt: false, lastPhase: null, follow: { ok: 0, n: 0 }, cyclesDone: 0
+};
+const clock = () => now() - S.t0;
+
+/* ---------- tabs & drawer ---------- */
+document.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => setTab(b.dataset.tab));
+function setTab(t) {
+  S.tab = t;
+  document.querySelectorAll("[data-tab]").forEach(x => x.setAttribute("aria-pressed", x.dataset.tab === t));
+  document.querySelectorAll("[data-panel]").forEach(p => p.hidden = p.dataset.panel !== t);
+}
+document.querySelectorAll("[data-open]").forEach(b => b.onclick = () => openDrawer(b.dataset.open));
+function openDrawer(which) {
+  stopAll("drawer");  // avoid two audio engines at once
+  $("drawerTitle").textContent = which === "guardian" ? "שומר ודוחות (מ־5.2)" : "סטודיו 5.2 המלא";
+  $("frame").src = "classic-5.2.html" + (which === "guardian" ? "#guardian" : "");
+  $("drawer").hidden = false; $("drawerClose").focus();
+}
+$("drawerClose").onclick = () => { $("drawer").hidden = true; $("frame").src = "about:blank"; };
+addEventListener("keydown", e => { if (e.key === "Escape" && !$("drawer").hidden) $("drawerClose").click(); });
+
+/* ---------- source ---------- */
+const srcHint = {
+  manual: "לחצו והחזיקו את הכפתור (או רווח) בשאיפה, ושחררו בנשיפה",
+  demo: "אדם מדומה נושם. כך רואים את כל התהליך בלי חיישן",
+  mic: "רק קצב ממחזוריות הקול, בלי שאיפה ונשיפה. 32 שניות בשקט"
+};
+$("srcSel").onchange = e => { if (S.mode === "listening" || S.mode === "guiding") { e.target.value = S.src; return; } S.src = e.target.value; $("hint").textContent = srcHint[S.src]; $("lbtnSub").textContent = "הקשב עכשיו"; };
+$("hint").textContent = srcHint.manual;
+
+/* ---------- listening ---------- */
+const lbtn = $("lbtn");
+lbtn.addEventListener("click", e => {
+  // 5.3: a Space key-up from the last tap of manual marking would fire a keyboard "click" on the focused button and restart listening right after the profile appears; ignore keyboard clicks for 4 s after a profile
+  if (S.mode === "profile" && e.detail === 0 && Date.now() - (S.profileAtMs || 0) < 4000) return;
+  if (S.mode === "idle" || S.mode === "profile") return startListen();
+  if (S.mode === "listening" && S.src !== "manual") return cancelListen("ההקשבה בוטלה");
+});
+function startListen() {
+  stopGuide(); S.learner.reset(); S.t0 = now(); S.mode = "listening"; S.profile = null;
+  $("profileBox").hidden = true; $("dots").hidden = false; setDots(0);
+  $("listenWrap").classList.add("listening");
+  $("srcSel").disabled = true;
+  $("lbtnTxt").textContent = S.src === "manual" ? "HOLD · INHALE" : "LISTENING";
+  $("lbtnSub").textContent = S.src === "manual" ? "החזק בשאיפה" : "לחיצה לביטול";
+  $("status").textContent = "מקשיב…";
+  setLive(true, "LISTEN");
+  if (S.src === "demo") { const r0 = 11 + Math.random() * 4; S.demo = SC.createDemoBreather({ rate: r0, ratio: 1.3 + Math.random() * .3, jitter: .04, comfortMin: r0 * .72, comfortMax: r0 * 1.25, seed: (Date.now() % 9999) + 1 }); }
+  if (S.src === "mic") micStart().then(() => { $("hint").textContent = "נשמו בשקט ליד המיקרופון. הקול לא נשמר"; }).catch(() => cancelListen("אין גישה למיקרופון. אפשר לבחור סימון ידני"));
+}
+function cancelListen(msg) {
+  micStop(); S.mode = "idle"; $("listenWrap").classList.remove("listening"); $("dots").hidden = true; $("srcSel").disabled = false;
+  $("lbtnTxt").textContent = "LISTEN NOW"; $("lbtnSub").textContent = "הקשב עכשיו"; $("status").textContent = msg || "מוכן להקשיב"; setLive(false);
+}
+function setDots(n) { document.querySelectorAll("#dots i").forEach((d, i) => d.classList.toggle("on", i < n)); }
+function pressIn() { if (S.src !== "manual" || !["listening", "guiding"].includes(S.mode) || S.holding) return; S.holding = true; lbtn.classList.add("hold"); S.learner.mark("in", clock()); }
+function pressOut() { if (!S.holding) return; S.holding = false; lbtn.classList.remove("hold"); S.learner.mark("out", clock()); }
+lbtn.addEventListener("pointerdown", e => { if (S.src === "manual" && ["listening", "guiding"].includes(S.mode)) { e.preventDefault(); lbtn.setPointerCapture?.(e.pointerId); pressIn(); } });
+lbtn.addEventListener("pointerup", pressOut); lbtn.addEventListener("pointercancel", pressOut);
+addEventListener("keydown", e => { if (e.code === "Space" && S.src === "manual" && ["listening", "guiding"].includes(S.mode) && e.target.tagName !== "INPUT") { e.preventDefault(); if (!e.repeat) pressIn(); } });
+addEventListener("keyup", e => { if (e.code === "Space") pressOut(); });
+
+/* microphone — 5.1 signalWindow51 (rate only, abstains when unreliable) */
+async function micStart() {
+  const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+  const ctx = new (window.AudioContext || window.webkitAudioContext)(); await ctx.resume();
+  const an = ctx.createAnalyser(); an.fftSize = 2048; ctx.createMediaStreamSource(stream).connect(an);
+  const buf = new Float32Array(an.fftSize); S.micSamples = [];
+  const iv = setInterval(() => { an.getFloatTimeDomainData(buf); let s = 0; for (const v of buf) s += v * v; S.micSamples.push({ t: clock(), v: Math.min(1, Math.sqrt(s / buf.length)) }); if (S.micSamples.length > 400) S.micSamples.shift(); }, 100);
+  S.mic = { stream, ctx, iv };
+}
+function micStop() { if (!S.mic) return; clearInterval(S.mic.iv); S.mic.stream.getTracks().forEach(t => t.stop()); S.mic.ctx.close().catch(() => {}); S.mic = null; }
+
+function listenTick(t) {
+  if (S.src === "demo") S.demo.tick(t).forEach(m => S.learner.mark(m.kind, m.t));
+  if (S.src === "mic") {
+    setDots(Math.min(3, Math.floor(t / 11)));
+    const r = signalWindow51(S.micSamples);
+    const msg = { short: "אוסף 30 שניות של אות…", invalid: "האות לא תקין", gap: "האות נקטע", overload: "הקול חזק מדי", weak: "האות חלש או לא מחזורי. לא אנחש", inconsistent: "הקצב לא עקבי בין חלקי החלון" };
+    if (r.ok) return gotProfile({ rate: r.rate, period: 60 / r.rate, inhale: null, exhale: null, ratio: .4, stability: r.score, quality: "acoustic", source: "acoustic-periodicity" });
+    $("status").textContent = msg[r.reason] || "מקשיב";
+    if (t > 75) cancelListen("לא נמצא קצב ברור. נסו סימון ידני");
+    return;
+  }
+  const p = S.learner.pattern(); setDots(Math.min(3, p.cycles)); renderSpark();
+  if (p.ready) return gotProfile({ ...p, ratio: p.inhale / p.period, source: S.src });
+  $("status").textContent = p.cycles >= 3 ? "הנשימה עדיין משתנה, ממשיך להקשיב" : p.cycles ? `מחזור ${p.cycles} מתוך 3` : "מחכה לנשימה הראשונה";
+  if (t > 90) cancelListen("לא נלמד דפוס יציב. אפשר לנסות שוב");
+}
+function gotProfile(p) {
+  micStop(); S.profile = p; S.mode = "profile"; S.profileAtMs = Date.now();
+  $("listenWrap").classList.remove("listening"); $("dots").hidden = true; $("srcSel").disabled = false;
+  $("lbtnTxt").textContent = "LISTEN AGAIN"; $("lbtnSub").textContent = "הקשבה מחדש";
+  $("prRate").textContent = fmt(p.rate); $("prIn").textContent = fmt(p.inhale); $("prOut").textContent = fmt(p.exhale);
+  $("prStab").textContent = Math.round(p.stability * 100) + "%"; $("prStabL").textContent = p.source === "acoustic-periodicity" ? "התאמת אות" : "יציבות";
+  $("profileBox").hidden = false;
+  $("status").textContent = "נמצא דפוס";
+  $("hint").textContent = p.source === "acoustic-periodicity" ? "קצב בלבד, מעוצמת הקול. שאיפה ונשיפה לא זוהו" : p.source === "demo" ? "נתוני אדם מדומה" : "נלמד מ־3 המחזורים האחרונים שסימנת";
+  setRate(p.rate, srcLabel(p.source)); setLive(false);
+  $("patTxt").textContent = { steady: "יציב", variable: "משתנה", irregular: "לא סדיר", acoustic: "קצב אקוסטי" }[p.quality] || "—";
+  $("syncIntro").textContent = `הדפוס שלך: ${fmt(p.rate)} נשימות לדקה. בחרו יעד והתחילו.`;
+  $("syncStart").disabled = false;
+  document.querySelector('[data-goal=edge]').disabled = p.source === "acoustic-periodicity";
+  if (p.source === "acoustic-periodicity" && S.goal === "edge") pickGoal("same");
+}
+const srcLabel = s => ({ manual: "נלמד מסימון ידני", demo: "אדם מדומה (הדגמה)", "acoustic-periodicity": "מחזוריות אקוסטית ניסיונית (לא שלב נשימה)" }[s] || s);
+$("toSync").onclick = () => setTab("sync");
+$("relisten").onclick = startListen;
+
+/* ---------- sync / guidance ---------- */
+document.querySelectorAll("[data-goal]").forEach(b => b.onclick = () => pickGoal(b.dataset.goal));
+function pickGoal(g) {
+  if (S.mode === "guiding") return;
+  S.goal = g; document.querySelectorAll("[data-goal]").forEach(x => x.setAttribute("aria-pressed", x.dataset.goal === g));
+  $("goalNote").textContent = g === "edge"
+    ? "מציאת הקצה: הקצב משתנה בחצי נשימה לדקה, ורק אחרי שעמדת בו 3 מחזורים לפי הסימון שלך (או של האדם המדומה). כשלא עומדים בקצב, או לוחצים \"קשה לי\", המערכת חוזרת צעד אחד ונשארת שם. זה דורש להמשיך לסמן בזמן הסשן."
+    : "מעבר הדרגתי של 45 שניות, כמו ב־5.2. זו המחשה, לא מדידת נשימה בזמן אמת.";
+}
+$("syncStart").onclick = startGuide;
+$("syncStop").onclick = () => stopGuide("נעצר");
+$("hard").onclick = () => { if (S.coach) { S.coach.hard(clock()); $("status").textContent = "סימנתי את הקצה. חוזרים צעד ונשארים כאן"; } };
+function startGuide() {
+  const p = S.profile; if (!p) return;
+  const start = now();
+  let initial = 0;
+  const lm = S.learner.marks().at(-1);
+  if (p.source === "manual" && lm) { if (start - S.t0 - lm.t >= p.period) { $("syncIntro").textContent = "הסימונים התיישנו. יש להקשיב מחדש."; return; } initial = lm.kind === "in" ? ((start - S.t0 - lm.t) / p.period) % 1 : ((start - S.t0 - lm.t) / p.period + p.ratio) % 1; }
+  if (S.goal === "edge") {
+    const plan = SC.planTarget(p, "slower");
+    S.coach = SC.createCoach({ startRate: p.rate, targetRate: plan.targetRate, startRatio: (1 - p.ratio) / p.ratio, cyclesPerStep: 3 });
+    S.run = { start, base: p.rate, target: plan.targetRate, ratio: p.ratio, initial: 0, edge: true };
+    const lc = S.learner.lastCycle(); S.lastCycleStart = lc ? lc.start : null;
+    $("hard").hidden = false;
+  } else {
+    const target = shazamTarget(p.rate, S.goal); if (target === null) return;
+    S.run = { start, base: p.rate, target, ratio: p.ratio, initial, edge: false };
+  }
+  S.mode = "guiding"; S.follow = { ok: 0, n: 0 }; S.cyclesDone = 0; S.lastPhase = null;
+  $("syncStart").hidden = true; $("syncStop").hidden = false; $("srcSel").disabled = true;
+  $("sgTarget").textContent = fmt(S.run.target); $("sgEdge").textContent = "—";
+  $("sessDate").textContent = new Date().toLocaleTimeString("he-IL", { hour: "2-digit", minute: "2-digit" });
+  setLive(true, "GUIDE");
+  if (S.src === "manual") { $("lbtnTxt").textContent = "HOLD · INHALE"; $("lbtnSub").textContent = "המשיכו לסמן"; }
+}
+function stopGuide(msg) {
+  if (S.mode !== "guiding") return;
+  S.mode = S.profile ? "profile" : "idle"; S.run = null; S.coach = null; S.demo && S.demo.setFollow(null);
+  $("syncStart").hidden = false; $("syncStop").hidden = true; $("hard").hidden = true; $("srcSel").disabled = false;
+  $("lbtnTxt").textContent = "LISTEN AGAIN"; $("lbtnSub").textContent = "הקשבה מחדש";
+  if (msg) $("status").textContent = msg; setLive(false);
+}
+
+/* guide value at time t: cycle fraction p in [0,1), inhale fraction q, expansion e */
+function guideNow(t) {
+  const R = S.run; if (!R) return null;
+  const sec = t - (R.start - S.t0);
+  if (R.edge) {
+    const ph = S.coach.phaseAt(sec);
+    const q = ph.inhaleSec / (ph.inhaleSec + ph.exhaleSec);
+    const p = ph.phase === "in" ? ph.progress * q : q + ph.progress * (1 - q);
+    return { p, q, e: ph.expansion, phase: ph.phase, rate: ph.rate, inS: ph.inhaleSec, outS: ph.exhaleSec, sec, newCycle: ph.newCycle };
+  }
+  const rate = R.base + (R.target - R.base) * Math.max(0, Math.min(1, sec / 45));   // shazamGuide (5.2)
+  const p = phase51(R.initial, R.base, R.target, sec), q = R.ratio;
+  const inside = p < q, f = inside ? p / q : (p - q) / (1 - q), ease = (1 - Math.cos(Math.PI * f)) / 2;
+  return { p, q, e: inside ? ease : 1 - ease, phase: inside ? "in" : "out", rate, inS: 60 / rate * q, outS: 60 / rate * (1 - q), sec };
+}
+
+function guideTick(t) {
+  const G = guideNow(t);
+  // feed the user's rhythm (manual marks or demo) — required for the edge coach, informative otherwise
+  if (S.src === "demo" && S.demo) { if (S.run.edge) S.demo.setFollow(G.rate); else S.demo.setFollow(G.rate); S.demo.tick(t).forEach(m => S.learner.mark(m.kind, m.t)); }
+  const c = S.learner.lastCycle();
+  if (c && c.start !== S.lastCycleStart && S.src !== "mic") {
+    S.lastCycleStart = c.start; S.cyclesDone++;
+    const ok = Math.abs(c.period - 60 / G.rate) / (60 / G.rate) <= .12; S.follow.n++; if (ok) S.follow.ok++;
+    if (S.coach) {
+      const r = S.coach.reportCycle(c.period, G.sec);
+      if (r.action === "step") $("status").textContent = `עמדת בקצב. צעד הבא: ${fmt(r.rate)}`;
+      if (r.action === "edge") $("status").textContent = `נמצא הקצה (${fmt(S.coach.state().edge.rate)}). נשארים ב־${fmt(r.rate)}`;
+    }
+    renderSpark();
+  }
+  if (S.coach && S.coach.state().edge) $("sgEdge").textContent = fmt(S.coach.state().edge.rate);
+  $("sgRate").textContent = fmt(G.rate);
+  $("ssDur").textContent = mmss(G.sec); $("ssCyc").textContent = S.cyclesDone; $("ssFollow").textContent = S.follow.n ? Math.round(100 * S.follow.ok / S.follow.n) + "%" : "—";
+  setRate(G.rate, "קצב הדרכה · " + srcLabel(S.profile.source));
+  if (G.sec > 600) stopGuide("הסשן הגיע ל־10 דקות");
+  return G;
+}
+
+/* ---------- Ear (5.2 engine) ---------- */
+document.querySelectorAll("[data-preset]").forEach(b => b.onclick = () => { S.preset = b.dataset.preset; document.querySelectorAll("[data-preset]").forEach(x => x.setAttribute("aria-pressed", x === b)); });
+document.querySelectorAll("[data-cycle]").forEach(b => b.onclick = () => { S.cycle = +b.dataset.cycle; document.querySelectorAll("[data-cycle]").forEach(x => x.setAttribute("aria-pressed", x === b)); });
+$("lvl").oninput = e => { S.level = e.target.value / 100; $("lvlV").textContent = e.target.value + "%"; };
+$("earStart").onclick = async () => {
+  if (S.earOn) return earStop("הצליל נעצר");
+  if (!$("route").checked) { $("earStart").textContent = "קודם צריך לאשר את התקן השמע"; setTimeout(() => $("earStart").textContent = "הפעל צליל", 2200); return; }
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)(); await ctx.resume();
+    S.audio = ctx; S.ear = createEarGraph(ctx); S.earOn = true; $("earStart").textContent = "עצור צליל";
+  } catch (e) { $("earStart").textContent = "שמע לא זמין"; }
+};
+$("earMute").onclick = () => { S.earMuted = !S.earMuted; $("earMute").setAttribute("aria-pressed", S.earMuted); $("earMute").textContent = S.earMuted ? "בטל השתקה" : "השתק"; };
+function earStop() { if (S.ear) S.ear.stop(); if (S.audio) S.audio.close().catch(() => {}); S.ear = null; S.audio = null; S.earOn = false; $("earStart").textContent = "הפעל צליל"; }
+navigator.mediaDevices?.addEventListener?.("devicechange", () => { if ($("route").checked || S.earOn) { $("route").checked = false; earStop(); } });
+
+/* ---------- haptics / stop / visibility ---------- */
+$("hapt").onclick = () => { if (!("vibrate" in navigator)) { $("hapt").textContent = "רטט לא נתמך"; return; } S.hapt = !S.hapt; $("hapt").setAttribute("aria-pressed", S.hapt); };
+function stopAll(why) { stopGuide(why === "drawer" ? null : "הכל נעצר"); if (S.mode === "listening") cancelListen("הכל נעצר"); micStop(); earStop(); if (navigator.vibrate) navigator.vibrate(0); }
+$("stopAll").onclick = () => stopAll();
+document.addEventListener("visibilitychange", () => { if (document.hidden) stopAll("hidden"); });
+
+/* ---------- anatomy controls ---------- */
+document.querySelectorAll("[data-mode]").forEach(b => b.onclick = () => { lungs.setMode(b.dataset.mode); document.querySelectorAll("[data-mode]").forEach(x => x.setAttribute("aria-pressed", x === b)); });
+document.querySelectorAll("[data-layer]").forEach(i => i.onchange = () => lungs.setLayer(i.dataset.layer, i.checked));
+document.querySelectorAll("[data-view]").forEach(b => b.onclick = () => lungs.view(b.dataset.view));
+$("sway").onchange = e => lungs.setSway(e.target.checked);
+$("glb").onchange = async e => {
+  const f = e.target.files[0]; if (!f) return;
+  $("modelSrc").textContent = "טוען מקומית…";
+  try { const r = await lungs.loadLocalModel(f); $("modelSrc").textContent = `מקור: מודל מקומי "${r.name}" (${r.triangles.toLocaleString()} משולשים). הקובץ לא הועלה. יש לוודא שיש לך רישיון למודל.`; $("clearModel").hidden = false; }
+  catch (err) { $("modelSrc").textContent = "טעינת המודל נכשלה. נשאר המודל הפרוצדורלי."; }
+};
+$("clearModel").onclick = () => { lungs.clearModel(); $("clearModel").hidden = true; $("glb").value = ""; $("modelSrc").textContent = "מקור: מודל פרוצדורלי. זה אב־טיפוס אנטומי שנבנה מכללים, לא סריקה רפואית."; };
+
+/* ---------- insights rendering ---------- */
+function setRate(r, src) {
+  $("inRate").textContent = fmt(r); $("inSrc").textContent = "מקור: " + src;
+  const f = Math.max(0, Math.min(1, (r - 4) / 16)); $("ringArc").style.strokeDashoffset = 327 * (1 - f);
+}
+function setLive(on, txt) { $("live").classList.toggle("on", !!on); $("liveTxt").textContent = on ? txt : "IDLE"; }
+function renderSpark() {
+  const cs = S.learner.cycles().slice(-18), el = $("spark");
+  if (!cs.length) { el.innerHTML = ""; return; }
+  const mx = Math.max(...cs.map(c => c.period));
+  el.innerHTML = cs.map(c => `<i style="height:${Math.round(100 * c.period / mx)}%"></i>`).join("");
+}
+// breathing wave path (one cycle) — redrawn when ratio changes
+let lastQ = -1;
+function wavePath(q) {
+  let d = ""; for (let i = 0; i <= 60; i++) { const p = i / 60, inside = p < q, f = inside ? p / q : (p - q) / (1 - q), e = inside ? (1 - Math.cos(Math.PI * f)) / 2 : 1 - (1 - Math.cos(Math.PI * f)) / 2; d += (i ? "L" : "M") + (300 - p * 300).toFixed(1) + " " + (40 - e * 34).toFixed(1); }
+  return d;
+}
+// listen-panel decorative waves
+function drawWaves(t, e) {
+  const mk = (amp, ph) => { let d = ""; for (let i = 0; i <= 40; i++) { const x = i / 40 * 380, y = 140 + Math.sin(i / 40 * Math.PI * 3 + t * 1.6 + ph) * amp * Math.sin(i / 40 * Math.PI); d += (i ? "L" : "M") + x.toFixed(1) + " " + y.toFixed(1); } return d; };
+  $("waveA").setAttribute("d", mk(18 + 30 * e, 0)); $("waveB").setAttribute("d", mk(10 + 20 * e, 1.7));
+}
+
+/* ---------- main loop: one phase driver for 3D, Ear, haptics, bar ---------- */
+let exp = 0;
+function frame() {
+  requestAnimationFrame(frame);
+  const t = clock();
+  let G = null, target = 0, flow = 0, q = .4, p = 0, phase = null;
+  if (S.mode === "listening") listenTick(t);
+  if (S.mode === "guiding" && S.run) { G = guideTick(t); target = G.e; q = G.q; p = G.p; phase = G.phase; }
+  else if (S.mode === "listening" && S.src !== "mic") {
+    const m = S.learner.marks().at(-1); // mirror the user's own breath while learning
+    target = m ? (m.kind === "in" ? Math.min(1, (t - m.t) / 2.2) : Math.max(0, 1 - (t - m.t) / 3)) : 0;
+    phase = m ? m.kind : null;
+  } else if (S.earOn) { // Ear without session: user-selected illustrative cycle
+    p = (t / S.cycle) % 1; q = .4; const inside = p < q, f = inside ? p / q : (p - q) / (1 - q); target = inside ? (1 - Math.cos(Math.PI * f)) / 2 : (1 + Math.cos(Math.PI * f)) / 2; phase = inside ? "in" : "out";
+  } else target = .3 + .12 * Math.sin(t * .7); // idle: gentle, clearly not guidance
+  exp += (target - exp) * (reduced ? 1 : .18);
+  flow = phase === "in" ? 1 : phase === "out" ? -1 : 0;
+  lungs.setExpansion(exp, flow);
+  // Ear follows the same phase
+  if (S.earOn && S.ear) S.ear.update(p, q, S.earMuted ? 0 : S.level, S.preset);
+  // haptics on phase change (guidance only)
+  if (G && phase !== S.lastPhase) { S.lastPhase = phase; if (S.hapt && navigator.vibrate) navigator.vibrate(phase === "in" ? 45 : [30, 70, 30]); }
+  // breathing bar
+  const active = !!G || (S.earOn && S.mode !== "listening");
+  $("phaseEn").textContent = phase === "in" ? "INHALE" : phase === "out" ? "EXHALE" : S.mode === "listening" ? "LISTENING" : "IDLE";
+  $("phaseHe").textContent = phase === "in" ? "· שאיפה" : phase === "out" ? "· נשיפה" : "";
+  if (G) { $("inSec").textContent = fmt(G.inS) + "s"; $("outSec").textContent = fmt(G.outS) + "s"; }
+  else if (active) { $("inSec").textContent = fmt(S.cycle * q) + "s"; $("outSec").textContent = fmt(S.cycle * (1 - q)) + "s"; }
+  else { $("inSec").textContent = "—"; $("outSec").textContent = "—"; }
+  if (Math.abs(q - lastQ) > .01) { $("bpath").setAttribute("d", wavePath(q)); lastQ = q; }
+  const inside = p < q, f = inside ? p / q : (p - q) / (1 - q), e2 = inside ? (1 - Math.cos(Math.PI * f)) / 2 : (1 + Math.cos(Math.PI * f)) / 2;
+  $("bdot").setAttribute("cx", (300 - (active ? p : 0) * 300).toFixed(1)); $("bdot").setAttribute("cy", (40 - (active ? e2 : 0) * 34).toFixed(1));
+  if (S.tab === "listen" && !reduced) drawWaves(t, exp);
+  if (S.tab === "anatomy" && Math.round(t * 2) % 2 === 0) { const st = lungs.stats(); $("glInfo").textContent = st.kind === "webgl" ? `WebGL${st.webgl2 ? "2" : ""} · ${st.triangles.toLocaleString()} משולשים · ${st.fps} FPS` : "תצוגת גיבוי 2D"; }
+}
+requestAnimationFrame(frame);
+
+window.__bos53 = { S, lungs, guideNow, stopAll, setTab };
+})();
+</script>
+</body>
+</html>
