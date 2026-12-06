@@ -231,8 +231,9 @@
     const state = { mode: "holo", exp: 0, layers: { bronchi: true, vessels: true, lobes: false, rings: true }, sway: true, reduced: !!opts.reducedMotion, fps: 0, model: null, source: "procedural" };
     if (!T || !webglAvailable()) return createFallback(host, state);
 
-    const renderer = new T.WebGLRenderer({ antialias: true, alpha: true, powerPreference: "high-performance", preserveDrawingBuffer: !!opts.preserve });
-    renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+    const narrow = () => Math.min(window.innerWidth, window.innerHeight) < 600;
+    const renderer = new T.WebGLRenderer({ antialias: !narrow(), alpha: true, powerPreference: "high-performance", preserveDrawingBuffer: !!opts.preserve });
+    renderer.setPixelRatio(Math.min(narrow() ? 1.5 : 2, window.devicePixelRatio || 1));
     renderer.outputEncoding = T.sRGBEncoding;
     renderer.toneMapping = T.ACESFilmicToneMapping; renderer.toneMappingExposure = .9;
     renderer.setClearColor(0x000000, 0);
@@ -342,7 +343,7 @@
     /* post-processing bloom (optional) */
     let composer = null, bloom = null;
     try {
-      if (T.EffectComposer && T.UnrealBloomPass && !opts.noBloom) {
+      if (T.EffectComposer && T.UnrealBloomPass && !opts.noBloom && !narrow()) {
         composer = new T.EffectComposer(renderer);
         composer.addPass(new T.RenderPass(scene, camera));
         bloom = new T.UnrealBloomPass(new T.Vector2(512, 512), .38, .5, .42); composer.addPass(bloom);
@@ -352,21 +353,32 @@
     /* camera orbit (custom, no external controls) */
     const orbit = { theta: 0, phi: 1.5, dist: 8.4, tTheta: 0, tPhi: 1.5, tDist: 8.4, target: new T.Vector3(0, -.05, 0) };
     const el = renderer.domElement; let drag = null; const pointers = new Map(); let pinch0 = null;
-    el.addEventListener("pointerdown", e => { el.setPointerCapture(e.pointerId); pointers.set(e.pointerId, { x: e.clientX, y: e.clientY }); drag = { x: e.clientX, y: e.clientY }; state.userMoved = true; });
+    el.style.touchAction = "none";
+    el.addEventListener("pointerdown", e => {
+      e.preventDefault();
+      el.setPointerCapture(e.pointerId);
+      pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      drag = { x: e.clientX, y: e.clientY }; state.userMoved = true;
+    });
     el.addEventListener("pointermove", e => {
-      if (!pointers.has(e.pointerId)) return; pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (!pointers.has(e.pointerId)) return;
+      e.preventDefault();
+      pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
       if (pointers.size === 2) { const [a, b] = [...pointers.values()]; const d = Math.hypot(a.x - b.x, a.y - b.y); if (pinch0) orbit.tDist = Math.min(12, Math.max(3.2, orbit.tDist * pinch0 / d)); pinch0 = d; return; }
       if (!drag) return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag = { x: e.clientX, y: e.clientY };
       orbit.tTheta -= dx * .008; orbit.tPhi = Math.min(2.6, Math.max(.5, orbit.tPhi - dy * .006));
-    });
+    }, { passive: false });
     const up = e => { pointers.delete(e.pointerId); if (pointers.size < 2) pinch0 = null; if (!pointers.size) drag = null; };
     el.addEventListener("pointerup", up); el.addEventListener("pointercancel", up);
+    // iOS Safari: block page scroll / page-zoom while interacting with the lungs
+    el.addEventListener("touchmove", e => e.preventDefault(), { passive: false });
     el.addEventListener("wheel", e => { e.preventDefault(); orbit.tDist = Math.min(12, Math.max(3.2, orbit.tDist * (1 + Math.sign(e.deltaY) * .08))); }, { passive: false });
     el.addEventListener("keydown", e => { const k = { ArrowLeft: [.12, 0], ArrowRight: [-.12, 0], ArrowUp: [0, -.08], ArrowDown: [0, .08] }[e.key]; if (k) { e.preventDefault(); orbit.tTheta += k[0]; orbit.tPhi = Math.min(2.6, Math.max(.5, orbit.tPhi + k[1])); state.userMoved = true; } if (e.key === "+" || e.key === "=") orbit.tDist = Math.max(3.2, orbit.tDist * .9); if (e.key === "-") orbit.tDist = Math.min(12, orbit.tDist * 1.1); });
 
     /* sizing */
     function resize() {
       const w = host.clientWidth || 1, h = host.clientHeight || 1;
+      renderer.setPixelRatio(Math.min(narrow() ? 1.5 : 2, window.devicePixelRatio || 1));
       renderer.setSize(w, h, false); camera.aspect = w / h;
       // fit: keep the lungs framed on tall phones
       camera.fov = w / h < .8 ? 44 : 30; camera.updateProjectionMatrix();
@@ -381,7 +393,7 @@
       const holoish = m !== "tissue";
       lungs.forEach(L => { L.shell.visible = L.back.visible = holoish; L.tissue.visible = !holoish; });
       [shellMat, backMat].forEach(mm => { mm.uniforms.uMode.value = MODES[m]; });
-      if (m === "holo") { shellMat.uniforms.uBase.value.set(0x0d5e63); shellMat.uniforms.uRim.value.set(0x8ff7ff); shellMat.uniforms.uBody.value = .08; bronchiMat.color.set(0x3fb8aa); bronchiMat.emissive.set(0x0a7f75); capMat.opacity = .5; }
+      if (m === "holo") { shellMat.uniforms.uBase.value.set(0x0d5e63); shellMat.uniforms.uRim.value.set(0x8ff7ff); shellMat.uniforms.uBody.value = .08; bronchiMat.color.set(0x3fb8aa); bronchiMat.emissive.set(0x0a7f75); capMat.opacity = .27; }
       if (m === "xray") { shellMat.uniforms.uBase.value.set(0x1a2633); shellMat.uniforms.uRim.value.set(0xcfe2f2); shellMat.uniforms.uBody.value = .05; bronchiMat.color.set(0xb8c8d6); bronchiMat.emissive.set(0x3a5468); capMat.opacity = .12; }
       if (m === "thermal") { capMat.opacity = .25; }
       if (m === "tissue") { bronchiMat.color.set(0xd8b2a6); bronchiMat.emissive.set(0x000000); capMat.opacity = 0; }

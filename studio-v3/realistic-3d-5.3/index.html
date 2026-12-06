@@ -22,6 +22,7 @@ button,select,input{font:inherit;color:inherit}
 
 /* 3D viewport: fixed behind the UI on desktop */
 #gl{position:fixed;inset:0;z-index:0}
+#gl, #gl canvas{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 #gl canvas{width:100%!important;height:100%!important;display:block;outline:none;cursor:grab}
 #gl canvas:active{cursor:grabbing}
 .vignette{position:fixed;inset:0;pointer-events:none;z-index:1;background:radial-gradient(ellipse at 50% 45%,transparent 45%,rgba(1,8,11,.75) 100%)}
@@ -142,23 +143,37 @@ footer{display:none;position:relative;z-index:2;font-size:11px;color:var(--dim);
 
 @media (max-width:1100px){.layout{grid-template-columns:320px 1fr 320px;gap:14px;padding:14px 16px 120px}}
 @media (max-width:900px){
-  #gl{position:relative;height:56vh;min-height:360px}
+  #gl{position:relative;height:56vh;min-height:360px;margin-top:env(safe-area-inset-top,0px)}
   .vignette{display:none}
   .ui{min-height:0}
-  header{grid-template-columns:auto 1fr auto;padding:12px 14px 4px}
+  header{grid-template-columns:auto 1fr auto;padding:12px max(14px,env(safe-area-inset-right,0px)) 4px max(14px,env(safe-area-inset-left,0px))}
   .brand{grid-column:2;font-size:17px;letter-spacing:6px}
   .hdrR .ver{display:none}
-  nav{justify-content:flex-start}
-  .layout{display:flex;flex-direction:column;padding:10px 14px 30px}
+  nav{justify-content:flex-start;padding-inline:max(16px,env(safe-area-inset-left,0px)) max(16px,env(safe-area-inset-right,0px))}
+  .layout{display:flex;flex-direction:column;padding:10px max(14px,env(safe-area-inset-right,0px)) 30px max(14px,env(safe-area-inset-left,0px))}
   .layout .spacer{display:none}
-  .breath{position:relative;left:auto;bottom:auto;transform:none;margin:-8px auto 6px;z-index:2}
-  .badge3d{position:relative;left:auto;bottom:auto;margin:0 auto 8px;text-align:center;max-width:none;padding:0 16px}
+  body{display:flex;flex-direction:column}
+  #gl{order:1}
+  .breath{order:2;position:relative;left:auto;bottom:auto;transform:none;margin:4px auto 6px;z-index:2;width:min(560px,92vw)}
+  .badge3d{order:3;position:relative;left:auto;bottom:auto;margin:0 auto 8px;text-align:center;max-width:none;padding:0 16px}
+  .ui{order:4}
   .listen{width:170px;height:170px}.lbtn{width:150px;height:150px}
   .panel h2{font-size:26px}
   .mobileTop{position:absolute;top:0;left:0;right:0}
-  footer{display:block}
+  footer{display:block;padding:0 max(20px,env(safe-area-inset-right,0px)) calc(24px + env(safe-area-inset-bottom,0px)) max(20px,env(safe-area-inset-left,0px))}
   .drawer{padding:0}
 }
+/* Landscape phone: lungs stay on the inline-start side, UI scrolls beside them, no min-height:360 squeezing the chrome */
+@media (max-width:900px) and (orientation:landscape){
+  html,body{height:100dvh;overflow:hidden;display:block}
+  #gl{position:fixed;inset-block:0;inset-inline-start:0;width:50vw;height:100dvh;min-height:0;margin:0;z-index:0;padding-inline-start:env(safe-area-inset-left,0px);padding-top:env(safe-area-inset-top,0px);box-sizing:border-box}
+  .aurora{display:none}
+  .ui{margin-inline-start:50vw;height:100dvh;max-height:100dvh;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;padding-inline-end:env(safe-area-inset-right,0px);padding-bottom:72px}
+  .layout{padding-bottom:16px}
+  .badge3d{display:none}
+  .breath{position:fixed;left:50vw;right:0;width:50vw;max-width:50vw;bottom:0;transform:none;margin:0;z-index:3;box-sizing:border-box;padding:10px 8px calc(8px + env(safe-area-inset-bottom,0px));background:linear-gradient(transparent,rgba(2,11,16,.85) 45%)}
+}
+
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
