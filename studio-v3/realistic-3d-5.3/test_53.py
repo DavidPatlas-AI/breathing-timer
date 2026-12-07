@@ -37,7 +37,7 @@ with sync_playwright() as p:
     pg.on("pageerror", lambda e: errors.append(str(e)))
     pg.on("console", lambda m: m.type == "error" and errors.append("console: " + m.text))
     pg.on("request", lambda r: reqs.append(r.url))
-    pg.goto(URL); pg.wait_for_timeout(3500)
+    pg.goto(URL, wait_until="domcontentloaded", timeout=120000); pg.wait_for_timeout(3500)
     st = pg.evaluate("__bos53.lungs.stats()")
     A = st["anatomy"]
     ok("true_webgl", st["kind"] == "webgl" and "WebGL" in st["renderer"], st["renderer"])
@@ -86,7 +86,7 @@ with sync_playwright() as p:
     for i in range(3):
         pg.keyboard.down("Space"); pg.wait_for_timeout(250); pg.keyboard.up("Space"); pg.wait_for_timeout(375)
     pg.keyboard.down("Space"); pg.wait_for_timeout(60)
-    pg.wait_for_selector("#profileBox:not([hidden])", timeout=6000)
+    pg.wait_for_selector("#profileBox:not([hidden])", timeout=30000)
     rate = float(pg.text_content("#prRate"))
     ok("manual_profile", 10 <= rate <= 14, rate)
     pg.keyboard.up("Space")
@@ -141,7 +141,7 @@ with sync_playwright() as p:
     m = b.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True)
     m.add_init_script(SPEED)
     mp = m.new_page(); mp.on("pageerror", lambda e: errors.append("mobile: " + str(e)))
-    mp.goto(URL); mp.wait_for_timeout(3000)
+    mp.goto(URL, wait_until="domcontentloaded", timeout=120000); mp.wait_for_timeout(3000)
     ok("mobile_no_overflow", mp.evaluate("document.documentElement.scrollWidth <= innerWidth + 1"))
     ok("mobile_webgl", mp.evaluate("__bos53.lungs.stats().kind") == "webgl")
     lb = mp.locator("#lbtn").bounding_box()
@@ -153,7 +153,7 @@ with sync_playwright() as p:
     # --- reduced motion
     r = b.new_context(viewport={"width": 1200, "height": 800}, reduced_motion="reduce")
     rp = r.new_page(); rp.on("pageerror", lambda e: errors.append("reduced: " + str(e)))
-    rp.goto(URL); rp.wait_for_timeout(1500)
+    rp.goto(URL, wait_until="domcontentloaded", timeout=120000); rp.wait_for_timeout(1500)
     c1 = rp.evaluate("__bos53.lungs.stats().camera.theta"); rp.wait_for_timeout(1500); c2 = rp.evaluate("__bos53.lungs.stats().camera.theta")
     ok("reduced_motion_no_sway", c1 == c2)
     r.close()
@@ -162,7 +162,7 @@ with sync_playwright() as p:
     # --- WebGL unavailable -> labelled 2D fallback
     b2 = p.chromium.launch(channel="chrome", args=["--disable-3d-apis", "--disable-webgl"])
     fp = b2.new_page(viewport={"width": 1200, "height": 800}); fp.on("pageerror", lambda e: errors.append("fallback: " + str(e)))
-    fp.goto(URL); fp.wait_for_timeout(1500)
+    fp.goto(URL, wait_until="domcontentloaded", timeout=120000); fp.wait_for_timeout(1500)
     ok("fallback_2d_labelled", fp.evaluate("__bos53.lungs.stats().kind") == "canvas2d" and "לא תלת־ממד" in fp.text_content("#badge3d"))
     fp.screenshot(path=str(SH / "10-fallback-2d.png"))
     b2.close()

@@ -1,0 +1,76 @@
+{
+ "date": "2026-12-07 18:01",
+ "environment": "Windows 11, Chrome headless, SwiftShader, fake Web Bluetooth",
+ "checks": {
+  "hr_idle_not_connected": true,
+  "hrv_not_measured": true,
+  "coherence_not_measured": true,
+  "mic_marked_experimental": true,
+  "secure_context_file": true,
+  "hr_demo_labelled": true,
+  "hr_demo_cleared": true,
+  "hr_requests_standard_service": true,
+  "hr_waiting_before_first_value": true,
+  "hr_sensor_value_with_source": true,
+  "hr_invalid_sample_ignored": true,
+  "hr_stale_hidden_after_15s": true,
+  "hrv_still_not_measured_with_sensor": true,
+  "preconditions_running": true,
+  "stopall_guide_audio_mic": true,
+  "stopall_disconnects_ble": true,
+  "stopall_status_visible": true,
+  "stopall_lungs_at_rest": true,
+  "hidden_disconnects_ble": true,
+  "drawer_stops_shell_first": true,
+  "guardian_present": true,
+  "consent_default_off": true,
+  "nothing_persisted_without_consent": true,
+  "drawer_has_own_stop_all": true,
+  "drawer_stop_all_runs": true,
+  "drawer_connect_separate_hr_honesty": true,
+  "drawer_close_unloads_52": true,
+  "shell_resumes_after_drawer": true,
+  "shell_writes_no_storage": true,
+  "no_js_errors": true
+ },
+ "notes": {
+  "secure_context_file": "file:// counts as secure in Chrome",
+  "hr_demo_labelled": "מקור הדופק: סימולציה בלבד · לפני 1 שנ׳",
+  "hr_sensor_value_with_source": "מקור הדופק: חיישן BLE מחובר · לפני 3 שנ׳",
+  "hr_stale_hidden_after_15s": "מקור הדופק: מחובר · ממתין לנתון · הנתון התיישן",
+  "preconditions_running": {
+   "guide": true,
+   "ear": true,
+   "hr": true
+  },
+  "stopall_guide_audio_mic": {
+   "mode": "profile",
+   "ear": false,
+   "audio": false,
+   "mic": false,
+   "hr": false,
+   "gatt": false,
+   "listener": false
+  },
+  "stopall_disconnects_ble": {
+   "mode": "profile",
+   "ear": false,
+   "audio": false,
+   "mic": false,
+   "hr": false,
+   "gatt": false,
+   "listener": false
+  },
+  "stopall_lungs_at_rest": [
+   0,
+   0
+  ],
+  "nothing_persisted_without_consent": [],
+  "drawer_stop_all_runs": "נשלחו פקודות עצירה וביטול. הדוחות נשמרו ללא שינוי.",
+  "shell_writes_no_storage": []
+ },
+ "passed": 30,
+ "total": 30,
+ "errors": [],
+ "limitations": "Heart rate tested with a simulated GATT device only; no real chest strap or watch. HRV is not computed anywhere."
+}

@@ -1,0 +1,95 @@
+{
+ "date": "2026-12-07T15:58:46.988Z",
+ "passed": 22,
+ "total": 22,
+ "results": [
+  {
+   "name": "parse uint8",
+   "pass": true
+  },
+  {
+   "name": "parse uint16 flag",
+   "pass": true
+  },
+  {
+   "name": "reject >300",
+   "pass": true
+  },
+  {
+   "name": "reject zero",
+   "pass": true
+  },
+  {
+   "name": "reject short",
+   "pass": true
+  },
+  {
+   "name": "unavailable without Web Bluetooth",
+   "pass": true
+  },
+  {
+   "name": "unavailable outside secure context",
+   "pass": true
+  },
+  {
+   "name": "requests only the standard heart_rate service",
+   "pass": true
+  },
+  {
+   "name": "connected, no value yet",
+   "pass": true
+  },
+  {
+   "name": "sensor value with source label",
+   "pass": true
+  },
+  {
+   "name": "invalid sample ignored",
+   "pass": true
+  },
+  {
+   "name": "stale after 15 s: value hidden",
+   "pass": true
+  },
+  {
+   "name": "disconnect closes GATT and listeners",
+   "pass": true
+  },
+  {
+   "name": "disconnect clears value and keeps reason",
+   "pass": true
+  },
+  {
+   "name": "late notification after stop ignored",
+   "pass": true
+  },
+  {
+   "name": "device drop reported",
+   "pass": true
+  },
+  {
+   "name": "chooser cancelled",
+   "pass": true
+  },
+  {
+   "name": "pending while chooser open",
+   "pass": true
+  },
+  {
+   "name": "stop during chooser wins",
+   "pass": true
+  },
+  {
+   "name": "demo labelled simulation",
+   "pass": true
+  },
+  {
+   "name": "onChange notified",
+   "pass": true
+  },
+  {
+   "name": "no HRV field exposed",
+   "pass": true
+  }
+ ]
+}
