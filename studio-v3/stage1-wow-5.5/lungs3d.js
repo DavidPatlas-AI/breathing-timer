@@ -421,7 +421,8 @@
         if (Math.hypot(dx, dy) < 10) return;
         drag.axis = Math.abs(dx) > Math.abs(dy) ? "turn" : "scroll";
         if (drag.axis === "scroll") return;
-        try { e.currentTarget.setPointerCapture(e.pointerId); } catch (_) {}
+        const cap = e.target && e.currentTarget.contains(e.target) ? e.target : e.currentTarget;
+        try { cap.setPointerCapture(e.pointerId); } catch (_) {}
       }
       if (allowPanY && drag.axis === "scroll") return;
       e.preventDefault();
@@ -436,7 +437,10 @@
       const t = performance.now(); if (t - lastTap < 350) { view(orbit.tDist > 6.5 ? "close" : "reset"); lastTap = 0; } else lastTap = t;
     });
     const up = e => releasePointer(e.pointerId);
-    on("pointerup", up); on("pointercancel", up); on("lostpointercapture", up);
+    /* A child canvas already holds the touch. Its lostpointercapture bubbles when
+       capture moves, and that handoff is not a lifted finger. */
+    const lost = e => { if (e.target === e.currentTarget) releasePointer(e.pointerId); };
+    on("pointerup", up); on("pointercancel", up); on("lostpointercapture", lost);
     /* A sideways drag turns the lungs. A vertical swipe or wheel keeps scrolling the page. */
     on("touchmove", e => e.preventDefault(), { passive: false });
     on("wheel", e => {

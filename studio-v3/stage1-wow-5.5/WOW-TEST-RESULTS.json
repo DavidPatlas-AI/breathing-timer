@@ -1,7 +1,7 @@
 {
-  "passed": 45,
+  "passed": 46,
   "failed": 0,
-  "total": 45,
+  "total": 46,
   "errors": [],
   "checks": {
     "no_parent_paths": true,
@@ -26,6 +26,7 @@
     "splash_does_not_cover_the_headline": true,
     "lung_card_scrolls_vertically": true,
     "outside_release_does_not_stick": true,
+    "capture_handoff_keeps_turning": true,
     "spikes_do_not_guide": true,
     "noise_pill": true,
     "stop_idle": true,

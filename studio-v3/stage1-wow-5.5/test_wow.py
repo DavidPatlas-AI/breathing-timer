@@ -156,6 +156,25 @@ with sync_playwright() as p:
       };
     }""")
     ok("outside_release_does_not_stick", released["afterRelease"] == 0 and released["held"] == 1 and released["turned"])
+    handoff = page.evaluate("""() => {
+      const gl = document.querySelector('#gl');
+      const canvas = gl.querySelector('canvas');
+      const fire = (type, id, x, y, el) => (el || canvas).dispatchEvent(new PointerEvent(type, {
+        pointerId: id, clientX: x, clientY: y, bubbles: true, cancelable: true, pointerType: 'touch'
+      }));
+      fire('pointerdown', 9, 180, 220, canvas);
+      fire('pointermove', 9, 260, 224, canvas);
+      const mid = __wow.lungStats();
+      canvas.dispatchEvent(new PointerEvent('lostpointercapture', {
+        pointerId: 9, bubbles: true, cancelable: true, pointerType: 'touch'
+      }));
+      const held = __wow.lungStats().pointers;
+      fire('pointermove', 9, 340, 228, canvas);
+      const later = __wow.lungStats();
+      fire('pointerup', 9, 340, 228, document.body);
+      return { held, stillTurning: Math.abs(later.camera.targetTheta - mid.camera.targetTheta) > 0.01 };
+    }""")
+    ok("capture_handoff_keeps_turning", handoff["held"] == 1 and handoff["stillTurning"])
     settle(page)
     page.screenshot(path=str(SHOTS / "01-idle-desktop.png"))
 
