@@ -1,0 +1,30 @@
+{
+  "checks": {
+    "periodic_6": true,
+    "periodic_8": true,
+    "periodic_10": true,
+    "periodic_12": true,
+    "periodic_15": true,
+    "periodic_20": true,
+    "periodic_24": true,
+    "periodic_30": true,
+    "reject_flat": true,
+    "reject_noise": true,
+    "reject_drift": true,
+    "reject_gap": true,
+    "reject_overload": true,
+    "short": true,
+    "duplicate_timestamp": true,
+    "nan": true,
+    "negative": true,
+    "same_rate": true,
+    "ramp_integral": true,
+    "post_ramp": true,
+    "phase_anchor": true,
+    "phase_no_drift": true,
+    "periodic_nonbreath_not_classified": true
+  },
+  "passed": 23,
+  "total": 23,
+  "scope": "Synthetic RMS envelopes only; not physiological validation."
+}
