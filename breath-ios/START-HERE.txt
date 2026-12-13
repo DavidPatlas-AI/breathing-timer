@@ -1,0 +1,27 @@
+BREATH OS — iPhone development handoff
+
+Freshly extract the ZIP on a Mac with Node 24+ and Xcode 27+.
+In Terminal inside this folder run:
+  bash mac-setup.sh
+The script verifies delivery integrity, installs pinned dependencies, tests,
+syncs iOS plugins and opens Xcode. It does not sign, archive or upload.
+After a successful sync, repeat setup using bash mac-setup.sh --resume.
+Optional unsigned simulator compile check: bash mac-build-check.sh
+
+Read TESTFLIGHT-HE.txt for signing, hardware QA and TestFlight upload steps.
+TESTFLIGHT-NOTES-HE.txt contains a draft tester checklist.
+PRE-MAC-STATUS.txt lists completed work and remaining limitations.
+
+Included: local web assets, Xcode project, app icon, launch screen, microphone
+usage description, privacy manifest, native sharing, haptics, app lifecycle
+and optional native screen-awake. Confirm the provisional Bundle ID
+com.davidpatlas.breathos before signing.
+
+Native SPM links/plugin registrations must be regenerated on the Mac.
+No signed IPA, simulator run or iPhone test has been produced on Windows.
+BLE, Apple Watch and HealthKit are not connected. Complete real support,
+privacy-policy and App Store Connect information before distribution.
+
+Security note: Capacitor CLI's tar dependency is overridden to 8.1.7.
+Template extraction and CLI smoke checks passed; npm audit currently reports
+zero vulnerabilities. Recheck dependencies before release.

@@ -1,0 +1,31 @@
+{
+  "name": "breath-os-ios",
+  "version": "0.1.0",
+  "private": true,
+  "overrides": {
+    "@capacitor/cli": {
+      "tar": "8.1.7"
+    }
+  },
+  "scripts": {
+    "sync": "cap sync ios",
+    "open": "cap open ios",
+    "prepare": "node prepare-native.cjs",
+    "test": "node test-native.cjs && node test-native-info.cjs && node test-native-app.cjs && node test-practice-library.cjs && node test-bundle.cjs && node test-native-exports.cjs && node test-native-wake.cjs && node test-native-cache.cjs && node test-ios-version.cjs && node check-release.cjs && node test-build-tools.cjs"
+  },
+  "dependencies": {
+    "@capacitor/app": "9.0.2",
+    "@capacitor/core": "9.1.1",
+    "@capacitor/filesystem": "^9.0.0",
+    "@capacitor/haptics": "9.0.0",
+    "@capacitor/ios": "9.1.1",
+    "@capacitor/share": "^9.0.2",
+    "@capgo/capacitor-keep-awake": "9.0.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "9.1.1",
+    "esbuild": "^0.28.2"
+  }
+}
+
+
