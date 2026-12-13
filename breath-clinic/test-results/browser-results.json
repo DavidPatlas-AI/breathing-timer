@@ -1,0 +1,57 @@
+{
+  "browser": "158.0.8127.108",
+  "results": [
+    {
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedRequests": [],
+      "badResponses": [],
+      "externalRequests": [],
+      "checks": [
+        "45-second labelled demo",
+        "restart/stop",
+        "demo storage isolation",
+        "participant codes and cap",
+        "weekly manual entries",
+        "subjective ratings",
+        "explicit local save",
+        "reload",
+        "CSV with missing-week rows",
+        "clear confirmation",
+        "responsive layout",
+        "guided global stop",
+        "six advanced modes"
+      ]
+    },
+    {
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedRequests": [],
+      "badResponses": [],
+      "externalRequests": [],
+      "checks": [
+        "45-second labelled demo",
+        "restart/stop",
+        "demo storage isolation",
+        "participant codes and cap",
+        "weekly manual entries",
+        "subjective ratings",
+        "explicit local save",
+        "reload",
+        "CSV with missing-week rows",
+        "clear confirmation",
+        "responsive layout",
+        "guided global stop",
+        "six advanced modes"
+      ]
+    }
+  ]
+}

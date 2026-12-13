@@ -1,0 +1,63 @@
+const {chromium}=require('playwright-core'),assert=require('node:assert/strict'),http=require('node:http'),fs=require('node:fs'),path=require('node:path');
+const root=path.resolve(__dirname,'..'),resultDir=path.join(root,'test-results');fs.mkdirSync(resultDir,{recursive:true});
+const server=http.createServer((req,res)=>{let file;try{const p=decodeURIComponent(new URL(req.url,'http://localhost').pathname);file=path.resolve(root,'.'+(p==='/'?'/index.html':p));if(!file.startsWith(root+path.sep))throw Error()}catch{res.writeHead(403).end();return}const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.svg':'image/svg+xml','.json':'application/json'};const data=fs.readFileSync(file,{flag:'r'});res.setHeader('Content-Type',mime[path.extname(file)]||'application/octet-stream');res.end(data)});
+const results=[];let browser;
+(async()=>{await new Promise(r=>server.listen(0,'127.0.0.1',r));const origin='http://127.0.0.1:'+server.address().port;
+ const executable=process.env.CHROME_PATH||(process.platform==='win32'?'C:/Program Files/Google/Chrome/Application/chrome.exe':undefined);
+ browser=await chromium.launch({headless:true,...(executable?{executablePath:executable}:{channel:'chrome'}),args:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});
+ for(const viewport of [{width:1440,height:1000},{width:390,height:844}]){
+  const context=await browser.newContext({viewport,acceptDownloads:true}),page=await context.newPage(),consoleErrors=[],pageErrors=[],failedRequests=[],badResponses=[],external=[];
+  page.setDefaultTimeout(15000);page.setDefaultNavigationTimeout(20000);
+  const phase=value=>{console.log(viewport.width+': '+value);fs.writeFileSync(path.join(resultDir,'browser-progress.json'),JSON.stringify({viewport,phase:value,consoleErrors,pageErrors,failedRequests,badResponses,external},null,2))};
+  phase('loading app');
+  page.on('console',m=>{if(m.type()==='error')consoleErrors.push(m.text())});page.on('pageerror',e=>pageErrors.push(e.message));page.on('requestfailed',r=>failedRequests.push({url:r.url(),error:r.failure()?.errorText}));page.on('response',r=>{if(r.status()>=400)badResponses.push({url:r.url(),status:r.status()})});page.on('request',r=>{if(/^https?:/.test(r.url())&&!r.url().startsWith(origin+'/'))external.push(r.url())});
+  const navigate=async id=>{if(viewport.width<700)await page.locator('#mobileNav').selectOption(id);else await page.locator(`[data-view="${id}"]`).first().click()};
+  await page.goto(origin+'/',{waitUntil:'networkidle'});
+  const initialStorage=await page.evaluate(()=>JSON.stringify(localStorage));
+  await page.locator('#clinicDemoLaunch').click();await page.locator('#clinicDemo').waitFor({state:'visible'});
+  assert.ok(await page.locator('.demo-badge').isVisible());assert.equal(await page.locator('#demoWeeks .pilot-week').count(),4);
+  await page.screenshot({path:path.join(resultDir,`demo-${viewport.width}.png`)});
+  // Accelerate the monotonic clock only for the deterministic demo duration check.
+  await page.evaluate(()=>{const now=performance.now.bind(performance);performance.now=()=>now()+46000});
+  await page.waitForFunction(()=>document.getElementById('demoTimer').textContent.includes('הסתיימה'));
+  assert.ok(await page.locator('.demo-badge').isVisible());await page.locator('#demoAgain').click();assert.ok((await page.locator('#demoTimer').innerText()).includes('45'));
+  await page.locator('#demoStop').click();assert.equal(await page.evaluate(()=>JSON.stringify(localStorage)),initialStorage);
+  phase('pilot form');await navigate('pilot');await page.locator('#pilotAdd').click();assert.equal(await page.locator('#pilotCode').inputValue(),'P01');
+  await page.locator('#pilotBefore').selectOption('4');await page.locator('#pilotAfter').selectOption('6');await page.locator('#pilotForm button[type=submit]').click();
+  await page.waitForFunction(()=>document.getElementById('pilotEntries').textContent.includes('P01'));
+  assert.equal(await page.evaluate(()=>localStorage.getItem('breath-clinic-pilot-v1')),null);
+  await page.locator('#pilotSave').click();assert.ok((await page.locator('#pilotStatus').innerText()).includes('לסמן'));
+  await page.locator('#pilotConsent').check();await page.locator('#pilotSave').click();
+  const stored=await page.evaluate(()=>JSON.parse(localStorage.getItem('breath-clinic-pilot-v1')));assert.equal(stored.entries[0].before,4);assert.equal(stored.entries[0].after,6);assert.deepEqual(stored.participants,['P01']);
+  const download=page.waitForEvent('download');await page.locator('#pilotExport').click();const file=await download,stream=await file.createReadStream(),chunks=[];for await(const chunk of stream)chunks.push(chunk);const csv=Buffer.concat(chunks).toString('utf8');assert.match(csv,/manual_self_report/);assert.ok(!csv.includes('EXAMPLE'));assert.match(csv,/no_entry/);
+  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+  await page.evaluate(()=>scrollTo(0,0));await page.screenshot({path:path.join(resultDir,`pilot-${viewport.width}.png`),fullPage:true});
+  phase('reload and participant cap');await page.reload({waitUntil:'networkidle'});await navigate('pilot');assert.ok((await page.locator('#pilotEntries').innerText()).includes('P01'));assert.equal(await page.locator('#pilotConsent').isChecked(),false);
+  for(let i=1;i<20;i++)await page.locator('#pilotAdd').click();assert.equal(await page.locator('#pilotAdd').isDisabled(),true);assert.equal(await page.locator('#pilotParticipants .pilot-person').count(),20);
+  phase('clear cancelled');page.once('dialog',d=>d.dismiss());await page.locator('#pilotClear').click();assert.equal(await page.locator('#pilotParticipants .pilot-person').count(),20);
+  phase('clear confirmed');page.once('dialog',d=>d.accept());await page.locator('#pilotClear').click();assert.equal(await page.locator('#pilotParticipants .pilot-person').count(),0);assert.equal(await page.evaluate(()=>localStorage.getItem('breath-clinic-pilot-v1')),null);
+  await page.locator('#pilotDemo').click();await page.locator('#demoStop').click();await page.locator('#pilotStop').click();assert.ok(await page.locator('#setup').isVisible());
+  // Exercise the existing guided flow and locally bundled advanced screens too.
+  phase('guided global stop');await page.locator('#quickStart').click();await page.locator('#globalStop').click();assert.ok(await page.locator('#summary').isVisible());
+  await page.locator('#again').click();
+  for(const mode of ['listen','sync','ear','anatomy','guardian','studio']){
+    phase('advanced '+mode);
+    await navigate(mode);await page.locator('#toolFrame').waitFor({state:'visible',timeout:60000});
+    await page.frameLocator('#toolFrame').locator('body').waitFor({state:'visible'});
+    // Animated WebGL screens use their explicit ready bridge, not networkidle.
+    const toolFrame=page.frames().find(f=>f.url().includes('/advanced/'));
+    await toolFrame.waitForFunction(()=>window.ClinicEmbed&&Array.from(document.querySelectorAll('link[rel=stylesheet]')).every(l=>l.sheet),{},{timeout:60000});
+    if(mode==='anatomy'){
+      await toolFrame.locator('#glb').setInputFiles({name:'blocked-external.gltf',mimeType:'model/gltf+json',buffer:Buffer.from(JSON.stringify({asset:{version:'2.0'},buffers:[{uri:'https://example.test/external.bin',byteLength:4}]}))});
+      await toolFrame.locator('#modelSrc').filter({hasText:'מפנה לקובץ חיצוני'}).waitFor();
+    }
+    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+  }
+  await page.locator('#globalStop').click();
+  results.push({viewport,consoleErrors,pageErrors,failedRequests,badResponses,externalRequests:external,checks:['45-second labelled demo','restart/stop','demo storage isolation','participant codes and cap','weekly manual entries','subjective ratings','explicit local save','reload','CSV with missing-week rows','clear confirmation','responsive layout','guided global stop','six advanced modes']});
+  phase('closing context');await context.close();
+ }
+ fs.writeFileSync(path.join(resultDir,'browser-results.json'),JSON.stringify({browser:await browser.version(),results},null,2)+'\n');
+ for(const r of results)for(const key of ['consoleErrors','pageErrors','failedRequests','badResponses','externalRequests'])assert.equal(r[key].length,0,`${r.viewport.width} ${key}: ${JSON.stringify(r[key])}`);
+ console.log('PASS: headless Chrome desktop + 390x844; zero console errors, page errors, failed requests, HTTP errors or external requests.');
+})().catch(e=>{fs.writeFileSync(path.join(resultDir,'browser-failure.json'),JSON.stringify({error:e.stack,results},null,2));console.error(e);process.exitCode=1}).finally(async()=>{if(browser)await browser.close();server.close()});

@@ -1,0 +1,12 @@
+{
+  "name": "breath-clinic-stage2",
+  "version": "0.2.0",
+  "private": true,
+  "scripts": {
+    "test": "node --test tests/model.test.cjs tests/safety.test.cjs",
+    "test:browser": "node tests/browser.cjs"
+  },
+  "devDependencies": {
+    "playwright-core": "1.66.0"
+  }
+}
