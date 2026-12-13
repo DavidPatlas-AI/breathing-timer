@@ -22,18 +22,16 @@ let audioSessionBaselineSet = false;
 export function setPlayAndRecord(audioSession) {
   if (!audioSession || typeof audioSession !== "object") return () => {};
   const epoch = ++audioSessionEpoch;
-  if (!audioSessionBaselineSet) {
-    audioSessionBaseline = audioSession.type;
-    audioSessionBaselineSet = true;
-  }
+  const previous = audioSession.type;
   try {
     audioSession.type = "play-and-record";
   } catch {
-    if (epoch === audioSessionEpoch) {
-      audioSessionEpoch -= 1;
-      if (audioSessionEpoch === 0) audioSessionBaselineSet = false;
-    }
+    if (epoch === audioSessionEpoch) audioSessionEpoch -= 1;
     return () => {};
+  }
+  if (!audioSessionBaselineSet) {
+    audioSessionBaseline = previous;
+    audioSessionBaselineSet = true;
   }
   return () => {
     if (epoch !== audioSessionEpoch) return;

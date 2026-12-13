@@ -109,6 +109,33 @@ test("play-and-record is set before capture and restored after", () => {
   assert.deepEqual(SIMPLE_MIC_CONSTRAINTS, { audio: true });
 });
 
+test("a failed play-and-record attempt does not pin an old baseline", () => {
+  const box = { value: "auto", fail: false };
+  const session = {
+    get type() {
+      return box.value;
+    },
+    set type(next) {
+      if (box.fail && next === "play-and-record") throw new Error("blocked");
+      box.value = next;
+    },
+  };
+  const restore = setPlayAndRecord(session);
+  restore();
+  assert.equal(session.type, "auto");
+  session.type = "playback";
+  box.fail = true;
+  const failed = setPlayAndRecord(session);
+  failed();
+  assert.equal(session.type, "playback");
+  box.fail = false;
+  session.type = "ambient";
+  const next = setPlayAndRecord(session);
+  assert.equal(session.type, "play-and-record");
+  next();
+  assert.equal(session.type, "ambient");
+});
+
 test("a stale capture does not restore over a newer play-and-record session", () => {
   const session = { type: "auto" };
   const restoreOld = setPlayAndRecord(session);
