@@ -1,0 +1,4 @@
+# Publish this folder as its own site: base = studio-v3/stage1-wow-5.5
+[build]
+  publish = "."
+  command = "echo static"

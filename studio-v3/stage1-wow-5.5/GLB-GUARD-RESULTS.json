@@ -1,0 +1,40 @@
+{
+  "suite": "glb-guard",
+  "passed": 8,
+  "failed": 0,
+  "total": 8,
+  "checks": [
+    {
+      "name": "embedded glb is local",
+      "ok": true
+    },
+    {
+      "name": "https buffer uri is refused",
+      "ok": true
+    },
+    {
+      "name": "gltf text with an https image is refused",
+      "ok": true
+    },
+    {
+      "name": "protocol-relative uri is refused",
+      "ok": true
+    },
+    {
+      "name": "a relative texture path stays local",
+      "ok": true
+    },
+    {
+      "name": "a data uri stays local",
+      "ok": true
+    },
+    {
+      "name": "a unicode-escaped https uri is refused",
+      "ok": true
+    },
+    {
+      "name": "garbage is not accepted",
+      "ok": true
+    }
+  ]
+}
