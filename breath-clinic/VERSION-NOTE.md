@@ -7,3 +7,5 @@ It was copied from the verified archive `breath-clinic-2026-12-13.zip` (`BREATH-
 The matching iOS starter (`breath-os-ios` 0.1.0, build 1) is the sibling folder `../breath-ios/`. The redundant nested package `BREATH-OS-iOS-starter.zip` was left out of git. Capacitor’s own `ios/.gitignore` hides the copied web bundle under `ios/App/App/public` and a few generated config files; those snapshot files are still committed, because the starter’s checks compare them with `www/`. `node_modules`, Pods, and build output are not included.
 
 Open `index.html` directly. There is no build step. This is a research prototype, not a medical device. Real microphone accuracy, audio output, vibration, BLE hardware, clinical use, and a physical iPhone were not validated by this import.
+
+After the import, the local GLB/glTF picker refuses any resource that is not embedded in the chosen file. A model that points at an external address is not loaded.

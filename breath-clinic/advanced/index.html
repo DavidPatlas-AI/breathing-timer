@@ -301,7 +301,7 @@ footer{display:none;position:relative;z-index:2;font-size:11px;color:var(--dim);
         <label class="toggle"><span>תנועת מצלמה עדינה</span><input type="checkbox" id="sway" checked></label>
         <div class="sub">מבט</div>
         <div class="chips"><button class="chip" data-view="front">חזית</button><button class="chip" data-view="side">צד</button><button class="chip" data-view="back">גב</button><button class="chip" data-view="fit">התאמה</button></div>
-        <div class="sub">מודל מקומי (GLB/glTF, לא נשלח לשום שרת)</div>
+        <div class="sub">מודל מקומי (GLB או glTF עצמאי, בלי כתובות חיצוניות. לא נשלח לשום שרת)</div>
         <div class="row"><input type="file" id="glb" accept=".glb,.gltf,model/gltf-binary" aria-label="טעינת מודל מקומי"><button class="btn" id="clearModel" hidden>חזרה למודל הפרוצדורלי</button></div>
         <p class="src" id="modelSrc">מקור: מודל פרוצדורלי. זה אב־טיפוס אנטומי שנבנה מכללים, לא סריקה רפואית.</p>
         <p class="note">* רנטגן ותרמי הם אפקטים חזותיים בלבד, לא הדמיה רפואית. <span id="glInfo"></span></p>
@@ -684,7 +684,7 @@ $("glb").onchange = async e => {
   const f = e.target.files[0]; if (!f) return;
   $("modelSrc").textContent = "טוען מקומית…";
   try { const r = await lungs.loadLocalModel(f); $("modelSrc").textContent = `מקור: מודל מקומי "${r.name}" (${r.triangles.toLocaleString()} משולשים). הקובץ לא הועלה. יש לוודא שיש לך רישיון למודל.`; $("clearModel").hidden = false; }
-  catch (err) { $("modelSrc").textContent = "טעינת המודל נכשלה. נשאר המודל הפרוצדורלי."; }
+  catch (err) { $("modelSrc").textContent = err && String(err.message || "").includes("external glTF") ? "המודל לא נטען כי הוא מפנה לקובץ חיצוני. נשאר המודל הפרוצדורלי." : "טעינת המודל נכשלה. נשאר המודל הפרוצדורלי."; }
 };
 $("clearModel").onclick = () => { lungs.clearModel(); $("clearModel").hidden = true; $("glb").value = ""; $("modelSrc").textContent = "מקור: מודל פרוצדורלי. זה אב־טיפוס אנטומי שנבנה מכללים, לא סריקה רפואית."; };
 

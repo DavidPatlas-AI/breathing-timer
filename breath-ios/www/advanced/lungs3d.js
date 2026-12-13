@@ -419,14 +419,61 @@
       state.userMoved = v !== "fit" ? true : state.userMoved;
     }
 
-    /* local model import (GLB/glTF) — never uploaded */
+    /* local model import (GLB/glTF) — never uploaded.
+       Only resources embedded in the chosen file are accepted. A uri that is
+       not a data: URL is refused before parse, and the loader cannot request
+       any other address (blob: URLs are only those the loader makes itself). */
+    /* local-gltf-guard:start */
+    function gltfDocument(buffer) {
+      const bytes = new Uint8Array(buffer);
+      const glb = bytes.length >= 4 && bytes[0] === 0x67 && bytes[1] === 0x6c && bytes[2] === 0x54 && bytes[3] === 0x46;
+      let jsonText;
+      if (glb) {
+        if (bytes.length < 20) throw new Error("external glTF resource");
+        const view = new DataView(buffer);
+        let offset = 12;
+        while (offset + 8 <= bytes.length) {
+          const len = view.getUint32(offset, true);
+          const type = view.getUint32(offset + 4, true);
+          offset += 8;
+          if (len > bytes.length - offset) throw new Error("external glTF resource");
+          if (type === 0x4E4F534A) { jsonText = new TextDecoder().decode(bytes.subarray(offset, offset + len)); break; }
+          offset += len;
+        }
+        if (jsonText == null) throw new Error("external glTF resource");
+      } else jsonText = new TextDecoder().decode(bytes);
+      return JSON.parse(jsonText);
+    }
+    function assertEmbeddedGltf(json) {
+      const visit = node => {
+        if (!node || typeof node !== "object") return;
+        if (Array.isArray(node)) { node.forEach(visit); return; }
+        for (const key of Object.keys(node)) {
+          if (key === "uri") {
+            const uri = node[key];
+            if (typeof uri !== "string" || !/^data:/i.test(uri)) throw new Error("external glTF resource");
+          } else visit(node[key]);
+        }
+      };
+      visit(json);
+    }
+    function localResourceURL(url) {
+      const value = String(url);
+      if (/^(data:|blob:)/i.test(value)) return value;
+      throw new Error("external glTF resource");
+    }
+    /* local-gltf-guard:end */
     function loadLocalModel(file) {
       return new Promise((resolve, reject) => {
-        if (!T.GLTFLoader) return reject(new Error("GLTFLoader unavailable"));
+        if (!T.GLTFLoader || !T.LoadingManager) return reject(new Error("GLTFLoader unavailable"));
         const r = new FileReader();
         r.onerror = () => reject(r.error);
         r.onload = () => {
-          new T.GLTFLoader().parse(r.result, "", gltf => {
+          try { assertEmbeddedGltf(gltfDocument(r.result)); }
+          catch (e) { reject(e instanceof Error ? e : new Error("external glTF resource")); return; }
+          const manager = new T.LoadingManager();
+          manager.setURLModifier(localResourceURL);
+          new T.GLTFLoader(manager).parse(r.result, "", gltf => {
             if (state.model) { root.remove(state.model); }
             const mdl = gltf.scene; const box = new T.Box3().setFromObject(mdl), size = box.getSize(new T.Vector3()), c = box.getCenter(new T.Vector3());
             const s = 2.6 / Math.max(size.x, size.y, size.z || 1); mdl.scale.setScalar(s); mdl.position.copy(c.multiplyScalar(-s)); mdl.position.y += .1;
