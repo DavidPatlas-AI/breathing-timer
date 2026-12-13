@@ -94,6 +94,32 @@ const escaped = '{"asset":{"version":"2.0"},"buffers":[{"uri":"\\u0068ttps://evi
   check("parent path model name is refused", G.allowLocalModelFile("../lungs.glb") === false);
   check("http model name is refused", G.allowLocalModelFile("http://evil.example/a.glb") === false);
 }
+{
+  const backslashHttp = packGlb({
+    asset: { version: "2.0" },
+    buffers: [{ uri: "https:\\evil.example\\a.bin", byteLength: 4 }]
+  });
+  const v = G.inspect(backslashHttp);
+  check("backslash https uri is refused", v.ok === false && v.reason === "external-url");
+}
+{
+  const backslashProto = packGlb({
+    asset: { version: "2.0" },
+    images: [{ uri: "\\\\cdn.example\\lung.png" }],
+    buffers: [{ byteLength: 4 }]
+  });
+  const v = G.inspect(backslashProto);
+  check("backslash protocol-relative uri is refused", v.ok === false && v.reason === "external-url");
+}
+{
+  const nul = packGlb({
+    asset: { version: "2.0" },
+    images: [{ uri: "\u0000//cdn.example/lung.png" }],
+    buffers: [{ byteLength: 4 }]
+  });
+  const v = G.inspect(nul);
+  check("leading control before a protocol-relative uri is refused", v.ok === false && v.reason === "external-url");
+}
 
 const failed = results.filter(r => !r.ok);
 const out = { suite: "glb-guard", passed: results.length - failed.length, failed: failed.length, total: results.length, checks: results };

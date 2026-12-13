@@ -1,8 +1,8 @@
 {
   "suite": "glb-guard",
-  "passed": 13,
+  "passed": 16,
   "failed": 0,
-  "total": 13,
+  "total": 16,
   "checks": [
     {
       "name": "embedded glb is local",
@@ -54,6 +54,18 @@
     },
     {
       "name": "http model name is refused",
+      "ok": true
+    },
+    {
+      "name": "backslash https uri is refused",
+      "ok": true
+    },
+    {
+      "name": "backslash protocol-relative uri is refused",
+      "ok": true
+    },
+    {
+      "name": "leading control before a protocol-relative uri is refused",
       "ok": true
     }
   ]

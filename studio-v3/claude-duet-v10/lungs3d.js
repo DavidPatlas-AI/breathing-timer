@@ -771,10 +771,20 @@
           return reject(err);
         }
         if (!T.GLTFLoader) return reject(new Error("GLTFLoader unavailable"));
-        new T.GLTFLoader().parse(buf, "", function (gltf) {
-          try { resolve(mountGltf(gltf, name || "lungs.glb")); }
-          catch (e) { reject(e); }
-        }, function (err) { reject(err); });
+        var manager = T.LoadingManager ? new T.LoadingManager() : null;
+        var loader = manager ? new T.GLTFLoader(manager) : new T.GLTFLoader();
+        if (manager && manager.setURLModifier) {
+          manager.setURLModifier(function (url) {
+            if (g.GlbGuard.isExternalUrl(url)) throw new Error("external-url-refused");
+            return url;
+          });
+        }
+        try {
+          loader.parse(buf, "lungs/", function (gltf) {
+            try { resolve(mountGltf(gltf, name || "lungs.glb")); }
+            catch (e) { reject(e); }
+          }, function (err) { reject(err); });
+        } catch (e) { reject(e); }
       });
     }
     function clearModel() {

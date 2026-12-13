@@ -36,9 +36,14 @@
     return new TextDecoder("utf-8", { fatal: false }).decode(u8);
   }
 
+  /* Browsers turn \ into / and ignore leading controls, so fold those before the check. */
+  function foldUrl(value) {
+    return String(value).replace(/\\/g, "/").replace(/^[\u0000-\u0020]+/, "");
+  }
+
   function isExternalUrl(value) {
     if (typeof value !== "string") return false;
-    const t = value.trim();
+    const t = foldUrl(value);
     if (/^https?:\/\//i.test(t)) return true;
     if (t.startsWith("//")) return true;
     return false;
@@ -75,10 +80,11 @@
     try { text = jsonText(input); }
     catch (e) { return { ok: false, reason: "unreadable", urls: [] }; }
     const raw = [];
-    const re = /https?:\/\/[^\s"'<>\\]+/gi;
+    const folded = text.replace(/\\/g, "/").replace(/[\u0000-\u001F]+/g, "");
+    const re = /https?:\/\/[^\s"'<>]+/gi;
     let m;
-    while ((m = re.exec(text))) raw.push(m[0]);
-    const proto = text.match(/["']\/\/[^"'\s]+/g) || [];
+    while ((m = re.exec(folded))) raw.push(m[0]);
+    const proto = folded.match(/["']\/\/[^"'\s]+/g) || [];
     proto.forEach(p => raw.push(p.slice(1)));
     let doc = null;
     let parsed = false;

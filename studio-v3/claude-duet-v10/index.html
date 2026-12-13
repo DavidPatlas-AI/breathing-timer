@@ -365,7 +365,13 @@ async function micStart() {
     return;
   }
   if (gen !== micGen) { stream.getTracks().forEach(t => t.stop()); return; }
-  await ctx.resume();
+  try { await ctx.resume(); }
+  catch (e) {
+    stream.getTracks().forEach(t => t.stop());
+    if (gen === micGen) stopAll("denied");
+    return;
+  }
+  if (gen !== micGen) { stream.getTracks().forEach(t => t.stop()); return; }
   const an = ctx.createAnalyser();
   an.fftSize = 2048;
   an.smoothingTimeConstant = 0;
@@ -425,10 +431,14 @@ $("demo").onclick = () => {
   demoT0 = performance.now() / 1000;
   paintDemo(showcase.sample(0));
 };
-let fromPointer = false;
+let holdPointer = null;
+let swallowClick = false;
+let swallowTimer = 0;
 $("tap").addEventListener("pointerdown", e => {
   if (e.pointerType === "mouse" && e.button !== 0) return;
-  fromPointer = true;
+  if (holdPointer !== null) return;
+  swallowClick = true;
+  holdPointer = e.pointerId;
   try { e.currentTarget.setPointerCapture(e.pointerId); } catch (err) {}
   e.currentTarget.dataset.captured = "1";
   const st = session.state();
@@ -436,14 +446,24 @@ $("tap").addEventListener("pointerdown", e => {
   else if (st.input === "mic" && st.phase === "listen") { stopMic(); session.useTap(); }
   if (session.state().input === "tap") paintLive(session.holdDown(clock()));
 });
-function liftFinger() {
+function liftFinger(e) {
+  if (holdPointer === null || !e || e.pointerId !== holdPointer) return;
+  holdPointer = null;
   if (session.state().fingerDown) paintLive(session.holdUp(clock()));
+  if (e.type === "pointercancel") {
+    swallowClick = false;
+    clearTimeout(swallowTimer);
+    return;
+  }
+  clearTimeout(swallowTimer);
+  swallowTimer = setTimeout(() => { swallowClick = false; }, 700);
 }
 $("tap").addEventListener("pointerup", liftFinger);
 $("tap").addEventListener("pointercancel", liftFinger);
 window.addEventListener("pointerup", liftFinger);
+window.addEventListener("pointercancel", liftFinger);
 $("tap").addEventListener("click", e => {
-  if (fromPointer) { fromPointer = false; e.preventDefault(); return; }
+  if (swallowClick) { swallowClick = false; clearTimeout(swallowTimer); e.preventDefault(); return; }
   const st = session.state();
   if (st.phase === "idle") begin("tap");
   else if (st.input === "mic" && st.phase === "listen") { stopMic(); session.useTap(); }
