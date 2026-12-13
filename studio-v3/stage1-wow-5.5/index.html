@@ -678,6 +678,7 @@ window.__wow = {
     const st = session.state();
     return { phase: demoOn ? document.body.dataset.phase : st.phase, stopReason: st.stopReason, mic: !!mic };
   },
+  lungStats() { return lungs && lungs.stats ? lungs.stats() : null; },
   armMic() {
     const track = { stopped: false, stop() { this.stopped = true; } };
     mic = { stream: { getTracks: () => [track] }, iv: 0, track };

@@ -136,6 +136,26 @@ with sync_playwright() as p:
       return c ? getComputedStyle(c).touchAction : '';
     }""")
     ok("lung_card_scrolls_vertically", touch == "pan-y")
+    released = page.evaluate("""() => {
+      const gl = document.querySelector('#gl');
+      const fire = (type, id, x, y, el) => (el || gl).dispatchEvent(new PointerEvent(type, {
+        pointerId: id, clientX: x, clientY: y, bubbles: true, cancelable: true, pointerType: 'touch'
+      }));
+      fire('pointerdown', 7, 180, 220);
+      fire('pointerup', 7, 180, 760, document.body);
+      const afterRelease = __wow.lungStats().pointers;
+      fire('pointerdown', 8, 180, 220);
+      const held = __wow.lungStats();
+      fire('pointermove', 8, 260, 224);
+      const turned = __wow.lungStats();
+      fire('pointerup', 8, 260, 224, document.body);
+      return {
+        afterRelease,
+        held: held.pointers,
+        turned: Math.abs(turned.camera.targetTheta - held.camera.targetTheta) > 0.01
+      };
+    }""")
+    ok("outside_release_does_not_stick", released["afterRelease"] == 0 and released["held"] == 1 and released["turned"])
     settle(page)
     page.screenshot(path=str(SHOTS / "01-idle-desktop.png"))
 

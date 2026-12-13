@@ -379,13 +379,32 @@
     /* camera orbit (custom, no external controls) */
     const orbit = { theta: 0, phi: Math.PI / 2, dist: 8.4, tTheta: 0, tPhi: Math.PI / 2, tDist: 8.4, target: new T.Vector3(0, -.05, 0) };
     const H = [], on = (t, f, o) => H.push([t, f, o]); let drag = null; const pointers = new Map(); let pinch0 = null;
+    const releaseWatchers = new Map();
     let allowPanY = false;
+    function releasePointer(id) {
+      pointers.delete(id);
+      if (pointers.size < 2) pinch0 = null;
+      if (!pointers.size) drag = null;
+      const finish = releaseWatchers.get(id);
+      if (!finish) return;
+      window.removeEventListener("pointerup", finish);
+      window.removeEventListener("pointercancel", finish);
+      releaseWatchers.delete(id);
+    }
+    function watchRelease(id) {
+      if (releaseWatchers.has(id)) return;
+      const finish = e => { if (e.pointerId === id) releasePointer(id); };
+      releaseWatchers.set(id, finish);
+      window.addEventListener("pointerup", finish);
+      window.addEventListener("pointercancel", finish);
+    }
     on("pointerdown", e => {
       if (!allowPanY) {
         e.preventDefault();
         try { e.currentTarget.setPointerCapture(e.pointerId); } catch (_) {}
       }
       pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      watchRelease(e.pointerId);
       drag = { x: e.clientX, y: e.clientY, axis: null };
       if (!allowPanY) state.userMoved = true;
     });
@@ -416,8 +435,8 @@
       if (!tap0 || Math.hypot(e.clientX - tap0.x, e.clientY - tap0.y) > 12 || performance.now() - tap0.t > 300) return;
       const t = performance.now(); if (t - lastTap < 350) { view(orbit.tDist > 6.5 ? "close" : "reset"); lastTap = 0; } else lastTap = t;
     });
-    const up = e => { pointers.delete(e.pointerId); if (pointers.size < 2) pinch0 = null; if (!pointers.size) drag = null; };
-    on("pointerup", up); on("pointercancel", up);
+    const up = e => releasePointer(e.pointerId);
+    on("pointerup", up); on("pointercancel", up); on("lostpointercapture", up);
     /* A sideways drag turns the lungs. A vertical swipe or wheel keeps scrolling the page. */
     on("touchmove", e => e.preventDefault(), { passive: false });
     on("wheel", e => {
@@ -643,8 +662,13 @@
       frame(fy, frac, snap) { state.fy = Math.min(1.6, Math.max(-.6, Number.isFinite(+fy) ? +fy : .5)); if (snap) state.fyC = state.fy; if (frac) orbit.tDist = Math.min(16, Math.max(3.2, 3.3 / (frac * 2 * Math.tan(camera.fov * Math.PI / 360)))); },
       setSway(on) { state.sway = !!on; if (on) state.userMoved = false; },
       setReducedMotion(on) { state.reduced = !!on; },
-      stats() { const i = renderer.info.render; return { kind: "webgl", webgl2: renderer.capabilities.isWebGL2, renderer: (gl.getParameter(gl.VERSION) || "") + "", triangles: i.triangles, calls: i.calls, fps: state.fps, mode: state.mode, layers: { ...state.layers }, source: state.source, bloom: !!composer, expansion: state.exp, anatomy, visible: { bronchi: bronchiMeshes[0].visible, vessels: vesselMeshes[0].visible, rings: rings.visible, tissue: lungs[0].tissue.visible, model: !!state.model }, camera: { theta: +orbit.theta.toFixed(3), dist: +orbit.dist.toFixed(2) }, lungScale: lungs[0].pivot.scale.y, paused }; },
-      dispose() { disposed = true; cancelAnimationFrame(raf); ro.disconnect(); renderer.dispose(); host.removeChild(renderer.domElement); }
+      stats() { const i = renderer.info.render; return { kind: "webgl", webgl2: renderer.capabilities.isWebGL2, renderer: (gl.getParameter(gl.VERSION) || "") + "", triangles: i.triangles, calls: i.calls, fps: state.fps, mode: state.mode, layers: { ...state.layers }, source: state.source, bloom: !!composer, expansion: state.exp, anatomy, visible: { bronchi: bronchiMeshes[0].visible, vessels: vesselMeshes[0].visible, rings: rings.visible, tissue: lungs[0].tissue.visible, model: !!state.model }, camera: { theta: +orbit.theta.toFixed(3), targetTheta: +orbit.tTheta.toFixed(3), dist: +orbit.dist.toFixed(2) }, pointers: pointers.size, lungScale: lungs[0].pivot.scale.y, paused }; },
+      dispose() {
+        disposed = true; cancelAnimationFrame(raf); ro.disconnect();
+        releaseWatchers.forEach(finish => { window.removeEventListener("pointerup", finish); window.removeEventListener("pointercancel", finish); });
+        releaseWatchers.clear(); pointers.clear();
+        renderer.dispose(); host.removeChild(renderer.domElement);
+      }
     };
   }
 
