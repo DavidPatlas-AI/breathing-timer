@@ -1,10 +1,10 @@
 {
   "suite": "breath-listen + stage1 session",
   "file": "studio-v3/stage1-listen-5.4/breath-listen.test.cjs",
-  "at": "2026-12-13T12:01:16.153Z",
-  "passed": 36,
+  "at": "2026-12-13T12:10:05.703Z",
+  "passed": 39,
   "failed": 0,
-  "total": 36,
+  "total": 39,
   "checks": [
     {
       "name": "old estimator calls a 5s click metronome a 12/min breath",
@@ -83,6 +83,14 @@
       "ok": true
     },
     {
+      "name": "a slow inhale and exhale still count as one breath",
+      "ok": true
+    },
+    {
+      "name": "breath reports keep coming after the gap list is trimmed",
+      "ok": true
+    },
+    {
       "name": "detection does not depend on microphone gain",
       "ok": true
     },
@@ -144,6 +152,10 @@
     },
     {
       "name": "a session stops at 10 minutes",
+      "ok": true
+    },
+    {
+      "name": "a pace already under 6/min is held instead of sped up",
       "ok": true
     },
     {

@@ -198,7 +198,9 @@ function paint(st) {
     else if (st.listenMode === "follow") { status = "שומע קצב. הריאות זזות איתו — לפי זרם האוויר, בלי לדעת מה שאיפה ומה נשיפה."; note = "יחד · קצב אקוסטי ניסיוני"; }
     else { status = "מקשיב. נשמו כרגיל ליד המכשיר."; note = "מקשיב · רעש קצר לא פותח את הריאות"; }
   } else if (st.phase === "guide") {
-    status = "מאטים בעדינות. המילים שאיפה ונשיפה הן ההדרכה, לא מדידה.";
+    status = st.goal === "stay"
+      ? "נשארים בקצב שנשמע. המילים שאיפה ונשיפה הן ההדרכה, לא מדידה."
+      : "מאטים בעדינות. המילים שאיפה ונשיפה הן ההדרכה, לא מדידה.";
     note = st.source === "demo" ? "הדרכה על אדם מדומה" : "הדרכה · אפשר לעצור בכל רגע";
   }
   if (lungsReady && !lungs) note = "תצוגת הריאות לא עלתה במכשיר הזה";
@@ -216,10 +218,16 @@ function paint(st) {
   document.querySelectorAll("[data-goal]").forEach(b => b.setAttribute("aria-pressed", b.dataset.goal === st.goal));
   if (st.phase === "guide" && st.edge) $("hard").textContent = "הקצה סומן";
   else $("hard").textContent = "קשה לי";
+  const speakersHeld = soundOn && st.input === "mic" && !idle;
+  $("sound").setAttribute("aria-pressed", soundOn && !speakersHeld ? "true" : "false");
+  $("sound").textContent = speakersHeld ? "צליל מושהה" : (soundOn ? "צליל פעיל" : "צליל");
 }
 
 function driveEar(st) {
   if (!soundOn || !ear) return;
+  /* The tone sits in the same band as breath. With echo cancellation off,
+     speakers would be heard as the person's cadence. Hold it while the mic is the input. */
+  if (st.input === "mic") { ear.update(0, 0.4, 0, "soft"); return; }
   let p = null, q = 0.4;
   if (st.phase === "guide" && st.inhaleSec && st.exhaleSec && st.cue) {
     q = st.inhaleSec / (st.inhaleSec + st.exhaleSec);
@@ -232,6 +240,13 @@ function driveEar(st) {
   else ear.update(p, q, 0.22, "soft");
 }
 
+function releaseInputs() {
+  stopMic();
+  if (ear) { ear.stop(); ear = null; }
+  soundOn = false;
+  $("sound").setAttribute("aria-pressed", "false");
+  $("sound").textContent = "צליל";
+}
 function applyTick() {
   const st = session.state();
   if (st.phase === "idle") {
@@ -241,6 +256,7 @@ function applyTick() {
     paint(st);
   } else {
     const live = session.tick(clock());
+    if (live.phase === "idle") releaseInputs();
     if (lungs) lungs.setExpansion(live.expansion, live.flow);
     driveEar(live);
     paint(live);
@@ -271,6 +287,10 @@ function stopAll(why) {
   paint(session.state());
 }
 
+function micRetryable(err) {
+  const name = err && err.name;
+  return name === "OverconstrainedError" || name === "NotSupportedError" || name === "TypeError";
+}
 async function micStart() {
   const gen = ++micGen;
   const ctx = ensureCtx();
@@ -282,6 +302,7 @@ async function micStart() {
     try {
       stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
     } catch (e) {
+      if (!micRetryable(e)) throw e;
       stream = await navigator.mediaDevices.getUserMedia({ audio: true });
     }
   } catch (e) {
@@ -300,6 +321,7 @@ async function micStart() {
     an.getFloatFrequencyData(freq);
     const bands = BreathListen.bandsFromSpectrum(freq, ctx.sampleRate, an.fftSize);
     const st = session.pushFrame({ t: clock(), breath: bands.breath, high: bands.high, broad: bands.broad });
+    if (st.phase === "idle") releaseInputs();
     paint(st);
   }, 100);
   mic = { stream, iv };
@@ -317,17 +339,26 @@ function begin(which, cfg) {
 
 $("start").onclick = () => { ensureCtx(); begin("mic"); };
 $("demo").onclick = () => begin("demo", { rate: 13, seed: (Date.now() % 9000) + 1 });
+let tapFromPointer = false;
+function markTap() {
+  const st = session.state();
+  if (st.input === "tap" && (st.phase === "listen" || st.phase === "guide")) {
+    paint(session.tap(clock()));
+    return true;
+  }
+  return false;
+}
 $("tap").onclick = () => {
+  const fromPointer = tapFromPointer;
+  tapFromPointer = false;
   const st = session.state();
   if (st.phase === "idle") begin("tap");
   else if (st.input === "mic" && st.phase === "listen") { stopMic(); paint(session.useTap()); }
+  else if (!fromPointer) markTap();
 };
 $("tap").addEventListener("pointerdown", e => {
-  const st = session.state();
-  if (st.input === "tap" && (st.phase === "listen" || st.phase === "guide")) {
-    e.preventDefault();
-    paint(session.tap(clock()));
-  }
+  if (e.pointerType === "mouse" && e.button !== 0) return;
+  if (markTap()) tapFromPointer = true;
 });
 document.querySelectorAll("[data-goal]").forEach(b => b.onclick = () => { if (session.state().phase !== "guide") paint(session.setGoal(b.dataset.goal)); });
 $("hard").onclick = () => paint(session.hard(clock()));
@@ -360,9 +391,16 @@ function feed(frames) {
   return last;
 }
 window.__bos54 = {
-  session, lungs, feed, stopAll, clock,
+  session, lungs, feed, stopAll, clock, micRetryable,
   state: () => session.state(),
-  tapAt: t => { scripted = true; scriptedT = t; if (session.state().phase === "idle") session.start("tap"); const st = session.tap(t); paint(st); return st; }
+  tapAt: t => { scripted = true; scriptedT = t; if (session.state().phase === "idle") session.start("tap"); const st = session.tap(t); paint(st); return st; },
+  setTime: t => { scripted = true; scriptedT = t; },
+  pump: () => { applyTick(); const st = session.state(); return { phase: st.phase, stopReason: st.stopReason, mic: !!mic, goal: st.goal }; },
+  armMic: () => {
+    const track = { stopped: false, stop() { this.stopped = true; } };
+    mic = { stream: { getTracks: () => [track] }, iv: 0, track };
+    return track;
+  }
 };
 paint(session.state());
 })();

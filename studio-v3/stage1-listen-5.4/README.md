@@ -28,6 +28,8 @@ Two separate things were going wrong.
 - Until that agreement exists, lung expansion stays at rest. It does not track the spike.
 - If the high band dominates, or no cadence appears, the result is `fallback` and the screen offers finger taps.
 - The microphone still does not know inhale from exhale. While following, the lungs move with the locked cycle and the screen says so. Inhale/exhale words during guidance are the coach's cue, not a measurement.
+- A breath report keeps going after the gap list is trimmed, including a slow breath whose inhale and exhale are both audible and not the same length. Evenly spaced humps are left as they are, because they sound like a faster single breath.
+- At 10 minutes the page stops the microphone tracks with the session. A denied permission is not asked a second time. The optional tone stays silent while the microphone is the input, so the speakers are not heard as a breath. A heard pace already at the 6/min floor is held; the screen says so, and it is not guided faster. Finger marks work from the keyboard as well as from a tap.
 
 ## Run
 

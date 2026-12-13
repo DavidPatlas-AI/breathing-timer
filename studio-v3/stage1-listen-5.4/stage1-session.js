@@ -99,7 +99,13 @@
     function beginGuide(rate, ratio, t) {
       if (phase !== "listen" || !Number.isFinite(rate)) return;
       if (input === "mic" && exp > 0.22) return;
-      const plan = SC.planTarget({ rate }, goal === "stay" ? "stay" : "slower");
+      let plan = SC.planTarget({ rate }, goal === "stay" ? "stay" : "slower");
+      /* planTarget's slower profile never goes under 6/min, so a heard pace
+         below that floor would be guided upward. Hold it instead. */
+      if (goal !== "stay" && plan.targetRate >= plan.startRate - 0.001) {
+        goal = "stay";
+        plan = SC.planTarget({ rate }, "stay");
+      }
       coach = SC.createCoach({
         startRate: plan.startRate,
         targetRate: plan.targetRate,

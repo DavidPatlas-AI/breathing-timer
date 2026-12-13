@@ -80,6 +80,18 @@ function legacyOpened(kind) {
   check("inhale and exhale humps count as one breath, not two", s.last.mode === "follow" && Math.abs(s.last.rate - 12) <= 0.8 && s.last.rate < 18);
 }
 {
+  const s = replay("double", { bpm: 8, seconds: 56 });
+  check("a slow inhale and exhale still count as one breath", s.last.mode === "follow" && Math.abs(s.last.rate - 8) <= 1 && s.last.rate < 12);
+}
+{
+  const L = BL.createBreathListener();
+  let reports = 0;
+  for (const f of BL.synthFrames("breath", { seconds: 90, bpm: 12 })) {
+    if (L.push(f).newBreath) reports++;
+  }
+  check("breath reports keep coming after the gap list is trimmed", reports >= 14);
+}
+{
   const s = replay("breath", { bpm: 10, seconds: 40, amp: 0.00008, floor: 0.000006 });
   check("detection does not depend on microphone gain", s.last.mode === "follow" && Math.abs(s.last.rate - 10) <= 0.8);
 }
@@ -173,6 +185,16 @@ function legacyOpened(kind) {
   s.pushFrame({ t: 0, breath: 0.01, high: 0, broad: 0.01 });
   const last = s.tick(601);
   check("a session stops at 10 minutes", last.phase === "idle" && last.stopReason === "max-time");
+}
+{
+  const s = createStage1Session({ BreathListen: BL, ShazamCore: SC });
+  s.start("mic");
+  let last;
+  for (const f of BL.synthFrames("breath", { bpm: 5, seconds: 70 })) {
+    s.pushFrame(f);
+    last = s.tick(f.t);
+  }
+  check("a pace already under 6/min is held instead of sped up", last.phase === "guide" && last.goal === "stay" && last.targetRate <= last.detectedRate + 0.05);
 }
 {
   const s = createStage1Session({ BreathListen: BL, ShazamCore: SC });

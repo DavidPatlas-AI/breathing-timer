@@ -188,6 +188,7 @@
 
     function reset() {
       series = []; env = 0; inBump = false; intervals.length = 0;
+      delete intervals._seq; delete intervals._counted; delete intervals._acc; delete intervals._lastStart;
       breaths = 0; impulses = 0; lastInterval = null; newBreath = false;
       phase = 0; expansion = 0.32; locked = null; lockBad = 0;
       lastCorrAt = -1; corr = null; ambient = "calibrating"; covered = 0; lastT = null; lastBump = -1e9;
@@ -256,7 +257,7 @@
         if (p.score < best - 0.08) continue;
         if (!chosen || p.lag < chosen.lag) chosen = p;
       }
-      return chosen;
+      return chosen ? { lag: chosen.lag, score: chosen.score, period: chosen.period, peaks } : null;
     }
 
     function periodFromIntervals(iv) {
@@ -264,8 +265,24 @@
       const recent = iv.slice(-6);
       const c = cv(recent), m = percentile(recent, 0.5);
       if (c > o.cvMax) return null;
+      /* Inhale and exhale both audible, and not the same length: the gaps
+         alternate, and each pair is one breath. A slow pair can be 3 s + 4 s,
+         which is inside the legal range, so it must be summed before the
+         single-gap rule below accepts the half-cycle as a whole breath.
+         Evenly spaced humps are left alone: they are indistinguishable from
+         a faster single breath. */
+      if (recent.length >= 4) {
+        const odds = [], evens = [];
+        recent.forEach((g, i) => (i % 2 ? evens : odds).push(g));
+        if (odds.length >= 2 && evens.length >= 2 && cv(odds) <= o.cvMax && cv(evens) <= o.cvMax) {
+          const a = percentile(odds, 0.5), b = percentile(evens, 0.5);
+          const sum = a + b;
+          const rel = Math.abs(a - b) / Math.max(a, b, 1e-6);
+          if (rel >= 0.25 && sum >= LIMITS.minPeriod && sum <= LIMITS.maxPeriod) return sum;
+        }
+      }
       if (m >= LIMITS.minPeriod && m <= LIMITS.maxPeriod) return m;
-      /* Inhale + exhale both audible: gaps cluster near half a breath. */
+      /* Half-gaps shorter than one legal breath (a quicker double hump). */
       if (m >= 1.35 && m * 2 <= LIMITS.maxPeriod && m * 2 >= LIMITS.minPeriod) return m * 2;
       return null;
     }
@@ -335,7 +352,10 @@
           else if (dur >= o.minHump) {
             if (intervals.length || breaths >= 0) {
               const prev = intervals._lastStart;
-              if (Number.isFinite(prev)) intervals.push(bumpStart - prev);
+              if (Number.isFinite(prev)) {
+                intervals.push(bumpStart - prev);
+                intervals._seq = (intervals._seq || 0) + 1;
+              }
               intervals._lastStart = bumpStart;
               if (intervals.length > 12) intervals.splice(0, intervals.length - 12);
             }
@@ -347,22 +367,38 @@
 
       const pInt = periodFromIntervals(intervals);
       let candidate = null;
-      if (corr && pInt && covered >= Math.max(12, corr.period * 2.15)) {
-        const rel = Math.abs(corr.period - pInt) / pInt;
-        if (rel <= o.agree) candidate = { period: (corr.period + pInt) / 2, score: corr.score };
+      if (corr && pInt && covered >= Math.max(12, pInt * 2.15)) {
+        let near = null;
+        for (const p of corr.peaks) {
+          const rel = Math.abs(p.period - pInt) / pInt;
+          if (rel <= o.agree && (!near || p.score > near.score)) near = p;
+        }
+        if (near) candidate = { period: (near.period + pInt) / 2, score: near.score };
       }
       if (candidate) { locked = candidate; lockBad = 0; }
       else if (locked) { lockBad += dt; if (lockBad > o.lockHold) locked = null; }
 
-      /* Count a breath only when a new gap agrees with the locked period. */
-      if (locked && intervals.length) {
+      /* Count a breath when a new gap, or a pair of half-gaps, matches the
+         locked period. `_seq` keeps growing after the array is trimmed to 12,
+         so later breaths still reach the coach. */
+      if (locked && (intervals._seq || 0) > (intervals._counted || 0)) {
         const gap = intervals[intervals.length - 1];
-        const full = gap >= LIMITS.minPeriod ? gap : gap * 2;
-        const seen = intervals._counted || 0;
-        if (intervals.length > seen && Math.abs(full - locked.period) / locked.period <= 0.3) {
-          intervals._counted = intervals.length;
+        intervals._counted = intervals._seq;
+        let matched = null;
+        if (Math.abs(gap - locked.period) / locked.period <= 0.3) {
+          intervals._acc = 0;
+          matched = gap;
+        } else {
+          const acc = (intervals._acc || 0) + gap;
+          if (Math.abs(acc - locked.period) / locked.period <= 0.3) {
+            intervals._acc = 0;
+            matched = acc;
+          } else if (acc > locked.period * 1.35) intervals._acc = gap < locked.period ? gap : 0;
+          else intervals._acc = acc;
+        }
+        if (matched != null) {
           breaths++;
-          lastInterval = full;
+          lastInterval = matched;
           newBreath = true;
           /* Nudge the oscillator so the hump sits in the second half of the cycle. */
           const target = 0.7;
@@ -370,7 +406,7 @@
           if (err > 0.5) err -= 1;
           if (err < -0.5) err += 1;
           phase += err * 0.25;
-        } else if (intervals.length > seen) intervals._counted = intervals.length;
+        }
       }
 
       const follow = !!locked;

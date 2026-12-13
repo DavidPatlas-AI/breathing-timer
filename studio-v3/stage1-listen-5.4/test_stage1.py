@@ -83,6 +83,28 @@ with sync_playwright() as p:
     }""")
     ok("taps_reach_guide_near_12", taps["phase"] == "guide" and abs(taps["detectedRate"] - 12) < 0.3)
 
+    page.evaluate("() => __bos54.stopAll('stopped')")
+    page.locator("#tap").focus()
+    page.keyboard.press("Enter")
+    for _ in range(4):
+        page.wait_for_timeout(1000)
+        page.keyboard.press("Enter")
+    keyed = page.evaluate("() => __bos54.state()")
+    ok("keyboard_can_mark_tap_breaths", keyed["input"] == "tap" and keyed["breaths"] >= 3)
+
+    capped = page.evaluate("""() => {
+      __bos54.stopAll('stopped');
+      __bos54.setTime(0);
+      __bos54.session.start('mic');
+      const track = __bos54.armMic();
+      __bos54.pump();
+      __bos54.setTime(601);
+      const after = __bos54.pump();
+      return { phase: after.phase, stopReason: after.stopReason, mic: after.mic, stopped: track.stopped };
+    }""")
+    ok("time_cap_releases_the_microphone", capped["phase"] == "idle" and capped["stopReason"] == "max-time" and capped["mic"] is False and capped["stopped"] is True)
+    ok("mic_denial_is_not_retried", page.evaluate("""() => __bos54.micRetryable({name:'NotAllowedError'}) === false && __bos54.micRetryable({name:'SecurityError'}) === false && __bos54.micRetryable({name:'OverconstrainedError'}) === true"""))
+
     phone = browser.new_page(viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True)
     phone.on("pageerror", lambda e: errors.append("phone:" + str(e)))
     phone.goto(URL, wait_until="domcontentloaded", timeout=60000)
