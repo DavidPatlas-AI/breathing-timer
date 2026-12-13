@@ -184,6 +184,12 @@ export function createFeatureDetector(options = {}) {
   };
 }
 
+/** High never raises a custom threshold. Normal never lowers one. */
+export function sensitivityRise(current, mode) {
+  const value = Math.min(12, Math.max(3, Number(current) || FEATURE.riseDb));
+  return mode === "high" ? Math.min(value, 4) : Math.max(value, 6);
+}
+
 export function shouldRetrySilentStream({ dbfs, elapsedMs, retried }) {
   return !retried && elapsedMs >= FEATURE.silentRetryMs && dbfs < FEATURE.silentDbfs;
 }

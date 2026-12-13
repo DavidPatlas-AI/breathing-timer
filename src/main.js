@@ -1,6 +1,6 @@
 import "./style.css";
 import { createBreathEngine, createTapPace } from "./dsp/breath-engine.js";
-import { createFeatureDetector } from "./dsp/mic-features.js";
+import { createFeatureDetector, sensitivityRise } from "./dsp/mic-features.js";
 import { createMicSession, startMicPipeline, unlockAudioContext } from "./audio/mic-pipeline.js";
 import { createAmbience } from "./audio/ambience.js";
 import { createBreathTone } from "./audio/breath-sound.js";
@@ -234,7 +234,11 @@ function listenCopy(snap) {
 function updateListen(snap) {
   lastSnap = snap;
   $("phase-label").textContent = listenCopy(snap);
-  if (snap.bpm != null) {
+  if (!snap.calibrated) {
+    measuredBpm = null;
+    $("bpm-readout").hidden = true;
+    $("go-guide").hidden = true;
+  } else if (snap.bpm != null) {
     measuredBpm = snap.bpm;
     $("bpm-readout").hidden = false;
     $("bpm-num").textContent = String(Math.round(snap.bpm));
@@ -307,6 +311,7 @@ async function beginListen() {
         const combined = (detail.low || 0) + (detail.mid || 0);
         engine.push(performance.now(), combined);
         latestEnergy = clamp(combined * 12, 0, 1);
+        micMuted = detail.muted === true;
         updateListen(snap);
       },
       onSample(detail) {
@@ -954,16 +959,22 @@ $("sensitivity-range").addEventListener("input", () => {
   featureDet.setRiseDb(value);
   $("sensitivity-db").textContent = String(value);
 });
-$("calibrate-mic").addEventListener("click", () => featureDet.calibrate(performance.now()));
+$("calibrate-mic").addEventListener("click", () => {
+  featureDet.calibrate(performance.now());
+  measuredBpm = null;
+  $("bpm-readout").hidden = true;
+  $("go-guide").hidden = true;
+});
 $("sensitivity").addEventListener("click", () => {
   const next = engine.getSensitivity() === "high" ? "normal" : "high";
   engine.setSensitivity(next);
-  const rise = next === "high" ? 4 : 6;
+  const rise = sensitivityRise(featureDet.getRiseDb(), next);
   featureDet.setRiseDb(rise);
-  store = { ...store, sensitivityDb: rise };
+  const applied = featureDet.getRiseDb();
+  store = { ...store, sensitivityDb: applied };
   persist();
-  $("sensitivity-range").value = String(rise);
-  $("sensitivity-db").textContent = String(rise);
+  $("sensitivity-range").value = String(applied);
+  $("sensitivity-db").textContent = String(applied);
   const high = next === "high";
   $("sensitivity").textContent = high ? "רגישות: גבוהה" : "רגישות: רגילה";
   $("sensitivity").setAttribute("aria-pressed", String(high));

@@ -3,6 +3,7 @@ import test from "node:test";
 import {
   createFeatureDetector,
   dbfsFromSamples,
+  sensitivityRise,
   shouldRetrySilentStream,
   spectralFlatness,
 } from "./mic-features.js";
@@ -85,6 +86,13 @@ test("a softer rise counts only when the sensitivity threshold is lowered", () =
   };
   assert.equal(run(6), 0);
   assert.ok(run(4) >= 1);
+});
+
+test("high sensitivity never raises a custom threshold", () => {
+  assert.equal(sensitivityRise(3, "high"), 3);
+  assert.equal(sensitivityRise(8, "high"), 4);
+  assert.equal(sensitivityRise(4, "normal"), 6);
+  assert.equal(sensitivityRise(9, "normal"), 9);
 });
 
 test("a silent live track is retried once", () => {

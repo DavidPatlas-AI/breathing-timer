@@ -14,21 +14,36 @@ export const MIC_CONSTRAINTS = {
 /** Used once if the detailed constraints come back as a silent track. */
 export const SIMPLE_MIC_CONSTRAINTS = { audio: true };
 
+let audioSessionEpoch = 0;
+let audioSessionBaseline = null;
+let audioSessionBaselineSet = false;
+
 /** Safari 16.4+ can keep the mic alive beside playback. */
 export function setPlayAndRecord(audioSession) {
   if (!audioSession || typeof audioSession !== "object") return () => {};
-  const previous = audioSession.type;
+  const epoch = ++audioSessionEpoch;
+  if (!audioSessionBaselineSet) {
+    audioSessionBaseline = audioSession.type;
+    audioSessionBaselineSet = true;
+  }
   try {
     audioSession.type = "play-and-record";
   } catch {
+    if (epoch === audioSessionEpoch) {
+      audioSessionEpoch -= 1;
+      if (audioSessionEpoch === 0) audioSessionBaselineSet = false;
+    }
     return () => {};
   }
   return () => {
+    if (epoch !== audioSessionEpoch) return;
     try {
-      audioSession.type = previous;
+      audioSession.type = audioSessionBaseline;
     } catch {
       /* leave the session as the page found it */
     }
+    audioSessionBaseline = null;
+    audioSessionBaselineSet = false;
   };
 }
 

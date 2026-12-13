@@ -109,6 +109,16 @@ test("play-and-record is set before capture and restored after", () => {
   assert.deepEqual(SIMPLE_MIC_CONSTRAINTS, { audio: true });
 });
 
+test("a stale capture does not restore over a newer play-and-record session", () => {
+  const session = { type: "auto" };
+  const restoreOld = setPlayAndRecord(session);
+  const restoreNew = setPlayAndRecord(session);
+  restoreOld();
+  assert.equal(session.type, "play-and-record");
+  restoreNew();
+  assert.equal(session.type, "auto");
+});
+
 test("a denied microphone restores the audio session", async () => {
   const session = { type: "auto" };
   await assert.rejects(
