@@ -433,6 +433,7 @@ $("demo").onclick = () => {
   paintDemo(showcase.sample(0));
 };
 let holdPointer = null;
+let swallowedPointer = null;
 let swallowClick = false;
 let swallowTimer = 0;
 let swallowGen = 0;
@@ -440,19 +441,22 @@ function armSwallowTimeout() {
   const gen = swallowGen;
   clearTimeout(swallowTimer);
   swallowTimer = setTimeout(() => {
-    if (gen === swallowGen) swallowClick = false;
+    if (gen !== swallowGen || swallowedPointer !== null) return;
+    swallowClick = false;
   }, 700);
 }
 function forgetHold() {
   if (holdPointer === null) return;
   const id = holdPointer;
   holdPointer = null;
+  swallowedPointer = id;
+  swallowClick = true;
+  swallowGen++;
+  clearTimeout(swallowTimer);
   const tap = $("tap");
   if (tap && tap.hasPointerCapture && tap.hasPointerCapture(id)) {
     try { tap.releasePointerCapture(id); } catch (err) {}
   }
-  swallowClick = true;
-  armSwallowTimeout();
 }
 $("tap").addEventListener("pointerdown", e => {
   if (e.pointerType === "mouse" && e.button !== 0) return;
@@ -469,7 +473,30 @@ $("tap").addEventListener("pointerdown", e => {
   if (session.state().input === "tap") paintLive(session.holdDown(clock()));
 });
 function liftFinger(e) {
-  if (holdPointer === null || !e || e.pointerId !== holdPointer) return;
+  if (!e) return;
+  if (e.type === "lostpointercapture") {
+    if (holdPointer === null || e.pointerId !== holdPointer) return;
+    holdPointer = null;
+    if (session.state().fingerDown) paintLive(session.holdUp(clock()));
+    swallowedPointer = e.pointerId;
+    swallowClick = true;
+    swallowGen++;
+    clearTimeout(swallowTimer);
+    return;
+  }
+  if (swallowedPointer !== null && e.pointerId === swallowedPointer) {
+    swallowedPointer = null;
+    if (e.type === "pointercancel") {
+      swallowGen++;
+      swallowClick = false;
+      clearTimeout(swallowTimer);
+      return;
+    }
+    swallowClick = true;
+    armSwallowTimeout();
+    return;
+  }
+  if (holdPointer === null || e.pointerId !== holdPointer) return;
   holdPointer = null;
   if (session.state().fingerDown) paintLive(session.holdUp(clock()));
   if (e.type === "pointercancel") {
@@ -487,7 +514,14 @@ $("tap").addEventListener("lostpointercapture", liftFinger);
 window.addEventListener("pointerup", liftFinger);
 window.addEventListener("pointercancel", liftFinger);
 $("tap").addEventListener("click", e => {
-  if (swallowClick) { swallowClick = false; clearTimeout(swallowTimer); e.preventDefault(); return; }
+  if (swallowClick || holdPointer !== null || swallowedPointer !== null) {
+    if (holdPointer === null && swallowedPointer === null) {
+      swallowClick = false;
+      clearTimeout(swallowTimer);
+    }
+    e.preventDefault();
+    return;
+  }
   const st = session.state();
   if (st.phase === "idle") begin("tap");
   else if (st.input === "mic" && st.phase === "listen") { stopMic(); session.useTap(); }

@@ -1,7 +1,7 @@
 {
-  "passed": 65,
+  "passed": 66,
   "failed": 0,
-  "total": 65,
+  "total": 66,
   "problems": [],
   "checks": {
     "no_parent_paths": true,
@@ -49,6 +49,7 @@
     "lung_card_scrolls_vertically": true,
     "outside_release_does_not_stick": true,
     "hold_uses_pointer_capture": true,
+    "stop_does_not_restart_hold": true,
     "spikes_do_not_guide": true,
     "noise_pill": true,
     "quiet_wait_is_not_called_noise": true,

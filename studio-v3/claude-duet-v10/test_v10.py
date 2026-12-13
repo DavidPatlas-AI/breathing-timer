@@ -221,6 +221,23 @@ with sync_playwright() as p:
     }""")
     ok("hold_uses_pointer_capture", hold["captured"] >= 1 and hold["down"] and hold["still"] and hold["up"])
     page.evaluate("() => __duet.stopAll('stopped')")
+    stopped = page.evaluate("""() => {
+      const btn = document.querySelector('#tap');
+      const fire = (type) => btn.dispatchEvent(new PointerEvent(type, {
+        pointerId: 11, bubbles: true, cancelable: true, pointerType: 'touch', clientX: 40, clientY: 40
+      }));
+      fire('pointerdown');
+      __duet.stopAll('stopped');
+      return new Promise((resolve) => {
+        setTimeout(() => {
+          fire('pointerup');
+          btn.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+          const st = __duet.state();
+          resolve({ phase: st.phase, fingerDown: st.fingerDown });
+        }, 800);
+      });
+    }""")
+    ok("stop_does_not_restart_hold", stopped["phase"] == "idle" and stopped["fingerDown"] is False)
 
     spikes = page.evaluate("""() => __duet.feed(BreathListen.synthFrames('spikes', {seconds: 36}))""")
     ok("spikes_do_not_guide", spikes["phase"] == "listen" and spikes["breaths"] == 0 and spikes["suggestTap"] is True and spikes["expansion"] < 0.45)
