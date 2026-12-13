@@ -329,6 +329,7 @@ function stopMic() {
 }
 function endDemo() { demoOn = false; scripted = false; }
 function stopAll(why) {
+  forgetHold();
   if (demoOn) {
     endDemo();
     noteOverride = why === "hidden" ? "המעקב נעצר כשהמסך נסתר." : null;
@@ -434,9 +435,30 @@ $("demo").onclick = () => {
 let holdPointer = null;
 let swallowClick = false;
 let swallowTimer = 0;
+let swallowGen = 0;
+function armSwallowTimeout() {
+  const gen = swallowGen;
+  clearTimeout(swallowTimer);
+  swallowTimer = setTimeout(() => {
+    if (gen === swallowGen) swallowClick = false;
+  }, 700);
+}
+function forgetHold() {
+  if (holdPointer === null) return;
+  const id = holdPointer;
+  holdPointer = null;
+  const tap = $("tap");
+  if (tap && tap.hasPointerCapture && tap.hasPointerCapture(id)) {
+    try { tap.releasePointerCapture(id); } catch (err) {}
+  }
+  swallowClick = true;
+  armSwallowTimeout();
+}
 $("tap").addEventListener("pointerdown", e => {
   if (e.pointerType === "mouse" && e.button !== 0) return;
   if (holdPointer !== null) return;
+  swallowGen++;
+  clearTimeout(swallowTimer);
   swallowClick = true;
   holdPointer = e.pointerId;
   try { e.currentTarget.setPointerCapture(e.pointerId); } catch (err) {}
@@ -451,15 +473,17 @@ function liftFinger(e) {
   holdPointer = null;
   if (session.state().fingerDown) paintLive(session.holdUp(clock()));
   if (e.type === "pointercancel") {
+    swallowGen++;
     swallowClick = false;
     clearTimeout(swallowTimer);
     return;
   }
-  clearTimeout(swallowTimer);
-  swallowTimer = setTimeout(() => { swallowClick = false; }, 700);
+  swallowClick = true;
+  armSwallowTimeout();
 }
 $("tap").addEventListener("pointerup", liftFinger);
 $("tap").addEventListener("pointercancel", liftFinger);
+$("tap").addEventListener("lostpointercapture", liftFinger);
 window.addEventListener("pointerup", liftFinger);
 window.addEventListener("pointercancel", liftFinger);
 $("tap").addEventListener("click", e => {
