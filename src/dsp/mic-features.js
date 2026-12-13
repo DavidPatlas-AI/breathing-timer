@@ -121,6 +121,10 @@ export function createFeatureDetector(options = {}) {
       aboveSince = null;
       hearing = false;
       phase = "listening";
+      breathCount = 0;
+      lastBreathAt = null;
+      lastEvent = "exhale";
+      intervals.length = 0;
     },
     push(timeMs, features) {
       const low = Math.max(0, features.low || 0);

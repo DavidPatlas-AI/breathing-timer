@@ -58,6 +58,35 @@ test("close-range wind and a soft noisy breath count, speech and a click do not"
   assert.equal(snap.breathCount, 0);
 });
 
+test("calibrate clears breaths counted in an earlier pass", () => {
+  const det = createFeatureDetector();
+  settle(det);
+  let snap;
+  for (let t = 2100; t <= 2500; t += 50) {
+    snap = det.push(t, { low: 0.02, mid: 0.0012, high: 0.0004, rms: 0.015, flatness: 0.75, rmsDbfs: -28 });
+  }
+  assert.ok(snap.breathCount >= 1);
+  det.calibrate(3000);
+  snap = det.push(3100, quiet(3100));
+  assert.equal(snap.breathCount, 0);
+  assert.equal(snap.bpm, null);
+  assert.equal(snap.calibrated, false);
+});
+
+test("a softer rise counts only when the sensitivity threshold is lowered", () => {
+  const mild = { low: 0.001, mid: 0.0017, high: 0.0004, rms: 0.0016, flatness: 0.8, rmsDbfs: -40 };
+  const run = (rise) => {
+    const det = createFeatureDetector();
+    settle(det);
+    det.setRiseDb(rise);
+    let snap;
+    for (let t = 2100; t <= 2500; t += 50) snap = det.push(t, mild);
+    return snap.breathCount;
+  };
+  assert.equal(run(6), 0);
+  assert.ok(run(4) >= 1);
+});
+
 test("a silent live track is retried once", () => {
   assert.equal(shouldRetrySilentStream({ dbfs: -90, elapsedMs: 2000, retried: false }), true);
   assert.equal(shouldRetrySilentStream({ dbfs: -40, elapsedMs: 2000, retried: false }), false);

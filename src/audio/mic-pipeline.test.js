@@ -109,6 +109,104 @@ test("play-and-record is set before capture and restored after", () => {
   assert.deepEqual(SIMPLE_MIC_CONSTRAINTS, { audio: true });
 });
 
+test("a denied microphone restores the audio session", async () => {
+  const session = { type: "auto" };
+  await assert.rejects(
+    () => startMicPipeline({
+      audioContext: { state: "running" },
+      audioSession: session,
+      mediaDevices: {
+        getUserMedia: async () => {
+          throw Object.assign(new Error("denied"), { name: "NotAllowedError" });
+        },
+      },
+    }),
+    /denied/,
+  );
+  assert.equal(session.type, "auto");
+});
+
+test("replacing a silent track does not report the microphone as ended", async () => {
+  const losses = [];
+  const calls = [];
+  let now = 1000;
+  const realNow = performance.now.bind(performance);
+  const realRaf = globalThis.requestAnimationFrame;
+  const realCancel = globalThis.cancelAnimationFrame;
+  let scheduled = null;
+  performance.now = () => now;
+  globalThis.requestAnimationFrame = (fn) => {
+    scheduled = fn;
+    return 1;
+  };
+  globalThis.cancelAnimationFrame = () => {
+    scheduled = null;
+  };
+  const makeTrack = () => {
+    const listeners = [];
+    return {
+      readyState: "live",
+      muted: false,
+      label: "mic",
+      getSettings: () => ({ echoCancellation: false }),
+      addEventListener(type, fn) {
+        if (type === "ended") listeners.push(fn);
+      },
+      removeEventListener(type, fn) {
+        if (type !== "ended") return;
+        const index = listeners.indexOf(fn);
+        if (index >= 0) listeners.splice(index, 1);
+      },
+      stop() {
+        this.readyState = "ended";
+        listeners.slice().forEach((fn) => fn());
+      },
+    };
+  };
+  const analyser = {
+    fftSize: 32,
+    frequencyBinCount: 16,
+    smoothingTimeConstant: 0,
+    getFloatFrequencyData(bins) { bins.fill(-160); },
+    getFloatTimeDomainData(samples) { samples.fill(0); },
+  };
+  try {
+    const handle = await startMicPipeline({
+      audioContext: {
+        state: "running",
+        sampleRate: 48000,
+        destination: {},
+        resume() {},
+        createMediaStreamSource: () => ({ connect() {}, disconnect() {} }),
+        createAnalyser: () => analyser,
+        createGain: () => ({ gain: { value: 1 }, connect() {} }),
+      },
+      mediaDevices: {
+        getUserMedia: async () => {
+          calls.push("open");
+          return { getTracks: () => [makeTrack()] };
+        },
+      },
+      onSample(detail) {
+        if (detail?.lost) losses.push(detail.ended);
+      },
+    });
+    scheduled?.();
+    now = 4000;
+    const pending = scheduled?.();
+    await Promise.resolve();
+    await Promise.resolve();
+    handle.stop();
+    assert.equal(typeof pending, "undefined");
+    assert.deepEqual(losses, []);
+    assert.equal(calls.length, 2);
+  } finally {
+    performance.now = realNow;
+    globalThis.requestAnimationFrame = realRaf;
+    globalThis.cancelAnimationFrame = realCancel;
+  }
+});
+
 test("webkitAudioContext is used when AudioContext is missing", () => {
   const calls = [];
   class FakeWebkit {

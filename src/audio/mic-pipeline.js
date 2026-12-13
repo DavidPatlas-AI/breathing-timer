@@ -122,7 +122,13 @@ export async function startMicPipeline({
   }
   const devices = mediaDevices ?? navigator.mediaDevices;
   let retried = constraints === SIMPLE_MIC_CONSTRAINTS;
-  let stream = await devices.getUserMedia(constraints);
+  let stream;
+  try {
+    stream = await devices.getUserMedia(constraints);
+  } catch (error) {
+    restoreSession();
+    throw error;
+  }
   if (isCancelled?.()) {
     releaseStream(stream);
     restoreSession();
@@ -138,6 +144,16 @@ export async function startMicPipeline({
   let raf = 0;
   let heardAt = null;
   let retrying = false;
+  let replacing = false;
+  let trackLost = null;
+
+  const detachTrack = () => {
+    if (track && trackLost) {
+      track.removeEventListener?.("mute", trackLost);
+      track.removeEventListener?.("ended", trackLost);
+    }
+    trackLost = null;
+  };
 
   const stopGraph = () => {
     try {
@@ -145,18 +161,20 @@ export async function startMicPipeline({
     } catch {
       /* already disconnected */
     }
+    detachTrack();
     releaseStream(stream);
   };
 
   const attachTrack = (nextTrack) => {
+    detachTrack();
     track = nextTrack;
     if (!track) return;
-    const lost = () => {
-      if (!running) return;
+    trackLost = () => {
+      if (!running || replacing) return;
       onSample?.({ lost: true, muted: track.muted === true, ended: track.readyState === "ended" });
     };
-    track.addEventListener?.("mute", lost);
-    track.addEventListener?.("ended", lost);
+    track.addEventListener?.("mute", trackLost);
+    track.addEventListener?.("ended", trackLost);
   };
   attachTrack(track);
 
@@ -192,6 +210,7 @@ export async function startMicPipeline({
       retrying = true;
       retried = true;
       void (async () => {
+        replacing = true;
         stopGraph();
         try {
           if (isCancelled?.() || !running) return;
@@ -207,6 +226,7 @@ export async function startMicPipeline({
         } catch {
           onSample?.({ lost: true, muted: true, ended: false });
         } finally {
+          replacing = false;
           retrying = false;
         }
       })();

@@ -81,6 +81,7 @@ let pendingGuideSource = null;
 let breathTone = null;
 let ambience = null;
 let diagText = "";
+let micMuted = false;
 const featureDet = createFeatureDetector();
 let armGuide = false;
 let breathPhase = "idle";
@@ -249,7 +250,8 @@ function updateListen(snap) {
     $("hint-tap").hidden = true;
   }
   $("cal-hint").hidden = snap.calibrated !== false;
-  $("mic-tips").hidden = !(snap.calibrated && (snap.nearSilent || (typeof snap.rmsDbfs === "number" && snap.rmsDbfs < -55)));
+  const deadMic = typeof snap.rmsDbfs === "number" && snap.rmsDbfs < -80;
+  $("mic-tips").hidden = !(snap.calibrated && (deadMic || micMuted));
   if (silentMs >= 6000) {
     $("silence-hint").hidden = false;
     $("hint-tap").hidden = false;
@@ -262,6 +264,7 @@ function stopMic() {
 }
 
 async function beginListen() {
+  if (safetyHold || still) return;
   const attempt = micSession.start();
   micLive = false;
   engine.reset();
@@ -276,6 +279,7 @@ async function beginListen() {
   $("silence-hint").hidden = true;
   $("hint-tap").hidden = true;
   $("phase-label").textContent = "שומע נשימה...";
+  micMuted = false;
   show("listen");
   silenceBreath();
   ambience?.stop();
@@ -307,7 +311,8 @@ async function beginListen() {
       },
       onSample(detail) {
         if (!detail?.lost || mode !== "listen" || !attempt.isCurrent()) return;
-        if (detail.ended && document.visibilityState === "visible") void beginListen();
+        micMuted = detail.muted === true || detail.ended === true;
+        if (detail.ended && document.visibilityState === "visible" && !safetyHold && !still) void beginListen();
         else $("mic-tips").hidden = false;
       },
     });
@@ -825,9 +830,13 @@ function openOnboard() {
   renderOnboard();
   if (!$("onboard-dialog").open) $("onboard-dialog").showModal();
 }
-function closeOnboard() {
+function finishOnboard() {
+  if (store.onboarded) return;
   store = { ...store, onboarded: true };
   persist();
+}
+function closeOnboard() {
+  finishOnboard();
   closeDialog($("onboard-dialog"));
 }
 
@@ -949,6 +958,12 @@ $("calibrate-mic").addEventListener("click", () => featureDet.calibrate(performa
 $("sensitivity").addEventListener("click", () => {
   const next = engine.getSensitivity() === "high" ? "normal" : "high";
   engine.setSensitivity(next);
+  const rise = next === "high" ? 4 : 6;
+  featureDet.setRiseDb(rise);
+  store = { ...store, sensitivityDb: rise };
+  persist();
+  $("sensitivity-range").value = String(rise);
+  $("sensitivity-db").textContent = String(rise);
   const high = next === "high";
   $("sensitivity").textContent = high ? "רגישות: גבוהה" : "רגישות: רגילה";
   $("sensitivity").setAttribute("aria-pressed", String(high));
@@ -1134,6 +1149,7 @@ $("onboard-back").addEventListener("click", () => {
   renderOnboard();
 });
 $("onboard-skip").addEventListener("click", closeOnboard);
+$("onboard-dialog").addEventListener("close", finishOnboard);
 let swipeX = null;
 $("onboard-dialog").addEventListener("pointerdown", (event) => {
   swipeX = event.clientX;
@@ -1202,8 +1218,8 @@ $("summary-share").addEventListener("click", () => {
         await navigator.share({ files: [file], title: "שזם נשימות" });
         return;
       }
-    } catch {
-      /* download instead */
+    } catch (error) {
+      if (error?.name === "AbortError") return;
     }
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
@@ -1220,6 +1236,7 @@ document.addEventListener("visibilitychange", () => {
     ambience?.stop();
     return;
   }
+  if (safetyHold || still) return;
   breathTone?.resume();
   if (mode === "listen") void beginListen();
   if (mode === "guide" && guiding) applyAmbience();
