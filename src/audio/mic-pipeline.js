@@ -23,12 +23,59 @@ export function unlockAudioContext(win = window) {
   return ctx;
 }
 
-export async function startMicPipeline({ audioContext, onFrame }) {
+/**
+ * Tracks the in-flight microphone request separately from the live pipeline.
+ * Stop or a second listen can happen while getUserMedia is still pending;
+ * the stream that arrives later must still have its tracks stopped.
+ */
+export function createMicSession() {
+  let generation = 0;
+  let current = null;
+
+  function stopCurrent() {
+    current?.stop();
+    current = null;
+  }
+
+  return {
+    stop() {
+      generation += 1;
+      stopCurrent();
+    },
+    start() {
+      generation += 1;
+      stopCurrent();
+      const token = generation;
+      return {
+        isCurrent: () => token === generation,
+        claim(pipeline) {
+          if (token !== generation) {
+            pipeline?.stop();
+            return false;
+          }
+          current = pipeline;
+          return true;
+        },
+      };
+    },
+  };
+}
+
+function releaseStream(stream) {
+  stream?.getTracks?.().forEach((track) => track.stop());
+}
+
+export async function startMicPipeline({ audioContext, onFrame, isCancelled, mediaDevices }) {
   if (!audioContext) throw new Error("missing-audio-context");
   if (audioContext.state === "suspended" && typeof audioContext.resume === "function") {
     void audioContext.resume();
   }
-  const stream = await navigator.mediaDevices.getUserMedia(MIC_CONSTRAINTS);
+  const devices = mediaDevices ?? navigator.mediaDevices;
+  const stream = await devices.getUserMedia(MIC_CONSTRAINTS);
+  if (isCancelled?.()) {
+    releaseStream(stream);
+    return { stop() {} };
+  }
   const source = audioContext.createMediaStreamSource(stream);
   const analyser = audioContext.createAnalyser();
   analyser.fftSize = BREATH.fftSize;

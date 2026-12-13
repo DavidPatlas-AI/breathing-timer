@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { PRESETS, guideFrame, paceSentence, phaseLabel } from "./guide.js";
+import { GUIDE_CYCLES, PRESETS, chimeForTransition, guideFrame, paceSentence, phaseLabel } from "./guide.js";
 
 test("calm presets match the published timings", () => {
   assert.deepEqual(
@@ -35,6 +35,19 @@ test("guide frame expands on inhale, rests on hold, and relaxes on exhale", () =
   assert.equal(phaseLabel("inhale"), "שאיפה");
   assert.equal(phaseLabel("hold"), "החזקה");
   assert.equal(phaseLabel("exhale"), "נשיפה");
+});
+
+test("finishing a round does not chime the next inhale", () => {
+  const cycle = PRESETS.relax.inhale + PRESETS.relax.hold + PRESETS.relax.exhale;
+  const boundary = guideFrame(cycle * GUIDE_CYCLES, PRESETS.relax);
+  assert.equal(boundary.cycleIndex, GUIDE_CYCLES);
+  assert.equal(boundary.phase, "inhale");
+  assert.equal(chimeForTransition("exhale", boundary), null);
+  const nextRound = guideFrame(cycle, PRESETS.relax);
+  assert.equal(nextRound.cycleIndex, 1);
+  assert.equal(chimeForTransition("exhale", nextRound), "inhale");
+  assert.equal(chimeForTransition("inhale", guideFrame(cycle + PRESETS.relax.inhale, PRESETS.relax)), "exhale");
+  assert.equal(chimeForTransition(null, guideFrame(0, PRESETS.relax)), null);
 });
 
 test("pace copy stays descriptive and avoids medical claims", () => {

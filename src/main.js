@@ -1,8 +1,8 @@
 import "./style.css";
 import { createBreathEngine, createTapPace } from "./dsp/breath-engine.js";
-import { startMicPipeline, unlockAudioContext } from "./audio/mic-pipeline.js";
+import { createMicSession, startMicPipeline, unlockAudioContext } from "./audio/mic-pipeline.js";
 import { CHIME_FREQ, playChime } from "./audio/chime.js";
-import { GUIDE_CYCLES, PRESETS, guideFrame, idleBreath, paceSentence, phaseLabel } from "./guide.js";
+import { GUIDE_CYCLES, PRESETS, chimeForTransition, guideFrame, idleBreath, paceSentence, phaseLabel } from "./guide.js";
 import { mountLungs } from "./scene/lungs-stage.js";
 
 const app = document.querySelector("#app");
@@ -12,9 +12,9 @@ const wave = Array.from({ length: 160 }, () => 0.16);
 
 const engine = createBreathEngine();
 const taps = createTapPace();
+const micSession = createMicSession();
 
 let audioCtx = null;
-let pipeline = null;
 let micLive = false;
 let mode = "home";
 let guiding = false;
@@ -119,13 +119,13 @@ function updateListen(snap) {
 }
 
 function stopMic() {
-  pipeline?.stop();
-  pipeline = null;
+  micSession.stop();
   micLive = false;
 }
 
 async function beginListen() {
-  stopMic();
+  const attempt = micSession.start();
+  micLive = false;
   engine.reset();
   silentMs = 0;
   lastAudioAt = 0;
@@ -139,14 +139,15 @@ async function beginListen() {
   show("listen");
   const ctx = gestureAudio();
   if (!ctx) {
-    revealMicHelp();
+    if (attempt.isCurrent()) revealMicHelp();
     return;
   }
   try {
-    pipeline = await startMicPipeline({
+    const next = await startMicPipeline({
       audioContext: ctx,
+      isCancelled: () => !attempt.isCurrent(),
       onFrame(energy) {
-        if (mode !== "listen") return;
+        if (mode !== "listen" || !attempt.isCurrent()) return;
         const snap = engine.push(performance.now(), energy);
         const floor = snap.floor ?? 0;
         const span = Math.max(floor * 3.4, 0.03);
@@ -154,9 +155,13 @@ async function beginListen() {
         updateListen(snap);
       },
     });
-    micLive = mode === "listen";
+    if (!attempt.claim(next) || mode !== "listen") {
+      if (attempt.isCurrent()) stopMic();
+      return;
+    }
+    micLive = true;
   } catch {
-    revealMicHelp();
+    if (attempt.isCurrent() && mode === "listen") revealMicHelp();
   }
 }
 
@@ -219,22 +224,20 @@ const RING = 2 * Math.PI * 52;
 
 function renderGuide(now) {
   const frame = guideFrame((now - guideStartedAt) / 1000, guidePreset);
-  const ring = $("ring-progress");
-  ring.style.strokeDasharray = `${RING}`;
-  ring.style.strokeDashoffset = `${RING * (1 - Math.min(1, frame.progress))}`;
-  $("ring-label").textContent = phaseLabel(frame.phase);
-  if (frame.phase !== lastGuidePhase) {
-    if (lastGuidePhase && $("chime").checked && (frame.phase === "inhale" || frame.phase === "exhale")) {
-      playChime(audioCtx, CHIME_FREQ[frame.phase]);
-    }
-    lastGuidePhase = frame.phase;
-  }
   if (frame.cycleIndex >= GUIDE_CYCLES) {
     guiding = false;
     $("summary").hidden = false;
     $("ring-wrap").hidden = true;
     $("start-together").hidden = true;
+    return 0;
   }
+  const ring = $("ring-progress");
+  ring.style.strokeDasharray = `${RING}`;
+  ring.style.strokeDashoffset = `${RING * (1 - Math.min(1, frame.progress))}`;
+  $("ring-label").textContent = phaseLabel(frame.phase);
+  const cue = chimeForTransition(lastGuidePhase, frame);
+  if (cue && $("chime").checked) playChime(audioCtx, CHIME_FREQ[cue]);
+  lastGuidePhase = frame.phase;
   return frame.inhaleAmount;
 }
 

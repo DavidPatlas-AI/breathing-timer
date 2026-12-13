@@ -42,6 +42,17 @@ export function guideFrame(elapsedSec, preset) {
   };
 }
 
+/**
+ * Which chime, if any, should play for this frame.
+ * The sample that completes the round is also the next inhale; it must stay silent.
+ */
+export function chimeForTransition(previousPhase, frame, cycleLimit = GUIDE_CYCLES) {
+  if (!frame || frame.cycleIndex >= cycleLimit) return null;
+  if (!previousPhase || previousPhase === frame.phase) return null;
+  if (frame.phase === "inhale" || frame.phase === "exhale") return frame.phase;
+  return null;
+}
+
 export function phaseLabel(phase) {
   if (phase === "inhale") return "שאיפה";
   if (phase === "hold") return "החזקה";
