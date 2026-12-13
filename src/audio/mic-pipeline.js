@@ -1,4 +1,5 @@
 import { BREATH, bandEnergyFromDecibels } from "../dsp/breath-engine.js";
+import { bandLevels, dbfsFromSamples, shouldRetrySilentStream, spectralFlatness } from "../dsp/mic-features.js";
 
 /** Explicit constraints. iOS Safari otherwise strips breath as wind noise. */
 export const MIC_CONSTRAINTS = {
@@ -9,6 +10,46 @@ export const MIC_CONSTRAINTS = {
     channelCount: 1,
   },
 };
+
+/** Used once if the detailed constraints come back as a silent track. */
+export const SIMPLE_MIC_CONSTRAINTS = { audio: true };
+
+/** Safari 16.4+ can keep the mic alive beside playback. */
+export function setPlayAndRecord(audioSession) {
+  if (!audioSession || typeof audioSession !== "object") return () => {};
+  const previous = audioSession.type;
+  try {
+    audioSession.type = "play-and-record";
+  } catch {
+    return () => {};
+  }
+  return () => {
+    try {
+      audioSession.type = previous;
+    } catch {
+      /* leave the session as the page found it */
+    }
+  };
+}
+
+/**
+ * Analyser plus a silent gain into the destination. WebKit may skip a graph
+ * that nothing pulls.
+ */
+export function buildMonitorGraph(audioContext, stream) {
+  const source = audioContext.createMediaStreamSource(stream);
+  const analyser = audioContext.createAnalyser();
+  analyser.fftSize = 2048;
+  analyser.smoothingTimeConstant = 0.12;
+  const sink = audioContext.createGain();
+  sink.gain.value = 0;
+  source.connect(analyser);
+  if (audioContext.destination && typeof sink.connect === "function") {
+    source.connect(sink);
+    sink.connect(audioContext.destination);
+  }
+  return { source, analyser, sink };
+}
 
 /**
  * Construct and resume an AudioContext. Call this synchronously inside the
@@ -65,45 +106,122 @@ function releaseStream(stream) {
   stream?.getTracks?.().forEach((track) => track.stop());
 }
 
-export async function startMicPipeline({ audioContext, onFrame, isCancelled, mediaDevices }) {
+export async function startMicPipeline({
+  audioContext,
+  onFrame,
+  onSample,
+  isCancelled,
+  mediaDevices,
+  audioSession,
+  constraints = MIC_CONSTRAINTS,
+}) {
   if (!audioContext) throw new Error("missing-audio-context");
+  const restoreSession = setPlayAndRecord(audioSession ?? globalThis.navigator?.audioSession);
   if (audioContext.state === "suspended" && typeof audioContext.resume === "function") {
     void audioContext.resume();
   }
   const devices = mediaDevices ?? navigator.mediaDevices;
-  const stream = await devices.getUserMedia(MIC_CONSTRAINTS);
+  let retried = constraints === SIMPLE_MIC_CONSTRAINTS;
+  let stream = await devices.getUserMedia(constraints);
   if (isCancelled?.()) {
     releaseStream(stream);
+    restoreSession();
     return { stop() {} };
   }
-  const source = audioContext.createMediaStreamSource(stream);
-  const analyser = audioContext.createAnalyser();
-  analyser.fftSize = BREATH.fftSize;
-  analyser.smoothingTimeConstant = 0.12;
-  source.connect(analyser);
-  const bins = new Float32Array(analyser.frequencyBinCount);
+  if (typeof audioContext.resume === "function") void audioContext.resume();
+
+  let graph = buildMonitorGraph(audioContext, stream);
+  let track = stream.getTracks()[0];
+  const bins = new Float32Array(graph.analyser.frequencyBinCount || 1024);
+  const time = new Float32Array(graph.analyser.fftSize || 2048);
   let running = true;
   let raf = 0;
+  let heardAt = null;
+  let retrying = false;
+
+  const stopGraph = () => {
+    try {
+      graph.source.disconnect();
+    } catch {
+      /* already disconnected */
+    }
+    releaseStream(stream);
+  };
+
+  const attachTrack = (nextTrack) => {
+    track = nextTrack;
+    if (!track) return;
+    const lost = () => {
+      if (!running) return;
+      onSample?.({ lost: true, muted: track.muted === true, ended: track.readyState === "ended" });
+    };
+    track.addEventListener?.("mute", lost);
+    track.addEventListener?.("ended", lost);
+  };
+  attachTrack(track);
 
   const loop = () => {
     if (!running) return;
-    analyser.getFloatFrequencyData(bins);
-    const energy = bandEnergyFromDecibels(bins, audioContext.sampleRate || 48000, analyser.fftSize);
-    onFrame(energy);
+    if (typeof graph.analyser.getFloatFrequencyData === "function") graph.analyser.getFloatFrequencyData(bins);
+    if (typeof graph.analyser.getFloatTimeDomainData === "function") graph.analyser.getFloatTimeDomainData(time);
+    const sampleRate = audioContext.sampleRate || 48000;
+    const levels = bandLevels(bins, sampleRate, graph.analyser.fftSize || BREATH.fftSize);
+    const level = dbfsFromSamples(time);
+    const energy = bandEnergyFromDecibels(bins, sampleRate, graph.analyser.fftSize || BREATH.fftSize);
+    const linear = new Float32Array(bins.length);
+    for (let i = 0; i < bins.length; i += 1) {
+      const db = Number(bins[i]);
+      linear[i] = Number.isFinite(db) ? 10 ** (Math.max(db, -100) / 20) : 0;
+    }
+    const flatness = spectralFlatness(linear);
+    if (heardAt == null) heardAt = performance.now();
+    const detail = {
+      ...levels,
+      ...level,
+      energy,
+      flatness,
+      settings: track?.getSettings?.() || {},
+      state: audioContext.state,
+      sampleRate,
+      muted: track?.muted === true,
+      label: track?.label || "",
+    };
+    onFrame?.(energy, detail);
+    onSample?.(detail);
+    if (!retrying && shouldRetrySilentStream({ dbfs: level.dbfs, elapsedMs: performance.now() - heardAt, retried })) {
+      retrying = true;
+      retried = true;
+      void (async () => {
+        stopGraph();
+        try {
+          if (isCancelled?.() || !running) return;
+          stream = await devices.getUserMedia(SIMPLE_MIC_CONSTRAINTS);
+          if (isCancelled?.() || !running) {
+            releaseStream(stream);
+            return;
+          }
+          if (typeof audioContext.resume === "function") void audioContext.resume();
+          graph = buildMonitorGraph(audioContext, stream);
+          attachTrack(stream.getTracks()[0]);
+          heardAt = performance.now();
+        } catch {
+          onSample?.({ lost: true, muted: true, ended: false });
+        } finally {
+          retrying = false;
+        }
+      })();
+    }
     raf = requestAnimationFrame(loop);
   };
   raf = requestAnimationFrame(loop);
 
   return {
+    stream,
     stop() {
       running = false;
       cancelAnimationFrame(raf);
-      try {
-        source.disconnect();
-      } catch {
-        /* already disconnected */
-      }
-      stream.getTracks().forEach((track) => track.stop());
+      stopGraph();
+      restoreSession();
     },
   };
 }

@@ -41,6 +41,7 @@
             <h1>שזם נשימות</h1>
           </div>
         </div>
+        <button type="button" class="pill" id="help-open" aria-label="הוראות הפעלה">?</button>
         <button type="button" class="pill" id="privacy-open">פרטיות</button>
       </header>
 
@@ -64,6 +65,15 @@
         <button type="button" class="btn-primary" id="cta-listen">התחל להקשיב לנשימה</button>
         <button type="button" class="btn-primary btn-alt" id="cta-guide">תרגול מודרך בלי מיקרופון</button>
         <button type="button" class="btn-ghost" id="cta-tap">או הקש בקצב הנשימה</button>
+        <article class="card recommend" id="recommend-card">
+          <p class="hint" id="recommend-title">המלצת היום</p>
+          <p class="tile-title" id="recommend-detail"></p>
+          <div class="row-actions">
+            <button type="button" class="btn-primary" id="recommend-start">נסו את זה</button>
+            <button type="button" class="btn-ghost" id="continue-last" hidden>המשך תרגול אחרון</button>
+          </div>
+        </article>
+        <p class="hint" id="home-hint">אפשר להקשיב, או לתרגל בלי מיקרופון.</p>
       </section>
 
       <section id="view-exercises" class="view" hidden>
@@ -81,6 +91,19 @@
         <button type="button" class="btn-toggle" id="sensitivity" aria-pressed="false">
           רגישות: רגילה
         </button>
+        <label class="slider" for="sensitivity-range">סף זיהוי <span id="sensitivity-db">6</span> דציבל</label>
+        <input id="sensitivity-range" type="range" min="3" max="12" step="1" value="6" />
+        <button type="button" class="btn-ghost" id="calibrate-mic">כיול מחדש — הישארו בשקט</button>
+        <article class="card tips" id="mic-tips" hidden>
+          <p>האות חלש. כדאי לבדוק:</p>
+          <ul class="signs">
+            <li>Control Center ← מצב מיקרופון ← רגיל (לא בידוד קולי)</li>
+            <li>נשפו אל הקצה התחתון של האייפון, שם המיקרופון הראשי</li>
+            <li>הגדרות Safari לאתר ← מיקרופון מותר</li>
+            <li>הסירו כיסוי שמכסה את המיקרופון</li>
+          </ul>
+        </article>
+        <p class="hint" id="cal-hint" hidden>לשתי שניות ראשונות, הישארו בשקט.</p>
         <p class="hint" id="silence-hint" hidden>
           לא נקלט צליל — נשוף בעדינות לכיוון המסך או עבור להקשה באצבע
         </p>
@@ -135,6 +158,15 @@
         <button type="button" class="btn-stop" id="stop-guide" hidden>עצור</button>
       </section>
 
+      <section id="view-diagnostics" class="view" hidden>
+        <h2 class="screen-title">בדיקת מיקרופון</h2>
+        <button type="button" class="btn-primary" id="diag-start">התחל בדיקה</button>
+        <div class="meter" aria-hidden="true"><span id="diag-bar"></span></div>
+        <pre class="diag" id="diag-readout">לחצו להתחלה. הכול נשאר במכשיר.</pre>
+        <button type="button" class="btn-stop" id="diag-copy">העתקת אבחון</button>
+        <button type="button" class="btn-ghost" id="diag-back">חזרה להגדרות</button>
+      </section>
+
       <section id="view-summary" class="view" hidden>
         <article class="card summary" id="summary">
           <h2>סיכום קצר</h2>
@@ -147,6 +179,7 @@
           <p class="hint" id="summary-saved"></p>
           <button type="button" class="btn-primary" id="summary-again">עוד תרגול רגוע</button>
           <button type="button" class="btn-ghost" id="summary-finish">סיום</button>
+          <button type="button" class="btn-stop" id="summary-share">שיתוף כרטיס</button>
         </article>
       </section>
 
@@ -160,6 +193,10 @@
           <div>
             <p class="stat-num" id="minutes-num">0</p>
             <p class="hint">דקות השבוע</p>
+          </div>
+          <div>
+            <p class="stat-num" id="score-num">0</p>
+            <p class="hint">התקדמות רגיעה</p>
           </div>
         </article>
         <article class="card">
@@ -196,6 +233,24 @@
             <input type="checkbox" id="airflow" checked />
             <span>אנימציית זרימת אוויר</span>
           </label>
+          <label class="switch">
+            <input type="checkbox" id="breath-sound" checked />
+            <span>צליל נשימה עמוק</span>
+          </label>
+          <label class="switch">
+            <input type="checkbox" id="night" />
+            <span>מצב לילה</span>
+          </label>
+          <label class="switch">
+            <input type="checkbox" id="large-text" />
+            <span>טקסט גדול</span>
+          </label>
+          <label class="slider" for="ambience">רקע עדין</label>
+          <select id="ambience">
+            <option value="off">כבוי</option>
+            <option value="ocean">ים</option>
+            <option value="rain">גשם</option>
+          </select>
           <label class="switch" id="vibrate-row">
             <input type="checkbox" id="vibrate" />
             <span>רטט עדין</span>
@@ -206,6 +261,10 @@
           <button type="button" class="btn-stop" id="export-json">ייצוא JSON</button>
           <button type="button" class="btn-stop" id="export-csv">ייצוא CSV</button>
           <button type="button" class="btn-stop danger" id="delete-open">מחיקת כל הנתונים</button>
+          <button type="button" class="btn-stop" id="open-diagnostics">בדיקת מיקרופון</button>
+          <button type="button" class="btn-stop" id="open-help">הוראות הפעלה</button>
+          <button type="button" class="btn-stop" id="save-ics">תזכורת ביומן</button>
+          <button type="button" class="btn-stop" id="enable-notify">התראה במכשיר</button>
         </article>
         <article class="card">
           <h2>אודות ופרטיות</h2>
@@ -242,6 +301,17 @@
         </nav>
       </div>
     </main>
+
+    <dialog id="onboard-dialog" class="sheet onboard">
+      <p class="hint" id="onboard-step"></p>
+      <h2 id="onboard-title"></h2>
+      <p id="onboard-body"></p>
+      <div class="row-actions">
+        <button type="button" class="btn-ghost" id="onboard-back">הקודם</button>
+        <button type="button" class="btn-primary" id="onboard-next">הבא</button>
+      </div>
+      <button type="button" class="btn-ghost" id="onboard-skip">דלג</button>
+    </dialog>
 
     <dialog id="privacy-dialog" class="sheet">
       <h2>הכל נשאר אצלך</h2>

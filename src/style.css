@@ -254,6 +254,73 @@ button, input { font-family: inherit; }
   box-shadow: var(--shadow);
 }
 
+.recommend { margin-top: 4px; }
+.row-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.tile-row { display: flex; gap: 8px; align-items: stretch; }
+.tile-row .tile { flex: 1; }
+.star {
+  width: 48px;
+  min-height: 48px;
+  border-radius: 16px;
+  border: 1px solid var(--line);
+  background: #fff;
+  color: var(--blue);
+  font-size: 22px;
+}
+select, .diag {
+  width: 100%;
+  min-height: var(--tap);
+  border-radius: 16px;
+  border: 1px solid var(--line);
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+  padding: 8px 12px;
+}
+.diag {
+  white-space: pre-wrap;
+  min-height: 180px;
+  margin: 0;
+}
+.meter {
+  height: 36px;
+  border-radius: 999px;
+  background: #e7f1f8;
+  overflow: hidden;
+}
+.meter span {
+  display: block;
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, var(--teal), var(--blue));
+}
+.tips ul { margin: 8px 0 0; padding-inline-start: 18px; }
+
+html.large-text { font-size: 118%; }
+html.night {
+  --bg0: #241c16;
+  --bg1: #1a140f;
+  --ink: #f6efe6;
+  --muted: #d9cbbd;
+  --blue: #8ec0ea;
+  --teal: #7ed0c8;
+  --line: rgba(246, 239, 230, 0.16);
+  color-scheme: dark;
+}
+html.night body {
+  background: linear-gradient(180deg, #2a211a 0%, #1a140f 70%);
+  color: var(--ink);
+}
+html.night .card, html.night .wave-card, html.night .sheet, html.night .btn-alt, html.night select, html.night .diag,
+html.night .safety-btn, html.night .btn-stop, html.night .star, html.night .install-hint {
+  background: #2c241c;
+  color: var(--ink);
+}
+html.night .dock {
+  background: linear-gradient(180deg, rgba(26, 20, 15, 0), #1a140f 32%);
+}
+html.night .meter { background: #3a3128; }
+
 .btn-ghost {
   border: 0;
   background: transparent;
@@ -659,10 +726,12 @@ button:focus-visible, .chime-row:focus-within {
 .app[data-screen="history"] .stage-card,
 .app[data-screen="settings"] .stage-card,
 .app[data-screen="summary"] .stage-card,
+.app[data-screen="diagnostics"] .stage-card,
 .app[data-screen="exercises"] .wave-card,
 .app[data-screen="history"] .wave-card,
 .app[data-screen="settings"] .wave-card,
-.app[data-screen="summary"] .wave-card { display: none; }
+.app[data-screen="summary"] .wave-card,
+.app[data-screen="diagnostics"] .wave-card { display: none; }
 
 @media (min-width: 960px) {
   .dock {
@@ -677,7 +746,8 @@ button:focus-visible, .chime-row:focus-within {
   .app[data-screen="exercises"] .view,
   .app[data-screen="history"] .view,
   .app[data-screen="settings"] .view,
-  .app[data-screen="summary"] .view {
+  .app[data-screen="summary"] .view,
+  .app[data-screen="diagnostics"] .view {
     grid-column: 1 / -1;
     grid-row: 2;
   }

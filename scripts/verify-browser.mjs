@@ -122,6 +122,13 @@ try {
 
     await page.goto(BASE, { waitUntil: "networkidle" });
     await page.waitForSelector('#lungs-stage[data-model-state="ready"]', { timeout: 20000 });
+    const skip = page.getByRole("button", { name: "דלג" });
+    if (await skip.isVisible().catch(() => false)) {
+      if (viewport.width === 390 && !report.screenshots.includes(`${OUT}/onboarding.png`)) {
+        report.screenshots.push(await shoot(page, "onboarding"));
+      }
+      await skip.click();
+    }
     await page.waitForTimeout(700);
     const meshes = await page.getAttribute("#lungs-stage", "data-meshes");
     const aboveFold = await page.evaluate(() => {
@@ -179,6 +186,8 @@ try {
   mobile.on("pageerror", (error) => listenErrors.push(String(error)));
   await mobile.goto(BASE, { waitUntil: "networkidle" });
   await mobile.waitForSelector('#lungs-stage[data-model-state="ready"]');
+  const skipListen = mobile.getByRole("button", { name: "דלג" });
+  if (await skipListen.isVisible().catch(() => false)) await skipListen.click();
   await mobile.getByRole("button", { name: "התחל להקשיב לנשימה" }).click();
   await mobile.waitForTimeout(500);
   const listenPhase = await mobile.locator("#phase-label").textContent();
@@ -187,6 +196,8 @@ try {
   report.viewports.listen = { phase: listenPhase, errors: listenErrors };
   await mobile.goto(BASE, { waitUntil: "networkidle" });
   await mobile.waitForSelector('#lungs-stage[data-model-state="ready"]');
+  const skipTap = mobile.getByRole("button", { name: "דלג" });
+  if (await skipTap.isVisible().catch(() => false)) await skipTap.click();
   await mobile.getByRole("button", { name: "או הקש בקצב הנשימה" }).click();
   await mobile.getByRole("button", { name: "הקשה" }).click();
   await mobile.waitForTimeout(520);
@@ -224,7 +235,7 @@ try {
       return orig(...args);
     };
   });
-  await mobile.getByRole("button", { name: "רגיעה 4-6" }).click();
+  await mobile.locator('button.tile[data-preset="relax"]').click();
   await mobile.getByRole("button", { name: "בוא נתכוונן ביחד" }).click();
   await mobile.waitForTimeout(700);
   report.guidedFromTileMicCalls = await mobile.evaluate(() => window.__gum || 0);
@@ -239,6 +250,15 @@ try {
   await mobile.getByRole("button", { name: "הגדרות" }).click();
   const settingsShot = await shoot(mobile, "settings");
   report.screenshots.push(settingsShot);
+  await mobile.locator("#night").check();
+  report.screenshots.push(await shoot(mobile, "night-mode"));
+  await mobile.locator("#night").uncheck();
+  await mobile.getByRole("button", { name: "בדיקת מיקרופון" }).click();
+  await mobile.waitForTimeout(600);
+  report.screenshots.push(await shoot(mobile, "mic-diagnostics"));
+  await mobile.getByRole("button", { name: "בית" }).click();
+  await mobile.locator("#recommend-card").scrollIntoViewIfNeeded();
+  report.screenshots.push(await shoot(mobile, "home-recommendation"));
   report.consoleErrors.push(...listenErrors);
   await mobile.getByRole("button", { name: "פרטיות", exact: true }).click();
   const credit = await mobile.locator(".credit").textContent();

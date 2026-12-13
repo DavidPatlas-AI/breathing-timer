@@ -1,6 +1,14 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { MIC_CONSTRAINTS, createMicSession, startMicPipeline, unlockAudioContext } from "./mic-pipeline.js";
+import {
+  MIC_CONSTRAINTS,
+  SIMPLE_MIC_CONSTRAINTS,
+  buildMonitorGraph,
+  createMicSession,
+  setPlayAndRecord,
+  startMicPipeline,
+  unlockAudioContext,
+} from "./mic-pipeline.js";
 
 test("getUserMedia constraints disable the iOS filters that erase breath", () => {
   assert.deepEqual(MIC_CONSTRAINTS, {
@@ -71,6 +79,34 @@ test("a cancelled listen releases the microphone before analysis starts", async 
   handle.stop();
   assert.deepEqual(stopped, ["track"]);
   assert.deepEqual(frames, []);
+});
+
+test("the monitor graph is pulled by a silent gain into the destination", () => {
+  const connected = [];
+  const gain = { value: 1 };
+  const analyser = { fftSize: 0, smoothingTimeConstant: 0 };
+  const source = { connect(node) { connected.push(node); } };
+  const sink = { gain, connect(node) { connected.push(["sink", node]); } };
+  const ctx = {
+    destination: { id: "dest" },
+    createMediaStreamSource: () => source,
+    createAnalyser: () => analyser,
+    createGain: () => sink,
+  };
+  const graph = buildMonitorGraph(ctx, {});
+  assert.equal(graph.sink.gain.value, 0);
+  assert.equal(analyser.fftSize, 2048);
+  assert.ok(connected.includes(analyser));
+  assert.ok(connected.includes(sink));
+});
+
+test("play-and-record is set before capture and restored after", () => {
+  const session = { type: "auto" };
+  const restore = setPlayAndRecord(session);
+  assert.equal(session.type, "play-and-record");
+  restore();
+  assert.equal(session.type, "auto");
+  assert.deepEqual(SIMPLE_MIC_CONSTRAINTS, { audio: true });
 });
 
 test("webkitAudioContext is used when AudioContext is missing", () => {

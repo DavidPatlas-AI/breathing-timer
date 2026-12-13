@@ -10,6 +10,7 @@ export function launchPlan(source) {
       requestMic: false,
       start: true,
       arm: false,
+      preset: "relax",
       note: "נמשיך בתרגול מודרך, בלי מיקרופון.",
     };
   }

@@ -6,7 +6,7 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview --host 127.0.0.1 --port 4173",
-    "test": "node --test src/dsp/breath-engine.test.js src/audio/mic-pipeline.test.js src/guide.test.js src/history.test.js src/voice.test.js src/models/lungs-asset.test.js src/scene/orientation.test.js src/scene/airflow.test.js src/launch.test.js"
+    "test": "node --test src/dsp/breath-engine.test.js src/audio/mic-pipeline.test.js src/guide.test.js src/history.test.js src/voice.test.js src/models/lungs-asset.test.js src/scene/orientation.test.js src/scene/airflow.test.js src/launch.test.js src/audio/breath-sound.test.js src/dsp/mic-features.test.js src/practice.test.js"
   },
   "dependencies": {
     "@fontsource/heebo": "^5.3.1",

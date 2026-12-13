@@ -218,7 +218,7 @@ export function mountLungs(container) {
       rig.add(gltf.scene);
       rig.rotation.y = FRONT_YAW;
 
-      const box = new THREE.Box3().setFromObject(rig);
+      const box = new THREE.Box3().setFromObject(gltf.scene);
       const size = box.getSize(new THREE.Vector3());
       const center = box.getCenter(new THREE.Vector3());
       const fit = frontCamera([center.x, center.y, center.z], size.y, camera.fov);

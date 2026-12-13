@@ -12,6 +12,7 @@ test("guided practice never asks for the microphone", () => {
   assert.equal(launchPlan("listen").requestMic, true);
   assert.equal(launchPlan("tile").arm, true);
   assert.equal(launchPlan("mic-denied").start, true);
+  assert.equal(launchPlan("mic-denied").preset, "relax");
   assert.match(launchPlan("mic-denied").note, /בלי מיקרופון/);
 });
 

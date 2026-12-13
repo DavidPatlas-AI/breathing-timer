@@ -1,7 +1,10 @@
 import "./style.css";
 import { createBreathEngine, createTapPace } from "./dsp/breath-engine.js";
+import { createFeatureDetector } from "./dsp/mic-features.js";
 import { createMicSession, startMicPipeline, unlockAudioContext } from "./audio/mic-pipeline.js";
-import { CHIME_FREQ, playChime } from "./audio/chime.js";
+import { createAmbience } from "./audio/ambience.js";
+import { createBreathTone } from "./audio/breath-sound.js";
+import { CHIME_FREQ, playChime, playSessionBell } from "./audio/chime.js";
 import {
   activePreset,
   chimeForTransition,
@@ -32,6 +35,7 @@ import {
 } from "./history.js";
 import { launchPlan } from "./launch.js";
 import { mountLungs } from "./scene/lungs-stage.js";
+import { ONBOARDING, calmScore, dailyRecommendation, reminderIcs } from "./practice.js";
 import { isIos, speakHebrew, stopSpeech, vibrateSupported } from "./voice.js";
 
 const app = document.querySelector("#app");
@@ -39,7 +43,7 @@ const stage = mountLungs(document.querySelector("#lungs-stage"));
 const waveCanvas = document.querySelector("#breath-wave");
 const wave = Array.from({ length: 160 }, () => 0.16);
 const FEELINGS = ["😣", "😕", "😐", "🙂", "😄"];
-const VIEWS = ["home", "exercises", "history", "settings", "listen", "tap", "guide", "summary"];
+const VIEWS = ["home", "exercises", "history", "settings", "listen", "tap", "guide", "summary", "diagnostics"];
 
 const engine = createBreathEngine();
 const taps = createTapPace();
@@ -74,6 +78,10 @@ let tapCount = 0;
 let openRecordId = null;
 let pendingCaution = null;
 let pendingGuideSource = null;
+let breathTone = null;
+let ambience = null;
+let diagText = "";
+const featureDet = createFeatureDetector();
 let armGuide = false;
 let breathPhase = "idle";
 let breathProgress = 0;
@@ -110,6 +118,35 @@ function gestureAudio() {
   return audioCtx;
 }
 
+function applyChromeTheme() {
+  document.documentElement.classList.toggle("night", store.night === true);
+  document.documentElement.classList.toggle("large-text", store.largeText === true);
+}
+
+function ensureTone() {
+  const ctx = gestureAudio();
+  if (!ctx) return null;
+  if (!breathTone) breathTone = createBreathTone(ctx);
+  if (!ambience) ambience = createAmbience(ctx);
+  return ctx;
+}
+
+function silenceBreath() {
+  breathTone?.silence();
+}
+
+function applyAmbience() {
+  if (mode === "listen" || mode === "diagnostics" || document.hidden) {
+    ambience?.stop();
+    return;
+  }
+  if (store.ambience && store.ambience !== "off") {
+    ambience?.set(store.ambience);
+  } else {
+    ambience?.stop();
+  }
+}
+
 function syncChrome() {
   const live = mode === "listen" || mode === "tap" || (mode === "guide" && guiding);
   $("safety-open").hidden = !live;
@@ -128,7 +165,8 @@ function releaseSafetyHold() {
 
 function show(name) {
   if (safetyHold || still) releaseSafetyHold();
-  if (mode === "listen" && name !== "listen") stopMic();
+  silenceBreath();
+  if ((mode === "listen" || mode === "diagnostics") && name !== mode) stopMic();
   if (name !== "guide") guiding = false;
   mode = name;
   app.dataset.screen = name;
@@ -137,8 +175,13 @@ function show(name) {
     if (view) view.hidden = id !== name;
   }
   syncChrome();
+  if (name === "home") renderHomeExtras();
   if (name === "history") renderHistory();
   if (name === "settings") renderSettings();
+  if (name !== "listen" && name !== "diagnostics") {
+    $("mic-tips").hidden = true;
+    $("cal-hint").hidden = true;
+  }
 }
 
 function pushWave(value) {
@@ -182,7 +225,7 @@ function drawWave() {
 
 function listenCopy(snap) {
   if (snap.phase === "exhale") return "נשיפה מזוהה";
-  if (snap.hearing) return "שומע נשימה...";
+  if (snap.phase === "inhale" || snap.hearing) return "שומע נשימה...";
   if (snap.breathCount > 0 && snap.bpm == null) return "מחשב קצב...";
   return "שומע נשימה...";
 }
@@ -205,6 +248,8 @@ function updateListen(snap) {
     $("silence-hint").hidden = true;
     $("hint-tap").hidden = true;
   }
+  $("cal-hint").hidden = snap.calibrated !== false;
+  $("mic-tips").hidden = !(snap.calibrated && (snap.nearSilent || (typeof snap.rmsDbfs === "number" && snap.rmsDbfs < -55)));
   if (silentMs >= 6000) {
     $("silence-hint").hidden = false;
     $("hint-tap").hidden = false;
@@ -232,6 +277,10 @@ async function beginListen() {
   $("hint-tap").hidden = true;
   $("phase-label").textContent = "שומע נשימה...";
   show("listen");
+  silenceBreath();
+  ambience?.stop();
+  featureDet.calibrate(performance.now());
+  featureDet.setRiseDb(store.sensitivityDb || 6);
   const ctx = gestureAudio();
   if (!ctx) {
     if (attempt.isCurrent()) startGuidedFrom("mic-denied");
@@ -241,13 +290,25 @@ async function beginListen() {
     const next = await startMicPipeline({
       audioContext: ctx,
       isCancelled: () => !attempt.isCurrent(),
-      onFrame(energy) {
-        if (mode !== "listen" || !attempt.isCurrent()) return;
-        const snap = engine.push(performance.now(), energy);
-        const floor = snap.floor ?? 0;
-        const span = Math.max(floor * 3.4, 0.03);
-        latestEnergy = clamp((snap.envelope - floor * 0.8) / span, 0, 1);
+      onFrame(energy, detail) {
+        if (mode !== "listen" || !attempt.isCurrent() || !detail) return;
+        const snap = featureDet.push(performance.now(), {
+          low: detail.low,
+          mid: detail.mid,
+          high: detail.high,
+          rms: detail.rms,
+          flatness: detail.flatness,
+          rmsDbfs: detail.dbfs,
+        });
+        const combined = (detail.low || 0) + (detail.mid || 0);
+        engine.push(performance.now(), combined);
+        latestEnergy = clamp(combined * 12, 0, 1);
         updateListen(snap);
+      },
+      onSample(detail) {
+        if (!detail?.lost || mode !== "listen" || !attempt.isCurrent()) return;
+        if (detail.ended && document.visibilityState === "visible") void beginListen();
+        else $("mic-tips").hidden = false;
       },
     });
     if (!attempt.claim(next) || mode !== "listen") {
@@ -274,6 +335,7 @@ function startGuidedFrom(source) {
     return;
   }
   armGuide = Boolean(plan.arm);
+  if (plan.preset) guidePreset = protocolById(plan.preset);
   openGuide({ keepArm: armGuide });
   if (plan.note) $("pace-copy").textContent = plan.note;
   if (plan.start) {
@@ -331,6 +393,7 @@ function choosePreset(id) {
   const next = protocolById(id);
   if (needsCaution(next, store.cautions)) {
     pendingCaution = next;
+    pendingGuideSource = null;
     $("caution-dialog").showModal();
     return;
   }
@@ -356,7 +419,10 @@ function startGuide() {
     return;
   }
   armGuide = false;
-  if (store.chime || store.voice) gestureAudio();
+  if (store.chime || store.voice || store.breathSound !== false || (store.ambience && store.ambience !== "off")) gestureAudio();
+  ensureTone();
+  breathTone?.resume();
+  applyAmbience();
   guiding = true;
   still = false;
   guideStartedAt = performance.now();
@@ -403,6 +469,9 @@ function openSummary(record) {
 }
 
 function finishGuide(endedBy) {
+  silenceBreath();
+  ambience?.stop();
+  if (endedBy === "complete" && audioCtx && (store.breathSound !== false || store.chime)) playSessionBell(audioCtx);
   const elapsed = Math.max(0, Math.round((performance.now() - guideStartedAt) / 1000));
   const preset = currentPreset(elapsed);
   guiding = false;
@@ -453,6 +522,8 @@ function openSafety() {
   still = true;
   stopMic();
   stopSpeech(window.speechSynthesis);
+  silenceBreath();
+  ambience?.stop();
   if (audioCtx && typeof audioCtx.suspend === "function") void audioCtx.suspend();
   if (wasGuiding) {
     const elapsed = Math.max(0, Math.round((performance.now() - guideStartedAt) / 1000));
@@ -564,6 +635,11 @@ function tick(now) {
     inhale = renderGuide(now);
     pushWave(0.1 + inhale * 0.75);
     paintLungs(inhale, breathPhase, breathProgress, true);
+    if (store.breathSound !== false && breathTone && !document.hidden) {
+      breathTone.update({ expansion: inhale, phase: breathPhase, timeMs: now, enabled: true });
+    } else {
+      silenceBreath();
+    }
   } else {
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     inhale = reduced ? 0.35 : idleBreath(now);
@@ -611,7 +687,24 @@ function renderExercises() {
       applyPreset(protocol);
       startGuidedFrom("tile");
     });
-    grid.appendChild(button);
+    const row = document.createElement("div");
+    row.className = "tile-row";
+    const star = document.createElement("button");
+    star.type = "button";
+    star.className = "star";
+    const favorite = store.favorites.includes(protocol.id);
+    star.textContent = favorite ? "★" : "☆";
+    star.setAttribute("aria-label", `מועדף ${protocol.label}`);
+    star.setAttribute("aria-pressed", String(favorite));
+    star.addEventListener("click", () => {
+      const has = store.favorites.includes(protocol.id);
+      const favorites = has ? store.favorites.filter((id) => id !== protocol.id) : [...store.favorites, protocol.id];
+      store = { ...store, favorites };
+      persist();
+      renderExercises();
+    });
+    row.append(button, star);
+    grid.appendChild(row);
   });
 }
 
@@ -619,6 +712,15 @@ function renderHistory() {
   const now = new Date();
   const sessions = store.sessions;
   $("streak-num").textContent = String(streak(sessions, now));
+  const cutoff = now.getTime() - 6 * 86400000;
+  const weekCount = sessions.filter((item) => new Date(item.startedAt).getTime() >= cutoff).length;
+  const latest = sessions.at(-1);
+  $("score-num").textContent = String(calmScore({
+    streak: streak(sessions, now),
+    feelingBefore: latest?.feelingBefore ?? null,
+    feelingAfter: latest?.feelingAfter ?? null,
+    weekSessions: weekCount,
+  }));
   const week = weeklyMinutes(sessions, now);
   const total = week.reduce((sum, day) => sum + day.minutes, 0);
   $("minutes-num").textContent = total > 0 && total < 10 ? String(Math.round(total * 10) / 10) : String(Math.round(total));
@@ -651,8 +753,13 @@ function renderSettings() {
   $("voice").checked = Boolean(store.voice);
   $("vibrate").checked = Boolean(store.vibrate);
   $("airflow").checked = store.airflow !== false;
+  $("breath-sound").checked = store.breathSound !== false;
+  $("night").checked = store.night === true;
+  $("large-text").checked = store.largeText === true;
+  $("ambience").value = store.ambience || "off";
   $("vibrate-row").hidden = !vibrateSupported();
   stage.setAirflow(store.airflow !== false);
+  applyChromeTheme();
 }
 
 function download(filename, text, type) {
@@ -671,12 +778,138 @@ function closeDialog(dialog) {
   if (dialog.open) dialog.close();
 }
 
+function renderHomeExtras() {
+  const rec = dailyRecommendation(new Date());
+  $("recommend-title").textContent = rec.title;
+  $("recommend-detail").textContent = rec.detail;
+  $("recommend-start").dataset.preset = rec.preset;
+  const last = store.sessions.at(-1);
+  const known = last && PROTOCOLS.some((item) => item.id === last.protocolId);
+  $("continue-last").hidden = !known;
+  if (known) $("continue-last").dataset.preset = last.protocolId;
+}
+
+function paintShareCard(canvas, record) {
+  const ctx = canvas.getContext("2d");
+  canvas.width = 720;
+  canvas.height = 960;
+  ctx.fillStyle = "#f3f8fc";
+  ctx.fillRect(0, 0, 720, 960);
+  ctx.fillStyle = "#0077c8";
+  ctx.font = "700 54px Heebo, sans-serif";
+  ctx.direction = "rtl";
+  ctx.fillText("שזם נשימות", 640, 180);
+  ctx.fillStyle = "#0f2537";
+  ctx.font = "500 36px Heebo, sans-serif";
+  ctx.fillText(record.protocolLabel || "תרגול", 640, 280);
+  ctx.fillStyle = "#4a6375";
+  ctx.font = "400 28px Heebo, sans-serif";
+  const minutes = Math.floor((record.durationSec || 0) / 60);
+  const seconds = (record.durationSec || 0) % 60;
+  ctx.fillText(`משך ${minutes}:${String(seconds).padStart(2, "0")}`, 640, 360);
+  ctx.fillText(`נשימות ${record.breaths || 0}`, 640, 420);
+  ctx.fillText("תרגול והרגעה. לא נשמר מידע אישי.", 640, 860);
+}
+
+let onboardIndex = 0;
+function renderOnboard() {
+  const card = ONBOARDING[onboardIndex];
+  $("onboard-step").textContent = `${onboardIndex + 1} / ${ONBOARDING.length}`;
+  $("onboard-title").textContent = card.title;
+  $("onboard-body").textContent = card.body;
+  $("onboard-back").hidden = onboardIndex === 0;
+  $("onboard-next").textContent = onboardIndex === ONBOARDING.length - 1 ? "בואו נתחיל" : "הבא";
+}
+function openOnboard() {
+  onboardIndex = 0;
+  renderOnboard();
+  if (!$("onboard-dialog").open) $("onboard-dialog").showModal();
+}
+function closeOnboard() {
+  store = { ...store, onboarded: true };
+  persist();
+  closeDialog($("onboard-dialog"));
+}
+
+function renderDiag(detail, snap) {
+  const settings = detail.settings || {};
+  const db = Number(detail.dbfs);
+  const bar = Number.isFinite(db) ? Math.max(0, Math.min(100, (db + 80) * 1.25)) : 0;
+  $("diag-bar").style.width = `${bar}%`;
+  diagText = [
+    `permission: ${detail.permission || "unknown"}`,
+    `audio: ${detail.state || ""} ${detail.sampleRate || ""}`,
+    `echoCancellation: ${settings.echoCancellation}`,
+    `noiseSuppression: ${settings.noiseSuppression}`,
+    `autoGainControl: ${settings.autoGainControl}`,
+    `sampleRate: ${settings.sampleRate || detail.sampleRate || ""}`,
+    `device: ${settings.deviceId || ""} ${detail.label || ""}`,
+    `rms: ${Number.isFinite(db) ? db.toFixed(1) : ""} dBFS`,
+    `peak: ${Number.isFinite(detail.peakDbfs) ? Number(detail.peakDbfs).toFixed(1) : ""} dBFS`,
+    `low 80-350: ${(detail.low || 0).toFixed(5)}`,
+    `mid 350-2800: ${(detail.mid || 0).toFixed(5)}`,
+    `high 2800-8000: ${(detail.high || 0).toFixed(5)}`,
+    `flatness: ${Number(detail.flatness || 0).toFixed(2)}`,
+    `floor mid: ${snap?.floorMid ?? ""}`,
+    `decision: ${snap?.decision || ""}`,
+    `breaths: ${snap?.breathCount ?? 0}`,
+  ].join("\n");
+  $("diag-readout").textContent = diagText;
+}
+
+async function beginDiagnostics() {
+  const attempt = micSession.start();
+  show("diagnostics");
+  silenceBreath();
+  ambience?.stop();
+  const ctx = gestureAudio();
+  if (!ctx) {
+    $("diag-readout").textContent = "אין AudioContext בדפדפן הזה.";
+    return;
+  }
+  let permission = "unknown";
+  try {
+    const status = await navigator.permissions?.query?.({ name: "microphone" });
+    permission = status?.state || permission;
+  } catch {
+    permission = "unavailable";
+  }
+  featureDet.calibrate(performance.now());
+  try {
+    const next = await startMicPipeline({
+      audioContext: ctx,
+      isCancelled: () => !attempt.isCurrent(),
+      onSample(detail) {
+        if (!attempt.isCurrent() || mode !== "diagnostics" || detail?.lost) return;
+        const snap = featureDet.push(performance.now(), {
+          low: detail.low,
+          mid: detail.mid,
+          high: detail.high,
+          rms: detail.rms,
+          flatness: detail.flatness,
+          rmsDbfs: detail.dbfs,
+        });
+        renderDiag({ ...detail, permission }, snap);
+      },
+    });
+    if (!attempt.claim(next) || mode !== "diagnostics") return;
+  } catch (error) {
+    if (attempt.isCurrent()) $("diag-readout").textContent = `לא הצלחנו לפתוח מיקרופון.\n${error?.name || "error"}`;
+  }
+}
+
 $("greeting").textContent = `${greeting(new Date())} 👋`;
 renderExercises();
 paintFeelings($("feeling-before"), null, (value) => {
   feelingBefore = value;
 });
 renderSettings();
+renderHomeExtras();
+applyChromeTheme();
+$("sensitivity-range").value = String(store.sensitivityDb || 6);
+$("sensitivity-db").textContent = String(store.sensitivityDb || 6);
+featureDet.setRiseDb(store.sensitivityDb || 6);
+if (!store.onboarded) openOnboard();
 if (isIos() && !store.hintDismissed && !window.matchMedia("(display-mode: standalone)").matches && !navigator.standalone) {
   $("install-hint").hidden = false;
 }
@@ -686,11 +919,33 @@ $("cta-listen").addEventListener("click", () => {
   void beginListen();
 });
 $("cta-guide").addEventListener("click", () => startGuidedFrom("home"));
+$("recommend-start").addEventListener("click", () => {
+  measuredBpm = null;
+  applyPreset(protocolById($("recommend-start").dataset.preset || "relax"));
+  startGuidedFrom("home");
+});
+$("continue-last").addEventListener("click", () => {
+  const id = $("continue-last").dataset.preset;
+  if (!id || !protocolById(id).id) return;
+  measuredBpm = null;
+  applyPreset(protocolById(id));
+  startGuidedFrom("home");
+});
+$("help-open").addEventListener("click", openOnboard);
+$("open-help").addEventListener("click", openOnboard);
 $("cta-tap").addEventListener("click", openTap);
 $("hint-tap").addEventListener("click", openTap);
 $("stop-listen").addEventListener("click", () => finishListen("listen"));
 $("stop-tap").addEventListener("click", () => finishListen("tap"));
 
+$("sensitivity-range").addEventListener("input", () => {
+  const value = Number($("sensitivity-range").value);
+  store = { ...store, sensitivityDb: value };
+  persist();
+  featureDet.setRiseDb(value);
+  $("sensitivity-db").textContent = String(value);
+});
+$("calibrate-mic").addEventListener("click", () => featureDet.calibrate(performance.now()));
 $("sensitivity").addEventListener("click", () => {
   const next = engine.getSensitivity() === "high" ? "normal" : "high";
   engine.setSensitivity(next);
@@ -768,6 +1023,21 @@ bindToggle("voice", "voice");
 bindToggle("vibrate", "vibrate");
 bindToggle("airflow", "airflow");
 $("airflow").addEventListener("change", () => stage.setAirflow($("airflow").checked));
+bindToggle("breath-sound", "breathSound");
+$("breath-sound").addEventListener("change", () => {
+  if (!$("breath-sound").checked) silenceBreath();
+  else breathTone?.resume();
+});
+bindToggle("night", "night");
+$("night").addEventListener("change", applyChromeTheme);
+bindToggle("large-text", "largeText");
+$("large-text").addEventListener("change", applyChromeTheme);
+$("ambience").addEventListener("change", () => {
+  store = { ...store, ambience: $("ambience").value };
+  persist();
+  if (store.ambience !== "off") ensureTone();
+  applyAmbience();
+});
 
 $("export-json").addEventListener("click", () => {
   download("shazam-neshimot.json", sessionsToJson(store.sessions), "application/json");
@@ -830,6 +1100,12 @@ $("caution-no").addEventListener("click", () => {
   armGuide = false;
   closeDialog($("caution-dialog"));
 });
+$("caution-dialog").addEventListener("close", () => {
+  if (!pendingCaution && pendingGuideSource == null) return;
+  pendingCaution = null;
+  pendingGuideSource = null;
+  armGuide = false;
+});
 $("install-dismiss").addEventListener("click", () => {
   store = { ...store, hintDismissed: true };
   persist();
@@ -844,6 +1120,113 @@ $("privacy-close").addEventListener("click", () => closeDialog($("privacy-dialog
     if (id === "safety-dialog") closeSafetySheet();
     else closeDialog($(id));
   });
+});
+
+$("onboard-next").addEventListener("click", () => {
+  if (onboardIndex >= ONBOARDING.length - 1) closeOnboard();
+  else {
+    onboardIndex += 1;
+    renderOnboard();
+  }
+});
+$("onboard-back").addEventListener("click", () => {
+  onboardIndex = Math.max(0, onboardIndex - 1);
+  renderOnboard();
+});
+$("onboard-skip").addEventListener("click", closeOnboard);
+let swipeX = null;
+$("onboard-dialog").addEventListener("pointerdown", (event) => {
+  swipeX = event.clientX;
+});
+$("onboard-dialog").addEventListener("pointerup", (event) => {
+  if (swipeX == null) return;
+  const dx = event.clientX - swipeX;
+  swipeX = null;
+  if (dx < -48 && onboardIndex < ONBOARDING.length - 1) {
+    onboardIndex += 1;
+    renderOnboard();
+  } else if (dx > 48 && onboardIndex > 0) {
+    onboardIndex -= 1;
+    renderOnboard();
+  }
+});
+$("open-diagnostics").addEventListener("click", () => {
+  void beginDiagnostics();
+});
+$("diag-start").addEventListener("click", () => {
+  void beginDiagnostics();
+});
+$("diag-back").addEventListener("click", () => show("settings"));
+$("diag-copy").addEventListener("click", async () => {
+  const text = diagText || $("diag-readout").textContent || "";
+  try {
+    await navigator.clipboard?.writeText(text);
+    $("diag-copy").textContent = "הועתק";
+  } catch {
+    $("diag-readout").textContent = text;
+  }
+});
+$("save-ics").addEventListener("click", () => {
+  download("shazam-neshimot.ics", reminderIcs({ hour: 21, minute: 0 }), "text/calendar");
+});
+$("enable-notify").addEventListener("click", async () => {
+  if (!("Notification" in window)) return;
+  try {
+    const permission = await Notification.requestPermission();
+    if (permission === "granted") {
+      new Notification("שזם נשימות", { body: "תזכורת לתרגול קצר. הכל נשאר במכשיר." });
+    }
+  } catch {
+    /* notifications are optional */
+  }
+});
+$("summary-share").addEventListener("click", () => {
+  const canvas = document.createElement("canvas");
+  paintShareCard(canvas, {
+    protocolLabel: $("summary-protocol").textContent,
+    durationSec: 0,
+    breaths: 0,
+  });
+  const match = ($("summary-duration").textContent || "").match(/(\d+):(\d+)/);
+  const breaths = Number(($("summary-cycles").textContent || "").match(/נשימות: (\d+)/)?.[1] || 0);
+  paintShareCard(canvas, {
+    protocolLabel: $("summary-protocol").textContent,
+    durationSec: match ? Number(match[1]) * 60 + Number(match[2]) : 0,
+    breaths,
+  });
+  canvas.toBlob(async (blob) => {
+    if (!blob) return;
+    const file = new File([blob], "shazam-neshimot.png", { type: "image/png" });
+    try {
+      if (navigator.share && (!navigator.canShare || navigator.canShare({ files: [file] }))) {
+        await navigator.share({ files: [file], title: "שזם נשימות" });
+        return;
+      }
+    } catch {
+      /* download instead */
+    }
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "shazam-neshimot.png";
+    link.click();
+    URL.revokeObjectURL(url);
+  });
+});
+
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) {
+    silenceBreath();
+    ambience?.stop();
+    return;
+  }
+  breathTone?.resume();
+  if (mode === "listen") void beginListen();
+  if (mode === "guide" && guiding) applyAmbience();
+});
+document.addEventListener("pagehide", () => {
+  silenceBreath();
+  ambience?.stop();
 });
 
 if ("serviceWorker" in navigator) {
