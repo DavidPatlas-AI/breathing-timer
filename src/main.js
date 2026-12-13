@@ -51,6 +51,7 @@ let micLive = false;
 let mode = "home";
 let guiding = false;
 let still = false;
+let safetyHold = false;
 let guidePreset = protocolById("relax");
 let guideMinutes = 2;
 let customBpm = 6;
@@ -113,7 +114,15 @@ function syncChrome() {
   });
 }
 
+function releaseSafetyHold() {
+  if (!safetyHold && !still) return;
+  safetyHold = false;
+  still = false;
+  if (audioCtx && typeof audioCtx.resume === "function") void audioCtx.resume();
+}
+
 function show(name) {
+  if (safetyHold || still) releaseSafetyHold();
   if (mode === "listen" && name !== "listen") stopMic();
   if (name !== "guide") guiding = false;
   mode = name;
@@ -460,6 +469,7 @@ function openSafety() {
       persist();
     }
   }
+  safetyHold = true;
   $("safety-dialog").showModal();
 }
 
@@ -732,14 +742,15 @@ $("delete-confirm").addEventListener("click", () => {
 });
 
 function dismissSafety() {
-  if (!still && $("app").dataset.screen === "home") return;
-  still = false;
-  if (audioCtx && typeof audioCtx.resume === "function") void audioCtx.resume();
+  if (!safetyHold) return;
   show("home");
 }
 
 $("safety-open").addEventListener("click", openSafety);
-$("safety-close").addEventListener("click", () => closeDialog($("safety-dialog")));
+$("safety-close").addEventListener("click", () => {
+  dismissSafety();
+  closeDialog($("safety-dialog"));
+});
 $("safety-dialog").addEventListener("close", dismissSafety);
 $("caution-ok").addEventListener("click", () => {
   if (pendingCaution) {
@@ -765,7 +776,9 @@ $("about-privacy").addEventListener("click", () => $("privacy-dialog").showModal
 $("privacy-close").addEventListener("click", () => closeDialog($("privacy-dialog")));
 ["privacy-dialog", "safety-dialog", "caution-dialog", "delete-dialog"].forEach((id) => {
   $(id).addEventListener("click", (event) => {
-    if (event.target === $(id)) closeDialog($(id));
+    if (event.target !== $(id)) return;
+    if (id === "safety-dialog") dismissSafety();
+    closeDialog($(id));
   });
 });
 
