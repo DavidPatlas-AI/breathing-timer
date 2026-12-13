@@ -1,8 +1,8 @@
 {
   "suite": "duet-hold",
-  "passed": 25,
+  "passed": 27,
   "failed": 0,
-  "total": 25,
+  "total": 27,
   "checks": [
     {
       "name": "finger down opens the inhale immediately",
@@ -102,6 +102,14 @@
     },
     {
       "name": "abandoning that press leaves the counted breath",
+      "ok": true
+    },
+    {
+      "name": "two short taps do not close a breath",
+      "ok": true
+    },
+    {
+      "name": "a real hold after an adopted inhale still counts",
       "ok": true
     }
   ]

@@ -209,7 +209,6 @@
       if (!guard(t)) return snapshot();
       const prev = holdAnchor;
       fingerDown = true;
-      let anchor = t;
       let sealed = false;
       ownsInhale = false;
       if (learner) {
@@ -218,11 +217,11 @@
           : { ok: learner.mark("in", t), t, adopted: false };
         ownsInhale = !!(claimed && claimed.ok && !claimed.adopted);
         sealed = !!(claimed && claimed.sealed);
-        if (claimed && claimed.ok && claimed.adopted && Number.isFinite(claimed.t)) anchor = claimed.t;
       }
-      holdAnchor = anchor;
+      /* This press, not an adopted earlier inhale. A twitch must stay under 0.35s. */
+      holdAnchor = t;
       if (phase === "guide" && coach && prev != null && ownsInhale && !sealed) {
-        const period = anchor - prev;
+        const period = t - prev;
         if (period >= 3 && period <= 15) coach.reportCycle(period, t - guideAt);
       }
       exp = Math.max(exp, 0.74);

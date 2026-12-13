@@ -117,6 +117,28 @@ const check = (name, ok) => results.push({ name, ok: !!ok });
   check("abandoning that press leaves the counted breath", missed.breaths >= 1 && missed.fingerDown === false);
 }
 
+{
+  const s = createDuetSession();
+  s.start("tap");
+  s.holdDown(0);
+  s.holdUp(0.2);
+  s.holdDown(0.5);
+  const twitch = s.holdUp(0.65);
+  s.holdDown(4);
+  check("two short taps do not close a breath", twitch.breaths === 0 && s.state().breaths === 0);
+}
+
+{
+  const s = createDuetSession();
+  s.start("tap");
+  s.holdDown(0);
+  s.holdUp(0.1);
+  s.holdDown(0.5);
+  s.holdUp(2);
+  s.holdDown(5);
+  check("a real hold after an adopted inhale still counts", s.state().breaths >= 1);
+}
+
 const failed = results.filter(r => !r.ok);
 const out = { suite: "duet-hold", passed: results.length - failed.length, failed: failed.length, total: results.length, checks: results };
 fs.writeFileSync(path.join(__dirname, "HOLD-RESULTS.json"), JSON.stringify(out, null, 2));
