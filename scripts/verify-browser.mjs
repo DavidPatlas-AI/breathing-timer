@@ -196,7 +196,10 @@ try {
   await mobile.getByRole("button", { name: "בוא נתכוונן ביחד" }).click();
   await mobile.getByRole("button", { name: "רגיעה 4-6" }).click();
   await mobile.getByRole("button", { name: "בוא נתכוונן ביחד" }).click();
-  await mobile.waitForTimeout(400);
+  await mobile.waitForTimeout(1700);
+  report.screenshots.push(await shoot(mobile, "inhale-air"));
+  await mobile.waitForTimeout(4600);
+  report.screenshots.push(await shoot(mobile, "exhale-air"));
   const guideShot = await shoot(mobile, "stage1-iphone12-guide");
   report.screenshots.push(guideShot);
   const sessionShot = await shoot(mobile, "session-safety");
@@ -211,8 +214,21 @@ try {
   await mobile.getByRole("button", { name: "תרגילים" }).click();
   const exercisesShot = await shoot(mobile, "exercises");
   report.screenshots.push(exercisesShot);
+  await mobile.evaluate(() => {
+    window.__gum = 0;
+    const devices = navigator.mediaDevices;
+    if (!devices || typeof devices.getUserMedia !== "function") return;
+    const orig = devices.getUserMedia.bind(devices);
+    devices.getUserMedia = function gumSpy(...args) {
+      window.__gum += 1;
+      return orig(...args);
+    };
+  });
   await mobile.getByRole("button", { name: "רגיעה 4-6" }).click();
   await mobile.getByRole("button", { name: "בוא נתכוונן ביחד" }).click();
+  await mobile.waitForTimeout(700);
+  report.guidedFromTileMicCalls = await mobile.evaluate(() => window.__gum || 0);
+  report.screenshots.push(await shoot(mobile, "guided-from-tile"));
   await mobile.waitForTimeout(1200);
   await mobile.getByRole("button", { name: "עצור" }).click();
   const summaryShot = await shoot(mobile, "summary");
@@ -257,6 +273,7 @@ try {
     problems.push(`guide ring ${report.viewports.guide?.ring}`);
   }
   if (!report.viewports.guide?.safetyVisible) problems.push("safety button hidden");
+  if (report.guidedFromTileMicCalls !== 0) problems.push(`tile mic calls ${report.guidedFromTileMicCalls}`);
   if (report.shell?.manifest !== 200 || report.shell?.sw !== 200) problems.push(`shell ${JSON.stringify(report.shell)}`);
   if (report.shell?.name !== "שזם נשימות" || report.shell?.dir !== "rtl") problems.push(`manifest ${JSON.stringify(report.shell)}`);
   report.ok = problems.length === 0;

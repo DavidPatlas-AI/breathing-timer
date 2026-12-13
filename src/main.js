@@ -30,6 +30,7 @@ import {
   updateSession,
   weeklyMinutes,
 } from "./history.js";
+import { launchPlan } from "./launch.js";
 import { mountLungs } from "./scene/lungs-stage.js";
 import { isIos, speakHebrew, stopSpeech, vibrateSupported } from "./voice.js";
 
@@ -72,6 +73,10 @@ let feelingBefore = null;
 let tapCount = 0;
 let openRecordId = null;
 let pendingCaution = null;
+let pendingGuideSource = null;
+let armGuide = false;
+let breathPhase = "idle";
+let breathProgress = 0;
 
 const $ = (id) => document.getElementById(id);
 
@@ -229,7 +234,7 @@ async function beginListen() {
   show("listen");
   const ctx = gestureAudio();
   if (!ctx) {
-    if (attempt.isCurrent()) revealMicHelp();
+    if (attempt.isCurrent()) startGuidedFrom("mic-denied");
     return;
   }
   try {
@@ -251,7 +256,7 @@ async function beginListen() {
     }
     micLive = true;
   } catch {
-    if (attempt.isCurrent() && mode === "listen") revealMicHelp();
+    if (attempt.isCurrent() && mode === "listen") startGuidedFrom("mic-denied");
   }
 }
 
@@ -259,6 +264,22 @@ function revealMicHelp() {
   $("phase-label").textContent = "שומע נשימה...";
   $("silence-hint").hidden = false;
   $("hint-tap").hidden = false;
+}
+
+function startGuidedFrom(source) {
+  const plan = launchPlan(source);
+  if (plan.requestMic) {
+    gestureAudio();
+    void beginListen();
+    return;
+  }
+  armGuide = Boolean(plan.arm);
+  openGuide({ keepArm: armGuide });
+  if (plan.note) $("pace-copy").textContent = plan.note;
+  if (plan.start) {
+    startGuide();
+    if (plan.note) $("pace-copy").textContent = plan.note;
+  }
 }
 
 function openTap() {
@@ -274,11 +295,12 @@ function openTap() {
   show("tap");
 }
 
-function openGuide() {
+function openGuide(options = {}) {
   stopMic();
   guiding = false;
   lastGuidePhase = null;
   lastSnap = null;
+  if (!options.keepArm) armGuide = false;
   $("guide-setup").hidden = false;
   $("ring-wrap").hidden = true;
   $("stop-guide").hidden = true;
@@ -329,9 +351,11 @@ function currentPreset(elapsed) {
 function startGuide() {
   if (needsCaution(guidePreset, store.cautions)) {
     pendingCaution = guidePreset;
+    pendingGuideSource = "start";
     $("caution-dialog").showModal();
     return;
   }
+  armGuide = false;
   if (store.chime || store.voice) gestureAudio();
   guiding = true;
   still = false;
@@ -499,7 +523,19 @@ function renderGuide(now) {
     }
   }
   lastGuidePhase = frame.phase;
+  breathPhase = frame.phase;
+  breathProgress = frame.progress;
   return frame.inhaleAmount;
+}
+
+function paintLungs(amount, phase, progress, immediate = false) {
+  stage.setBreath({
+    amount,
+    phase,
+    progress,
+    airflow: store.airflow !== false,
+    immediate,
+  });
 }
 
 function tick(now) {
@@ -507,7 +543,7 @@ function tick(now) {
   const dt = Math.min(48, lastNow ? now - lastNow : 16);
   lastNow = now;
   if (still) {
-    stage.setInhale(0, false);
+    paintLungs(0, "hold", 0, true);
     pushWave(0.08);
     drawWave();
     return;
@@ -517,22 +553,22 @@ function tick(now) {
   if (mode === "listen") {
     inhale = micLive ? latestEnergy : idleBreath(now) * 0.35;
     pushWave(micLive ? 0.08 + latestEnergy * 0.9 : 0.1);
-    stage.setInhale(inhale, false);
+    paintLungs(inhale, "listen", inhale, false);
   } else if (mode === "tap") {
     tapLevel += (tapTarget - tapLevel) * (1 - Math.exp(-dt / 160));
     tapTarget *= Math.exp(-dt / 520);
     inhale = tapLevel;
     pushWave(0.1 + tapLevel * 0.85);
-    stage.setInhale(inhale, false);
+    paintLungs(inhale, "listen", inhale, false);
   } else if (mode === "guide" && guiding) {
     inhale = renderGuide(now);
     pushWave(0.1 + inhale * 0.75);
-    stage.setInhale(inhale, true);
+    paintLungs(inhale, breathPhase, breathProgress, true);
   } else {
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     inhale = reduced ? 0.35 : idleBreath(now);
     pushWave(0.12 + inhale * 0.32);
-    stage.setInhale(inhale, false);
+    paintLungs(inhale, "idle", inhale, false);
   }
   drawWave();
 }
@@ -568,11 +604,12 @@ function renderExercises() {
       measuredBpm = null;
       if (needsCaution(protocol, store.cautions)) {
         pendingCaution = protocol;
+        pendingGuideSource = "tile";
         $("caution-dialog").showModal();
         return;
       }
       applyPreset(protocol);
-      openGuide();
+      startGuidedFrom("tile");
     });
     grid.appendChild(button);
   });
@@ -613,7 +650,9 @@ function renderSettings() {
   $("chime").checked = Boolean(store.chime);
   $("voice").checked = Boolean(store.voice);
   $("vibrate").checked = Boolean(store.vibrate);
+  $("airflow").checked = store.airflow !== false;
   $("vibrate-row").hidden = !vibrateSupported();
+  stage.setAirflow(store.airflow !== false);
 }
 
 function download(filename, text, type) {
@@ -646,6 +685,7 @@ $("cta-listen").addEventListener("click", () => {
   gestureAudio();
   void beginListen();
 });
+$("cta-guide").addEventListener("click", () => startGuidedFrom("home"));
 $("cta-tap").addEventListener("click", openTap);
 $("hint-tap").addEventListener("click", openTap);
 $("stop-listen").addEventListener("click", () => finishListen("listen"));
@@ -698,6 +738,7 @@ document.querySelectorAll("[data-minutes]").forEach((chip) => {
     document.querySelectorAll("[data-minutes]").forEach((item) => {
       item.setAttribute("aria-pressed", String(Number(item.dataset.minutes) === guideMinutes));
     });
+    if (armGuide && !guiding) startGuide();
   });
 });
 
@@ -725,6 +766,8 @@ bindToggle("consent", "consent");
 bindToggle("chime", "chime");
 bindToggle("voice", "voice");
 bindToggle("vibrate", "vibrate");
+bindToggle("airflow", "airflow");
+$("airflow").addEventListener("change", () => stage.setAirflow($("airflow").checked));
 
 $("export-json").addEventListener("click", () => {
   download("shazam-neshimot.json", sessionsToJson(store.sessions), "application/json");
@@ -772,13 +815,19 @@ $("caution-ok").addEventListener("click", () => {
     store = { ...store, cautions: { ...store.cautions, [pendingCaution.id]: true } };
     persist();
     applyPreset(pendingCaution);
-    if (mode !== "guide") openGuide();
+    const source = pendingGuideSource;
+    pendingCaution = null;
+    pendingGuideSource = null;
+    if (source === "start") startGuide();
+    else if (source) startGuidedFrom(source);
+    else if (mode !== "guide") openGuide();
   }
-  pendingCaution = null;
   closeDialog($("caution-dialog"));
 });
 $("caution-no").addEventListener("click", () => {
   pendingCaution = null;
+  pendingGuideSource = null;
+  armGuide = false;
   closeDialog($("caution-dialog"));
 });
 $("install-dismiss").addEventListener("click", () => {

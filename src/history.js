@@ -14,6 +14,7 @@ export function emptyState() {
     chime: false,
     voice: false,
     vibrate: false,
+    airflow: true,
     sessions: [],
     cautions: {},
     hintDismissed: false,
@@ -29,6 +30,7 @@ export function loadState(storage) {
       ...emptyState(),
       ...parsed,
       consent: parsed.consent !== false,
+      airflow: parsed.airflow !== false,
       sessions: Array.isArray(parsed.sessions) ? parsed.sessions : [],
       cautions: parsed.cautions && typeof parsed.cautions === "object" ? parsed.cautions : {},
     };

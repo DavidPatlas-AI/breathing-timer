@@ -37,7 +37,10 @@ const session = (day, extra = {}) => ({
 test("history stays on the device and consent defaults to on", () => {
   const storage = memory();
   assert.equal(loadState(storage).consent, true);
+  assert.equal(loadState(storage).airflow, true);
   assert.equal(loadState(storage).sessions.length, 0);
+  saveState(storage, { ...emptyState(), airflow: false });
+  assert.equal(loadState(storage).airflow, false);
   const saved = saveState(storage, { ...emptyState(), consent: false, chime: true });
   assert.equal(loadState(storage).consent, false);
   assert.equal(saved.chime, true);
