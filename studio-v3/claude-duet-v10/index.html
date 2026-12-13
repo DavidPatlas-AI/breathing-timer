@@ -1,0 +1,607 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1a1014">
+<meta name="description" content="שזם נשימות. קודם להקשיב, אחר כך להתכוונן. עיבוד מקומי בלבד בדפדפן.">
+<link rel="icon" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==">
+<title>שזם נשימות</title>
+<style>
+:root{
+  --bg:#f6f1ea;
+  --bg2:#efe4da;
+  --ink:#241820;
+  --muted:#6e5c64;
+  --coral:#e15b4a;
+  --coral-deep:#b83b46;
+  --wine:#6d2a3c;
+  --line:rgba(80,36,48,.12);
+  --card:#fffdfb;
+  --stage:#140910;
+  --head:calc(52px + env(safe-area-inset-top, 0px));
+  --shadow:0 18px 40px rgba(70,24,36,.12);
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+html{background:var(--bg)}
+body{
+  margin:0;color:var(--ink);
+  font:17px/1.35 "Noto Serif Hebrew", system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
+  background:
+    radial-gradient(90% 40% at 50% -10%, rgba(225,91,74,.16), transparent 60%),
+    linear-gradient(180deg, var(--bg) 0%, var(--bg2) 100%);
+  -webkit-font-smoothing:antialiased;
+}
+button,summary{font:inherit;color:inherit}
+button{border:0;background:none;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:3px solid var(--coral);outline-offset:3px}
+.page{width:min(440px,100%);margin:0 auto;min-height:100dvh}
+header{
+  height:var(--head);box-sizing:border-box;
+  padding:env(safe-area-inset-top, 0px) 16px 0;
+  display:flex;align-items:center;justify-content:space-between;
+}
+.brand{font-weight:700;font-size:18px;letter-spacing:-.3px}
+.brand span{display:block;font-weight:500;font-size:12px;color:var(--muted)}
+.stop{
+  min-width:72px;min-height:44px;padding:0 16px;border-radius:999px;
+  background:var(--ink);color:#fff;font-weight:700;
+}
+#hero{
+  height:calc(100dvh - var(--head));
+  display:flex;flex-direction:column;gap:8px;
+  padding:4px 16px 12px;
+}
+h1{
+  margin:0;font-size:clamp(26px,7.2vw,34px);line-height:1.12;
+  font-weight:700;letter-spacing:-.4px;
+}
+.lead{margin:0;color:var(--muted);font-size:15px}
+.stage{
+  position:relative;flex:1 1 auto;min-height:150px;border-radius:28px;overflow:hidden;
+  background:
+    radial-gradient(80% 70% at 50% 42%, #4a2430 0%, #241018 46%, var(--stage) 100%);
+  box-shadow:var(--shadow);
+}
+.stage,.stage canvas{touch-action:pan-y}
+.stage canvas{position:absolute;inset:0;width:100%!important;height:100%!important;display:block}
+.badge{
+  margin:0;align-self:center;font-size:13px;font-weight:700;color:var(--wine);
+  background:#fff;border:1px solid rgba(184,59,70,.35);border-radius:999px;padding:4px 12px;
+}
+.status{margin:0;min-height:1.2em;font-weight:650;color:var(--ink)}
+.rate{margin:0;color:var(--coral-deep);font-weight:700;font-variant-numeric:tabular-nums}
+.btn{min-height:48px;border-radius:999px;padding:10px 18px;font-weight:700;width:100%}
+.btn.main{color:#fff;background:linear-gradient(100deg,var(--coral),var(--coral-deep));box-shadow:0 10px 22px rgba(225,91,74,.28)}
+.btn.ghost{background:var(--card);color:var(--wine);border:1.5px solid var(--wine)}
+.btn.quiet{background:#fff;color:var(--wine);border:1.5px solid var(--line);min-height:44px}
+.demo{
+  min-height:40px;color:var(--wine);font-weight:700;font-size:15px;
+  text-decoration:underline;text-underline-offset:3px;
+}
+.pill{
+  min-height:32px;display:flex;align-items:center;gap:8px;
+  color:var(--muted);font-size:14px;font-weight:600;
+}
+.pill i{width:8px;height:8px;border-radius:50%;background:#1f7a5a;flex:none}
+.pill[data-level="moderate"] i,.pill[data-level="loud"] i{background:#c47a2a}
+.pill[data-level="moderate"],.pill[data-level="loud"]{color:#8a4b12}
+#tap{touch-action:none}
+.guide{display:flex;gap:8px}
+.guide .btn{flex:1}
+.sum{
+  background:var(--card);border:1px solid var(--line);border-radius:24px;
+  box-shadow:var(--shadow);padding:16px;display:grid;gap:8px;text-align:center;
+}
+.sum h2{margin:0;font-size:26px}
+.sum p{margin:0}
+#more{padding:8px 16px 28px;display:grid;gap:12px}
+.look{
+  background:var(--card);border:1px solid var(--line);border-radius:22px;
+  padding:14px;display:grid;gap:10px;
+}
+.look p{margin:0;font-weight:700}
+.chips{display:flex;gap:8px}
+.chip{
+  flex:1;min-height:44px;border-radius:999px;background:#fff;
+  border:1.5px solid var(--line);font-weight:700;
+}
+.chip[aria-pressed="true"]{background:var(--ink);color:#fff;border-color:transparent}
+.privacy{margin:0;color:var(--muted);font-size:14.5px}
+[hidden]{display:none!important}
+@media (max-height:700px){
+  h1{font-size:24px}
+  .lead{font-size:14px}
+  #hero{gap:6px;padding-bottom:8px}
+  .stage{min-height:132px}
+  .btn{min-height:44px}
+}
+@media (min-width:900px){
+  body{display:flex;justify-content:center}
+  .page{box-shadow:0 0 0 1px rgba(80,36,48,.06)}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important}
+}
+</style>
+</head>
+<body data-splash="wait" data-look="organic">
+<div class="page">
+  <header>
+    <div class="brand">שזם נשימות<span>קודם להקשיב</span></div>
+    <button type="button" class="stop" id="stop">עצור</button>
+  </header>
+  <section id="hero">
+    <h1 id="headline">קודם להקשיב, אחר כך להתכוונן</h1>
+    <p class="lead" id="lead">הריאות זזות עם הנשימה, ואז הקצב נרגע.</p>
+    <div class="stage" id="gl" aria-label="ריאות תלת־ממדיות"></div>
+    <p class="badge" id="badge" hidden>מצב הדגמה (סימולציה)</p>
+    <p class="status" id="status" role="status" aria-live="polite" hidden></p>
+    <p class="rate" id="rateLine" hidden></p>
+    <button type="button" class="btn main" id="start">התחל להקשיב</button>
+    <button type="button" class="btn ghost" id="tap">סימון באצבע</button>
+    <div class="pill" id="ambient" data-level="quiet"><i></i><span id="ambientLabel">שקט — מוכן להקשבה</span></div>
+    <button type="button" class="demo" id="demo">הדגמה לפגישה · 45 שניות</button>
+    <section class="sum" id="sumCard" hidden>
+      <p class="badge">מצב הדגמה (סימולציה)</p>
+      <h2>רגע שקט</h2>
+      <p id="sumRates"></p>
+      <p id="sumTime"></p>
+      <button type="button" class="btn main" id="sumBack">חזרה לתרגול</button>
+    </section>
+    <div class="guide" id="guide" hidden>
+      <button type="button" class="btn quiet" id="hard">קשה לי</button>
+      <button type="button" class="btn quiet" id="stay">הישאר בקצב שלי</button>
+    </div>
+  </section>
+  <section id="more">
+    <div class="look">
+      <p>מראה הריאות</p>
+      <div class="chips">
+        <button type="button" class="chip" id="lookOrganic" aria-pressed="true">אורגני חם</button>
+        <button type="button" class="chip" id="lookHolo" aria-pressed="false">הולוגרמה רגועה</button>
+      </div>
+    </div>
+    <p class="privacy" id="privacy">עיבוד מקומי בלבד בדפדפן, ללא הקלטה או שליחת אודיו. התרגול נעצר אחרי 10 דקות, וגם כשהמסך נסתר.</p>
+  </section>
+</div>
+<script src="vendor/three/three.min.js"></script>
+<script src="vendor/three/RoomEnvironment.js"></script>
+<script src="vendor/three/GLTFLoader.js"></script>
+<script src="shazam-core.js"></script>
+<script src="breath-listen.js"></script>
+<script src="duet-session.js"></script>
+<script src="glb-guard.js"></script>
+<script src="meeting-demo.js"></script>
+<script src="lungs3d.js"></script>
+<script>
+(() => {
+"use strict";
+const $ = id => document.getElementById(id);
+const QUIET = "שקט — מוכן להקשבה";
+const NOISY = "יש רעש רקע — מומלץ סימון באצבע";
+const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const session = DuetSession.createDuetSession();
+const showcase = MeetingDemo.createMeetingDemo();
+let lungs = null;
+let demoOn = false, scripted = false, scriptedT = 0, demoT0 = 0;
+let audioCtx = null;
+let micGen = 0, mic = null;
+let liveT0 = performance.now() / 1000;
+let noteOverride = null;
+let look = "organic";
+
+function mountLungs() {
+  try {
+    lungs = LivingLungs3D.createLungScene($("gl"), {
+      reducedMotion: reduced,
+      preserve: /[?&]test/.test(location.search)
+    });
+    if (lungs) {
+      if (lungs.setMode) lungs.setMode(look);
+      if (lungs.bindControls) lungs.bindControls($("gl"), true);
+      if (lungs.setSway) lungs.setSway(!reduced);
+      if (lungs.view) lungs.view("front");
+    }
+  } catch (e) { lungs = null; }
+  document.body.dataset.lungs = lungs ? lungs.kind : "missing";
+  document.body.dataset.splash = "off";
+  if (lungs && lungs.loadArrayBuffer) loadPackagedGlb(lungs);
+  else document.body.dataset.glb = "absent";
+}
+requestAnimationFrame(mountLungs);
+
+async function loadPackagedGlb(scene) {
+  document.body.dataset.glb = "checking";
+  try {
+    const res = await fetch("lungs/manifest.json");
+    if (!res.ok) { document.body.dataset.glb = "absent"; return; }
+    const man = await res.json();
+    if (!man || man.hasGlb !== true) { document.body.dataset.glb = "absent"; return; }
+    const file = GlbGuard.allowLocalModelFile(man.file) ? man.file : null;
+    if (!file) { document.body.dataset.glb = "refused"; return; }
+    const model = await fetch("lungs/" + file);
+    if (!model.ok) { document.body.dataset.glb = "absent"; return; }
+    const buf = await model.arrayBuffer();
+    const verdict = GlbGuard.inspect(buf);
+    if (!verdict.ok) { document.body.dataset.glb = "refused"; return; }
+    await scene.loadArrayBuffer(buf, file);
+    document.body.dataset.glb = "loaded";
+    if (scene.view) scene.view("front");
+  } catch (e) {
+    document.body.dataset.glb = "absent";
+  }
+}
+
+function clock() { return scripted && !demoOn ? scriptedT : (performance.now() / 1000 - liveT0); }
+function demoClock() { return scripted ? scriptedT : (performance.now() / 1000 - demoT0); }
+function fmt(x) {
+  if (!Number.isFinite(x)) return "—";
+  const n = Math.round(x * 10) / 10;
+  return Number.isInteger(n) ? String(n) : n.toFixed(1);
+}
+function ensureCtx() {
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC) return null;
+  if (!audioCtx) audioCtx = new AC();
+  audioCtx.resume();
+  return audioCtx;
+}
+function setLook(next) {
+  look = next === "holo" ? "holo" : "organic";
+  document.body.dataset.look = look;
+  $("lookOrganic").setAttribute("aria-pressed", look === "organic" ? "true" : "false");
+  $("lookHolo").setAttribute("aria-pressed", look === "holo" ? "true" : "false");
+  if (lungs && lungs.setMode) lungs.setMode(look);
+}
+function setAmbient(level) {
+  const noisy = level === "moderate" || level === "loud";
+  $("ambient").dataset.level = noisy ? level : "quiet";
+  $("ambientLabel").textContent = noisy ? NOISY : QUIET;
+}
+function paintLive(st) {
+  document.body.dataset.phase = st.phase;
+  document.body.dataset.input = st.input || "";
+  document.body.dataset.holding = st.fingerDown ? "1" : "0";
+  const idle = st.phase === "idle";
+  $("badge").hidden = true;
+  $("sumCard").hidden = true;
+  $("start").hidden = !idle;
+  $("demo").hidden = !idle;
+  $("ambient").hidden = false;
+  $("guide").hidden = st.phase !== "guide";
+  $("tap").hidden = false;
+  $("tap").textContent = st.input === "tap" && !idle ? "החזיקו לשאיפה" : (st.suggestTap ? "עברו לסימון באצבע" : "סימון באצבע");
+  if (st.input === "mic" && !idle) setAmbient(st.ambient);
+  else if (idle) setAmbient("quiet");
+  let status = "";
+  if (noteOverride) status = noteOverride;
+  else if (st.stopReason === "hidden") status = "המסך נסגר, אז העצירה אוטומטית.";
+  else if (st.stopReason === "max-time") status = "הסשן הגיע ל־10 דקות ונעצר.";
+  else if (!idle && st.input === "tap" && st.phase === "listen") status = "החזיקו לשאיפה, שחררו לנשיפה.";
+  else if (!idle && st.input === "mic" && st.phase === "listen") {
+    if (st.listenMode === "calibrating") status = "מכייל רגע. נשמו כרגיל.";
+    else if (st.ambient === "moderate" || st.ambient === "loud") status = "הרעש מסביב מכסה. עדיף סימון באצבע.";
+    else if (st.suggestTap) status = "עוד לא ננעל קצב. אפשר לסמן באצבע.";
+    else if (st.listenMode === "follow") status = "שומע קצב. הריאות זזות איתו.";
+    else status = "מקשיב. נשמו כרגיל ליד המכשיר.";
+  } else if (st.phase === "guide") {
+    status = st.goal === "stay" ? "נשארים בקצב שנשמע." : "נושמים יחד, ומאטים בעדינות.";
+  }
+  $("status").hidden = status === "";
+  $("status").textContent = status;
+  const showRate = !idle && (Number.isFinite(st.detectedRate) || st.phase === "guide");
+  $("rateLine").hidden = !showRate;
+  if (showRate) {
+    const bits = [];
+    if (Number.isFinite(st.detectedRate)) bits.push("נשמע " + fmt(st.detectedRate));
+    if (st.phase === "guide") bits.push("עכשיו " + fmt(st.guideRate), "יעד " + fmt(st.targetRate));
+    $("rateLine").textContent = bits.join(" · ");
+  }
+  $("hard").textContent = st.edge ? "הקצה סומן" : "קשה לי";
+}
+function paintDemo(frame) {
+  document.body.dataset.phase = frame.done ? "summary" : "demo";
+  document.body.dataset.input = "simulation";
+  document.body.dataset.holding = "0";
+  $("badge").hidden = false;
+  $("badge").textContent = frame.badge;
+  $("start").hidden = true;
+  $("demo").hidden = true;
+  $("tap").hidden = true;
+  $("ambient").hidden = true;
+  $("guide").hidden = true;
+  $("status").hidden = false;
+  $("status").textContent = frame.done ? "ההדגמה הסתיימה" : frame.label;
+  $("rateLine").hidden = false;
+  $("rateLine").textContent = fmt(frame.rate) + " נשימות בדקה";
+  $("sumCard").hidden = !frame.done;
+  if (frame.summary) {
+    $("sumRates").textContent = "מ־" + frame.summary.startRate + " ל־" + frame.summary.endRate + " נשימות בדקה";
+    $("sumTime").textContent = frame.summary.durationSec + " שניות";
+  }
+  if (lungs) lungs.setExpansion(frame.expansion, frame.flow);
+}
+function stopMic() {
+  micGen++;
+  if (mic) { clearInterval(mic.iv); mic.stream.getTracks().forEach(t => t.stop()); mic = null; }
+}
+function endDemo() { demoOn = false; scripted = false; }
+function stopAll(why) {
+  forgetHold();
+  if (demoOn) {
+    endDemo();
+    noteOverride = why === "hidden" ? "המעקב נעצר כשהמסך נסתר." : null;
+    paintLive(session.state());
+    if (noteOverride) { $("status").hidden = false; $("status").textContent = noteOverride; }
+    return;
+  }
+  scripted = false;
+  stopMic();
+  session.stop();
+  noteOverride = why === "hidden" ? "המעקב נעצר כשהמסך נסתר."
+    : why === "denied" ? "אין גישה למיקרופון. אפשר לסמן כל נשימה באצבע."
+    : null;
+  paintLive(session.state());
+}
+function micRetryable(err) {
+  const name = err && err.name;
+  return name === "OverconstrainedError" || name === "NotSupportedError" || name === "TypeError";
+}
+async function micStart() {
+  const gen = ++micGen;
+  const ctx = ensureCtx();
+  if (!ctx || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { stopAll("denied"); return; }
+  let stream;
+  try {
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+    } catch (e) {
+      if (!micRetryable(e)) throw e;
+      stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    }
+  } catch (e) {
+    if (gen === micGen) stopAll("denied");
+    return;
+  }
+  if (gen !== micGen) { stream.getTracks().forEach(t => t.stop()); return; }
+  try { await ctx.resume(); }
+  catch (e) {
+    stream.getTracks().forEach(t => t.stop());
+    if (gen === micGen) stopAll("denied");
+    return;
+  }
+  if (gen !== micGen) { stream.getTracks().forEach(t => t.stop()); return; }
+  const an = ctx.createAnalyser();
+  an.fftSize = 2048;
+  an.smoothingTimeConstant = 0;
+  ctx.createMediaStreamSource(stream).connect(an);
+  const freq = new Float32Array(an.frequencyBinCount);
+  const iv = setInterval(() => {
+    if (gen !== micGen) return;
+    an.getFloatFrequencyData(freq);
+    const bands = BreathListen.bandsFromSpectrum(freq, ctx.sampleRate, an.fftSize);
+    const st = session.pushFrame({ t: clock(), breath: bands.breath, high: bands.high, broad: bands.broad });
+    if (st.phase === "idle") stopMic();
+    paintLive(st);
+  }, 100);
+  mic = { stream, iv };
+}
+function begin(which) {
+  endDemo();
+  stopMic();
+  scripted = false;
+  noteOverride = null;
+  liveT0 = performance.now() / 1000;
+  session.start(which, { goal: session.state().chosenGoal });
+  paintLive(session.state());
+  if (which === "mic") micStart();
+}
+function idleLungs() {
+  if (!lungs) return;
+  const t = performance.now() / 1000;
+  const e = reduced ? 0.42 : 0.34 + 0.18 * (0.5 + 0.5 * Math.sin(t * 0.7));
+  lungs.setExpansion(e, Math.cos(t * 0.7) > 0 ? 1 : -1);
+}
+function applyTick() {
+  if (demoOn) {
+    paintDemo(showcase.sample(Math.min(demoClock(), 45)));
+    return;
+  }
+  const before = session.state();
+  if (before.phase === "idle") {
+    idleLungs();
+    paintLive(before);
+    return;
+  }
+  const live = session.tick(clock());
+  if (live.phase === "idle") stopMic();
+  if (lungs) lungs.setExpansion(live.expansion, live.flow);
+  paintLive(live);
+}
+function loop() { requestAnimationFrame(loop); applyTick(); }
+loop();
+
+$("start").onclick = () => { ensureCtx(); begin("mic"); };
+$("demo").onclick = () => {
+  if (session.state().phase !== "idle") stopAll("stopped");
+  stopMic();
+  demoOn = true;
+  scripted = false;
+  demoT0 = performance.now() / 1000;
+  paintDemo(showcase.sample(0));
+};
+let holdPointer = null;
+let swallowedPointer = null;
+let swallowClick = false;
+let swallowTimer = 0;
+let swallowGen = 0;
+function armSwallowTimeout() {
+  const gen = swallowGen;
+  clearTimeout(swallowTimer);
+  swallowTimer = setTimeout(() => {
+    if (gen !== swallowGen || swallowedPointer !== null) return;
+    swallowClick = false;
+  }, 700);
+}
+function forgetHold() {
+  if (holdPointer === null) return;
+  const id = holdPointer;
+  holdPointer = null;
+  swallowedPointer = id;
+  swallowClick = true;
+  swallowGen++;
+  clearTimeout(swallowTimer);
+  const tap = $("tap");
+  if (tap && tap.hasPointerCapture && tap.hasPointerCapture(id)) {
+    try { tap.releasePointerCapture(id); } catch (err) {}
+  }
+}
+$("tap").addEventListener("pointerdown", e => {
+  if (e.pointerType === "mouse" && e.button !== 0) return;
+  if (holdPointer !== null && holdPointer !== e.pointerId) return;
+  if (swallowedPointer === e.pointerId) swallowedPointer = null;
+  if (holdPointer === e.pointerId && session.state().fingerDown) paintLive(session.abandonHold());
+  swallowGen++;
+  clearTimeout(swallowTimer);
+  swallowClick = true;
+  holdPointer = e.pointerId;
+  try { e.currentTarget.setPointerCapture(e.pointerId); } catch (err) {}
+  e.currentTarget.dataset.captured = "1";
+  const st = session.state();
+  if (st.phase === "idle") begin("tap");
+  else if (st.input === "mic" && st.phase === "listen") { stopMic(); session.useTap(); }
+  if (session.state().input === "tap") paintLive(session.holdDown(clock()));
+});
+function liftFinger(e) {
+  if (!e) return;
+  if (e.type === "lostpointercapture") {
+    if (holdPointer === null || e.pointerId !== holdPointer) return;
+    holdPointer = null;
+    if (session.state().fingerDown) paintLive(session.holdUp(clock()));
+    swallowedPointer = e.pointerId;
+    swallowClick = true;
+    swallowGen++;
+    clearTimeout(swallowTimer);
+    return;
+  }
+  if (holdPointer !== null && e.pointerId === holdPointer) {
+    holdPointer = null;
+    if (swallowedPointer === e.pointerId) swallowedPointer = null;
+    if (session.state().fingerDown) paintLive(session.holdUp(clock()));
+    if (e.type === "pointercancel") {
+      swallowGen++;
+      swallowClick = false;
+      clearTimeout(swallowTimer);
+      return;
+    }
+    swallowClick = true;
+    armSwallowTimeout();
+    return;
+  }
+  if (swallowedPointer !== null && e.pointerId === swallowedPointer) {
+    swallowedPointer = null;
+    if (e.type === "pointercancel") {
+      swallowGen++;
+      swallowClick = false;
+      clearTimeout(swallowTimer);
+      return;
+    }
+    swallowClick = true;
+    armSwallowTimeout();
+  }
+}
+$("tap").addEventListener("pointerup", liftFinger);
+$("tap").addEventListener("pointercancel", liftFinger);
+$("tap").addEventListener("lostpointercapture", liftFinger);
+window.addEventListener("pointerup", liftFinger);
+window.addEventListener("pointercancel", liftFinger);
+$("tap").addEventListener("click", e => {
+  if (swallowClick || holdPointer !== null || swallowedPointer !== null) {
+    if (holdPointer === null && swallowedPointer === null) {
+      swallowClick = false;
+      clearTimeout(swallowTimer);
+    }
+    e.preventDefault();
+    return;
+  }
+  const st = session.state();
+  if (st.phase === "idle") begin("tap");
+  else if (st.input === "mic" && st.phase === "listen") { stopMic(); session.useTap(); }
+  if (session.state().input === "tap") paintLive(session.tap(clock()));
+});
+$("stop").onclick = () => stopAll("stopped");
+$("sumBack").onclick = () => stopAll("stopped");
+$("hard").onclick = () => paintLive(session.hard(clock()));
+$("stay").onclick = () => paintLive(session.stay(clock()));
+$("lookOrganic").onclick = () => setLook("organic");
+$("lookHolo").onclick = () => setLook("holo");
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden && (demoOn || session.state().phase !== "idle")) stopAll("hidden");
+});
+
+function feed(frames) {
+  endDemo();
+  scripted = true;
+  noteOverride = null;
+  if (session.state().phase === "idle") session.start("mic");
+  let last = session.state();
+  for (const f of frames) {
+    scriptedT = f.t;
+    session.pushFrame(f);
+    last = session.tick(f.t);
+  }
+  if (lungs) lungs.setExpansion(last.expansion, last.flow);
+  paintLive(last);
+  return last;
+}
+window.__duet = {
+  session, showcase, feed, stopAll, setLook,
+  state: () => session.state(),
+  demoAt(t) {
+    if (session.state().phase !== "idle") session.stop();
+    stopMic();
+    demoOn = true;
+    scripted = true;
+    scriptedT = t;
+    const frame = showcase.sample(t);
+    paintDemo(frame);
+    return frame;
+  },
+  tapAt(t) {
+    endDemo();
+    scripted = true;
+    scriptedT = t;
+    if (session.state().phase === "idle") session.start("tap");
+    const st = session.tap(t);
+    paintLive(st);
+    return st;
+  },
+  holdAt(t, down) {
+    endDemo();
+    scripted = true;
+    scriptedT = t;
+    if (session.state().phase === "idle") session.start("tap");
+    const st = down ? session.holdDown(t) : session.holdUp(t);
+    paintLive(st);
+    return st;
+  },
+  setTime(t) { scripted = true; scriptedT = t; },
+  pump() {
+    applyTick();
+    const st = session.state();
+    return { phase: demoOn ? document.body.dataset.phase : st.phase, stopReason: st.stopReason, mic: !!mic, fingerDown: st.fingerDown };
+  },
+  lungStats() { return lungs && lungs.stats ? lungs.stats() : null; },
+  armMic() {
+    const track = { stopped: false, stop() { this.stopped = true; } };
+    mic = { stream: { getTracks: () => [track] }, iv: 0, track };
+    return track;
+  }
+};
+paintLive(session.state());
+})();
+</script>
+</body>
+</html>

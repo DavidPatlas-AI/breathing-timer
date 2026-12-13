@@ -1,0 +1,116 @@
+{
+  "suite": "duet-hold",
+  "passed": 27,
+  "failed": 0,
+  "total": 27,
+  "checks": [
+    {
+      "name": "finger down opens the inhale immediately",
+      "ok": true
+    },
+    {
+      "name": "the inhale keeps opening while the finger is down",
+      "ok": true
+    },
+    {
+      "name": "a gap with no release does not cut the inhale",
+      "ok": true
+    },
+    {
+      "name": "only the lift ends the inhale",
+      "ok": true
+    },
+    {
+      "name": "after the lift the lungs soften",
+      "ok": true
+    },
+    {
+      "name": "steady holds reach the Edge Coach",
+      "ok": true
+    },
+    {
+      "name": "held rhythm is about 12 per minute",
+      "ok": true
+    },
+    {
+      "name": "hard marks the edge and eases off",
+      "ok": true
+    },
+    {
+      "name": "a twitch shorter than a breath does not count as exhale",
+      "ok": true
+    },
+    {
+      "name": "an inhale at the exhale's instant is rejected",
+      "ok": true
+    },
+    {
+      "name": "an open inhale can be dropped",
+      "ok": true
+    },
+    {
+      "name": "a dropped exhale is left in place",
+      "ok": true
+    },
+    {
+      "name": "the replacement inhale is kept",
+      "ok": true
+    },
+    {
+      "name": "the recovered breath is a five second cycle",
+      "ok": true
+    },
+    {
+      "name": "a missed release does not invent an exhale",
+      "ok": true
+    },
+    {
+      "name": "the new inhale opens at that same moment",
+      "ok": true
+    },
+    {
+      "name": "the recovered holds reach about 12 per minute",
+      "ok": true
+    },
+    {
+      "name": "a finished breath is not dropped",
+      "ok": true
+    },
+    {
+      "name": "a press at the same instant keeps that inhale",
+      "ok": true
+    },
+    {
+      "name": "a later press keeps the five second breath",
+      "ok": true
+    },
+    {
+      "name": "one held breath is counted",
+      "ok": true
+    },
+    {
+      "name": "a missed release keeps the breath it already closed",
+      "ok": true
+    },
+    {
+      "name": "the next press does not stretch that breath away",
+      "ok": true
+    },
+    {
+      "name": "a press that cannot mark still keeps the open breath",
+      "ok": true
+    },
+    {
+      "name": "abandoning that press leaves the counted breath",
+      "ok": true
+    },
+    {
+      "name": "two short taps do not close a breath",
+      "ok": true
+    },
+    {
+      "name": "a real hold after an adopted inhale still counts",
+      "ok": true
+    }
+  ]
+}
