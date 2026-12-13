@@ -29,6 +29,9 @@ function memory() {
   check("a new day starts over", Today.read(s, next).seconds === 0);
   check("reset clears today", Today.reset(s, day).seconds === 0 && Today.read(s, day).seconds === 0);
   check("storage key is local", Today.KEY === "bos55-today-v1");
+  check("a denied microphone adds no practice", Today.credit(8, null) === 0);
+  check("practice is counted from the moment the mic is allowed", Today.credit(12, 5) === 7);
+  check("an immediate grant counts the whole session", Today.credit(9, 0) === 9);
 }
 
 {
@@ -48,6 +51,34 @@ function memory() {
   }
   check("a chosen calm target is handed to the Edge Coach", last.phase === "guide" && last.calmTarget === 6 && last.targetRate < 12 && last.targetRate >= 7);
   check("the coach does not jump the whole way in one clamp", last.targetRate > 6);
+}
+
+{
+  const s = createStage1Session({ BreathListen: BL, ShazamCore: SC });
+  const relax = Presets.byId("relax478");
+  const box = Presets.byId("box");
+  s.setCalm(relax.rate, relax.ratio, relax.id);
+  check("relax is selected by its own id", s.state().calmId === "relax478" && s.state().calmTarget === 6);
+  s.setCalm(box.rate, box.ratio, box.id);
+  check("box replaces relax even though both are 6 a minute", s.state().calmId === "box" && s.state().calmTarget === 6);
+  s.stop();
+  check("stopping clears the preset", s.state().calmId == null && s.state().calmTarget == null && s.state().chosenGoal === "slower");
+}
+
+{
+  const s = createStage1Session({ BreathListen: BL, ShazamCore: SC });
+  s.start("mic");
+  let last;
+  for (const f of BL.synthFrames("breath", { seconds: 36, bpm: 12 })) {
+    s.pushFrame(f);
+    last = s.tick(f.t);
+  }
+  last = s.stay(40);
+  check("staying with the heard pace is only this practice", last.goal === "stay" && last.chosenGoal === "slower");
+  s.stop();
+  check("stop returns to the chosen slower goal", s.state().goal === "slower" && s.state().calmTarget == null);
+  s.start("mic");
+  check("the next practice starts from the chosen goal", s.state().goal === "slower" && s.state().chosenGoal === "slower");
 }
 
 const failed = results.filter(r => !r.ok);

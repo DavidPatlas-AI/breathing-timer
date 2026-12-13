@@ -56,6 +56,7 @@ h1{margin:0;color:var(--ink);font-size:clamp(26px,7vw,34px);line-height:1.15;fon
   background:radial-gradient(120% 90% at 50% 28%,#5a2a6e 0%,#35184a 55%,#1f0f2e 100%);
   box-shadow:var(--shadow);transform:translateZ(0);
 }
+.stage,.stage canvas{touch-action:pan-y}
 .stage canvas{position:absolute;inset:0;width:100%!important;height:100%!important;display:block}
 .loader{
   position:absolute;inset:0;z-index:3;display:grid;place-items:center;align-content:center;gap:10px;
@@ -246,6 +247,7 @@ let micGen = 0, mic = null;
 let liveT0 = performance.now() / 1000;
 let noteOverride = null;
 let lived = { input: null, elapsed: 0 };
+let practiceFrom = null;
 let tapFromPointer = false;
 
 function dismissSplash() {
@@ -312,9 +314,13 @@ function ensureCtx() {
   return audioCtx;
 }
 function remember(st) {
-  if (st && st.phase !== "idle" && (st.input === "mic" || st.input === "tap")) {
-    lived = { input: st.input, elapsed: st.elapsed || 0 };
+  if (!st || st.phase === "idle") return;
+  if (st.input === "mic") {
+    if (practiceFrom == null) { lived = { input: null, elapsed: 0 }; return; }
+    lived = { input: "mic", elapsed: TodayRing.credit(st.elapsed || 0, practiceFrom) };
+    return;
   }
+  if (st.input === "tap") lived = { input: "tap", elapsed: st.elapsed || 0 };
 }
 function commitPractice() {
   if (lived.elapsed >= 1 && (lived.input === "mic" || lived.input === "tap")) {
@@ -337,10 +343,10 @@ function paintToday() {
 function paintChips() {
   const st = session.state();
   document.querySelectorAll("#presetList .chip").forEach(b => {
-    const on = b.dataset.preset === "stay" ? st.goal === "stay" && st.calmTarget == null : st.calmTarget === Number(b.dataset.rate);
+    const on = b.dataset.preset === "stay" ? st.chosenGoal === "stay" && st.calmId == null : st.calmId === b.dataset.preset;
     b.setAttribute("aria-pressed", on ? "true" : "false");
   });
-  const picked = CalmPresets.PRESETS.find(p => p.rate === st.calmTarget && st.goal !== "stay");
+  const picked = CalmPresets.byId(st.calmId);
   $("presetHint").textContent = picked ? picked.blurb : "לא חובה. היעד נשמר רק עד סוף התרגול הזה, בתוך 4 עד 20 נשימות בדקה.";
 }
 function renderPresets() {
@@ -354,7 +360,7 @@ function renderPresets() {
     b.textContent = p.label;
     b.onclick = () => {
       if (session.state().phase === "guide") return;
-      session.setCalm(p.rate, p.ratio);
+      session.setCalm(p.rate, p.ratio, p.id);
       paintChips();
     };
     box.appendChild(b);
@@ -391,7 +397,7 @@ function paintLive(st) {
   $("guide").hidden = st.phase !== "guide";
   $("tap").hidden = st.phase === "guide" && st.input !== "tap";
   $("tap").textContent = st.input === "tap" && !idle ? "לחצו בתחילת השאיפה" : (st.suggestTap ? "עברו לסימון באצבע" : "סימון באצבע");
-  if (st.input === "mic" && !idle) setAmbient(st.suggestTap ? "loud" : st.ambient);
+  if (st.input === "mic" && !idle) setAmbient(st.ambient);
   else if (idle) setAmbient("quiet");
   let status = "";
   let note = "תצוגה חיה";
@@ -403,7 +409,8 @@ function paintLive(st) {
     note = "סימון באצבע";
   } else if (!idle && st.input === "mic" && st.phase === "listen") {
     if (st.listenMode === "calibrating") { status = "מכייל רגע את הרעש. נשמו כרגיל."; note = "מכייל"; }
-    else if (st.listenMode === "fallback" || st.suggestTap) { status = "הרעש מסביב מכסה את הנשימה. עדיף סימון באצבע."; note = "רעש רקע"; setAmbient("loud"); }
+    else if (st.ambient === "moderate" || st.ambient === "loud") { status = "הרעש מסביב מכסה את הנשימה. עדיף סימון באצבע."; note = "רעש רקע"; }
+    else if (st.listenMode === "fallback" || st.suggestTap) { status = "עוד לא ננעל קצב. אפשר לסמן כל נשימה באצבע."; note = "מקשיב"; }
     else if (st.listenMode === "follow") { status = "שומע קצב. הריאות זזות איתו, בלי לדעת מה שאיפה ומה נשיפה."; note = "יחד עם הקצב שנשמע"; }
     else { status = "מקשיב. נשמו כרגיל ליד המכשיר."; note = "מקשיב"; }
   } else if (st.phase === "guide") {
@@ -519,6 +526,7 @@ async function micStart() {
     return;
   }
   if (gen !== micGen) { stream.getTracks().forEach(t => t.stop()); return; }
+  practiceFrom = session.state().elapsed || 0;
   await ctx.resume();
   const an = ctx.createAnalyser();
   an.fftSize = 2048;
@@ -539,11 +547,12 @@ async function micStart() {
 function begin(which) {
   endDemo();
   stopMic();
-  const goal = session.state().goal;
+  practiceFrom = null;
+  lived = { input: null, elapsed: 0 };
   scripted = false;
   noteOverride = null;
   liveT0 = performance.now() / 1000;
-  session.start(which, { goal });
+  session.start(which, { goal: session.state().chosenGoal });
   paintLive(session.state());
   if (which === "mic") micStart();
 }

@@ -1,10 +1,10 @@
 {
   "suite": "breath-listen + stage1 session",
   "file": "studio-v3/stage1-wow-5.5/breath-listen.test.cjs",
-  "at": "2026-12-13T12:27:34.566Z",
-  "passed": 39,
+  "at": "2026-12-13T12:37:19.514Z",
+  "passed": 41,
   "failed": 0,
-  "total": 39,
+  "total": 41,
   "checks": [
     {
       "name": "old estimator calls a 5s click metronome a 12/min breath",
@@ -156,6 +156,14 @@
     },
     {
       "name": "a pace already under 6/min is held instead of sped up",
+      "ok": true
+    },
+    {
+      "name": "that hold does not replace the chosen goal",
+      "ok": true
+    },
+    {
+      "name": "the next practice still eases down",
       "ok": true
     },
     {

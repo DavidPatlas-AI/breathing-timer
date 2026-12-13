@@ -131,6 +131,11 @@ with sync_playwright() as p:
     }""")
     ok("splash_dismissed", splash["gone"])
     ok("splash_does_not_cover_the_headline", splash["coversHeadline"] is False and splash["insideCard"])
+    touch = page.evaluate("""() => {
+      const c = document.querySelector('#gl canvas');
+      return c ? getComputedStyle(c).touchAction : '';
+    }""")
+    ok("lung_card_scrolls_vertically", touch == "pan-y")
     settle(page)
     page.screenshot(path=str(SHOTS / "01-idle-desktop.png"))
 
@@ -145,6 +150,14 @@ with sync_playwright() as p:
 
     page.evaluate("() => __wow.stopAll('stopped')")
     ok("stop_idle", page.evaluate("() => __wow.state().phase") == "idle")
+
+    quiet = page.evaluate("""() => {
+      const frames = BreathListen.synthFrames('quiet', {seconds: 36});
+      const st = __wow.feed(frames);
+      return { ambient: st.ambient, suggest: st.suggestTap, pill: document.getElementById('ambientLabel').textContent };
+    }""")
+    ok("quiet_wait_is_not_called_noise", quiet["suggest"] is True and quiet["ambient"] == "quiet" and quiet["pill"].strip() == "שקט — מוכן להקשבה")
+    page.evaluate("() => __wow.stopAll('stopped')")
 
     breath = page.evaluate("""() => {
       const frames = BreathListen.synthFrames('breath', {seconds: 36});

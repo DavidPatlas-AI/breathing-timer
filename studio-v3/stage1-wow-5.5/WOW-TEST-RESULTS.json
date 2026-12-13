@@ -1,7 +1,7 @@
 {
-  "passed": 42,
+  "passed": 44,
   "failed": 0,
-  "total": 42,
+  "total": 44,
   "errors": [],
   "checks": {
     "no_parent_paths": true,
@@ -24,9 +24,11 @@
     "lungs_mounted": true,
     "splash_dismissed": true,
     "splash_does_not_cover_the_headline": true,
+    "lung_card_scrolls_vertically": true,
     "spikes_do_not_guide": true,
     "noise_pill": true,
     "stop_idle": true,
+    "quiet_wait_is_not_called_noise": true,
     "breath_reaches_coach": true,
     "guide_is_labelled_experimental": true,
     "taps_reach_guide": true,

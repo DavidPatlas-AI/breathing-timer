@@ -30,8 +30,11 @@
     let taps = [], origin = null, guideAt = null, lastT = 0;
     let exp = 0.32, flow = 0, cue = null, lastListen = null;
     let stopReason = null, lastCycleStart = null, lastPh = null;
-    /* Optional calm target from a preset. Null keeps the original slower/stay plan. */
-    let calmTarget = null, calmRatio = null;
+    /* chosenGoal is what the person picked. goal can flip to "stay" for this
+       practice only (floor hold, or "הישאר בקצב שלי") and must not leak forward.
+       A preset lasts until this practice ends. */
+    let chosenGoal = "slower";
+    let calmTarget = null, calmRatio = null, calmId = null;
 
     function tapIntervals() {
       const iv = [];
@@ -69,7 +72,7 @@
         targetRate: st ? st.target : null,
         edge: st ? st.edge : null,
         holding: st ? st.holding : false,
-        calmTarget, calmRatio,
+        calmTarget, calmRatio, calmId, chosenGoal,
         inhaleSec: lastPh ? lastPh.inhaleSec : null,
         exhaleSec: lastPh ? lastPh.exhaleSec : null,
         progress: lastPh ? lastPh.progress : null,
@@ -102,14 +105,16 @@
     function beginGuide(rate, ratio, t) {
       if (phase !== "listen" || !Number.isFinite(rate)) return;
       if (input === "mic" && exp > 0.22) return;
-      let plan = goal === "stay"
+      let plan = chosenGoal === "stay"
         ? SC.planTarget({ rate }, "stay")
         : SC.planTarget({ rate }, "slower", calmTarget != null ? { targetRate: calmTarget } : {});
       /* planTarget's slower profile never goes under 6/min, so a heard pace
-         below that floor would be guided upward. Hold it instead. */
-      if (goal !== "stay" && plan.targetRate >= plan.startRate - 0.001) {
+         below that floor would be guided upward. Hold it for this practice only. */
+      if (chosenGoal !== "stay" && plan.targetRate >= plan.startRate - 0.001) {
         goal = "stay";
         plan = SC.planTarget({ rate }, "stay");
+      } else {
+        goal = chosenGoal;
       }
       const ratioArg = calmRatio != null ? calmRatio : (ratio || 1.3);
       coach = SC.createCoach({
@@ -132,7 +137,8 @@
       origin = null;
       phase = "listen";
       input = which;
-      goal = cfg.goal === "stay" ? "stay" : "slower";
+      if (cfg.goal === "stay" || cfg.goal === "slower") chosenGoal = cfg.goal;
+      goal = chosenGoal;
       learner = SC.createRhythmLearner({ cycles: 3 });
       if (which === "mic") listener = BL.createBreathListener();
       if (which === "demo") {
@@ -151,18 +157,23 @@
     function stop() {
       if (phase !== "idle") stopReason = "stopped";
       halt();
+      calmTarget = null;
+      calmRatio = null;
+      calmId = null;
+      goal = chosenGoal;
       return snapshot();
     }
     function setGoal(g) {
       if (phase === "guide") return snapshot();
-      if (g === "stay" || g === "slower") goal = g;
+      if (g === "stay" || g === "slower") { chosenGoal = g; goal = g; }
       return snapshot();
     }
-    function setCalm(target, ratio) {
+    function setCalm(target, ratio, id) {
       if (phase === "guide") return snapshot();
       calmTarget = Number.isFinite(target) ? target : null;
       calmRatio = Number.isFinite(ratio) ? ratio : null;
-      if (calmTarget != null) goal = "slower";
+      calmId = calmTarget != null && typeof id === "string" ? id : null;
+      if (calmTarget != null) { chosenGoal = "slower"; goal = "slower"; }
       return snapshot();
     }
     function useTap() {
@@ -251,6 +262,7 @@
       return snapshot();
     }
     function stay(t) {
+      /* This practice only. The next one returns to chosenGoal. */
       goal = "stay";
       if (!coach) return snapshot();
       const rate = coach.state().rate;

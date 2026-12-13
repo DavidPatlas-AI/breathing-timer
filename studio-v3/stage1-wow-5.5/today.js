@@ -41,7 +41,14 @@
     return write(storage, 0, date);
   }
 
-  const api = { KEY, GOAL, dayKey, read, add, reset };
+  /* grantedAt is the session elapsed when the microphone was actually allowed.
+     Null means the prompt never succeeded, so none of that wait is practice. */
+  function credit(elapsed, grantedAt) {
+    if (grantedAt == null || !Number.isFinite(grantedAt) || !Number.isFinite(elapsed)) return 0;
+    return Math.max(0, elapsed - grantedAt);
+  }
+
+  const api = { KEY, GOAL, dayKey, read, add, reset, credit };
   g.TodayRing = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;
 })(typeof globalThis !== "undefined" ? globalThis : this);

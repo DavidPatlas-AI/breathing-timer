@@ -379,18 +379,35 @@
     /* camera orbit (custom, no external controls) */
     const orbit = { theta: 0, phi: Math.PI / 2, dist: 8.4, tTheta: 0, tPhi: Math.PI / 2, tDist: 8.4, target: new T.Vector3(0, -.05, 0) };
     const H = [], on = (t, f, o) => H.push([t, f, o]); let drag = null; const pointers = new Map(); let pinch0 = null;
+    let allowPanY = false;
     on("pointerdown", e => {
-      e.preventDefault();
-      try { e.currentTarget.setPointerCapture(e.pointerId); } catch (_) {}
+      if (!allowPanY) {
+        e.preventDefault();
+        try { e.currentTarget.setPointerCapture(e.pointerId); } catch (_) {}
+      }
       pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-      drag = { x: e.clientX, y: e.clientY }; state.userMoved = true;
+      drag = { x: e.clientX, y: e.clientY, axis: null };
+      if (!allowPanY) state.userMoved = true;
     });
     on("pointermove", e => {
       if (!pointers.has(e.pointerId)) return;
-      e.preventDefault();
       pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-      if (pointers.size === 2) { const [a, b] = [...pointers.values()]; const d = Math.hypot(a.x - b.x, a.y - b.y); if (pinch0) orbit.tDist = Math.min(12, Math.max(3.2, orbit.tDist * pinch0 / d)); pinch0 = d; return; }
-      if (!drag) return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag = { x: e.clientX, y: e.clientY };
+      if (pointers.size === 2) {
+        if (!allowPanY) e.preventDefault();
+        const [a, b] = [...pointers.values()]; const d = Math.hypot(a.x - b.x, a.y - b.y); if (pinch0) orbit.tDist = Math.min(12, Math.max(3.2, orbit.tDist * pinch0 / d)); pinch0 = d; return;
+      }
+      if (!drag) return;
+      const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+      if (allowPanY && !drag.axis) {
+        if (Math.hypot(dx, dy) < 10) return;
+        drag.axis = Math.abs(dx) > Math.abs(dy) ? "turn" : "scroll";
+        if (drag.axis === "scroll") return;
+        try { e.currentTarget.setPointerCapture(e.pointerId); } catch (_) {}
+      }
+      if (allowPanY && drag.axis === "scroll") return;
+      e.preventDefault();
+      drag.x = e.clientX; drag.y = e.clientY;
+      state.userMoved = true;
       orbit.tTheta -= dx * .008; orbit.tPhi = Math.min(2.6, Math.max(.5, orbit.tPhi - dy * .006));
     }, { passive: false });
     let lastTap = 0, tap0 = null;
@@ -401,14 +418,23 @@
     });
     const up = e => { pointers.delete(e.pointerId); if (pointers.size < 2) pinch0 = null; if (!pointers.size) drag = null; };
     on("pointerup", up); on("pointercancel", up);
-    // iOS Safari: block page scroll / page-zoom while interacting with the lungs
+    /* A sideways drag turns the lungs. A vertical swipe or wheel keeps scrolling the page. */
     on("touchmove", e => e.preventDefault(), { passive: false });
-    on("wheel", e => { e.preventDefault(); orbit.tDist = Math.min(12, Math.max(3.2, orbit.tDist * (1 + Math.sign(e.deltaY) * .08))); }, { passive: false });
+    on("wheel", e => {
+      if (allowPanY && !e.ctrlKey && Math.abs(e.deltaY) >= Math.abs(e.deltaX)) return;
+      e.preventDefault();
+      orbit.tDist = Math.min(12, Math.max(3.2, orbit.tDist * (1 + Math.sign(e.deltaY || e.deltaX) * .08)));
+    }, { passive: false });
     on("keydown", e => { const k = { ArrowLeft: [.12, 0], ArrowRight: [-.12, 0], ArrowUp: [0, -.08], ArrowDown: [0, .08] }[e.key]; if (k) { e.preventDefault(); orbit.tTheta += k[0]; orbit.tPhi = Math.min(2.6, Math.max(.5, orbit.tPhi + k[1])); state.userMoved = true; } if (e.key === "+" || e.key === "=") orbit.tDist = Math.max(3.2, orbit.tDist * .9); if (e.key === "-") orbit.tDist = Math.min(12, orbit.tDist * 1.1); });
     let bound = null;   // the element that takes drags, pinches and keys (the canvas, or a page area over it)
     function bindControls(x, panY) { // panY: vertical swipes keep scrolling the page, sideways ones turn the lungs
-      if (bound) H.forEach(([t, f, o]) => bound.removeEventListener(t, f, o)); bound = x || null; if (!bound) return;
-      bound.style.touchAction = panY ? "pan-y" : "none"; H.forEach(([t, f, o]) => { if (!(panY && t === "touchmove")) bound.addEventListener(t, f, o); }); }
+      if (bound) { H.forEach(([t, f, o]) => bound.removeEventListener(t, f, o)); bound.style.touchAction = ""; }
+      allowPanY = !!panY;
+      bound = x || null; if (!bound) return;
+      const action = allowPanY ? "pan-y" : "none";
+      bound.style.touchAction = action;
+      renderer.domElement.style.touchAction = action;
+      H.forEach(([t, f, o]) => { if (!(allowPanY && t === "touchmove")) bound.addEventListener(t, f, o); }); }
     bindControls(renderer.domElement);
 
     /* sizing */

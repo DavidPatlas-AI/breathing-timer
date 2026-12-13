@@ -195,6 +195,14 @@ function legacyOpened(kind) {
     last = s.tick(f.t);
   }
   check("a pace already under 6/min is held instead of sped up", last.phase === "guide" && last.goal === "stay" && last.targetRate <= last.detectedRate + 0.05);
+  check("that hold does not replace the chosen goal", last.chosenGoal === "slower");
+  s.stop();
+  s.start("mic");
+  for (const f of BL.synthFrames("breath", { seconds: 36, bpm: 12 })) {
+    s.pushFrame(f);
+    last = s.tick(f.t);
+  }
+  check("the next practice still eases down", last.phase === "guide" && last.goal === "slower" && last.targetRate < 12 && last.targetRate > 6);
 }
 {
   const s = createStage1Session({ BreathListen: BL, ShazamCore: SC });
