@@ -77,6 +77,46 @@ const check = (name, ok) => results.push({ name, ok: !!ok });
   check("the recovered holds reach about 12 per minute", st.phase === "guide" && Math.abs(st.detectedRate - 12) < 0.8);
 }
 
+{
+  const L = global.ShazamCore.createRhythmLearner();
+  L.mark("in", 0);
+  L.mark("out", 2);
+  L.mark("in", 5);
+  check("a finished breath is not dropped", L.dropTrailingIn() === false && L.cycles().length === 1 && Math.abs(L.cycles()[0].period - 5) < 0.01);
+  const again = L.openInhale(5);
+  check("a press at the same instant keeps that inhale", again.adopted === true && again.t === 5 && L.cycles().length === 1);
+  const later = L.openInhale(12);
+  const periods = L.cycles().map(c => c.period);
+  check("a later press keeps the five second breath", later.ok === true && later.sealed === true && periods.length === 1 && Math.abs(periods[0] - 5) < 0.01);
+}
+
+{
+  const s = createDuetSession();
+  s.start("tap");
+  s.holdDown(0);
+  s.holdUp(2);
+  s.holdDown(5);
+  check("one held breath is counted", s.state().breaths >= 1);
+  const kept = s.abandonHold();
+  check("a missed release keeps the breath it already closed", kept.fingerDown === false && kept.breaths >= 1);
+  s.holdDown(12);
+  s.holdUp(14);
+  check("the next press does not stretch that breath away", s.state().breaths >= 1);
+}
+
+{
+  const s = createDuetSession();
+  s.start("tap");
+  s.holdDown(0);
+  s.holdUp(2);
+  s.holdDown(5);
+  s.holdUp(5.2);
+  const adopted = s.holdDown(5.5);
+  check("a press that cannot mark still keeps the open breath", adopted.fingerDown === true && adopted.breaths >= 1);
+  const missed = s.abandonHold();
+  check("abandoning that press leaves the counted breath", missed.breaths >= 1 && missed.fingerDown === false);
+}
+
 const failed = results.filter(r => !r.ok);
 const out = { suite: "duet-hold", passed: results.length - failed.length, failed: failed.length, total: results.length, checks: results };
 fs.writeFileSync(path.join(__dirname, "HOLD-RESULTS.json"), JSON.stringify(out, null, 2));

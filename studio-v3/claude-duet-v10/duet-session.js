@@ -31,7 +31,7 @@
     let taps = [], origin = null, guideAt = null, lastT = 0;
     let exp = 0.32, flow = 0, cue = null, lastListen = null;
     let stopReason = null, lastCycleStart = null, lastPh = null;
-    let fingerDown = false, holdAnchor = null, prevTick = null;
+    let fingerDown = false, holdAnchor = null, prevTick = null, ownsInhale = false;
     /* chosenGoal is what the person picked. goal can flip to "stay" for this
        practice only (floor hold, or "הישאר בקצב שלי") and must not leak forward.
        A preset lasts until this practice ends. */
@@ -100,7 +100,7 @@
     function halt() {
       phase = "idle"; input = null; coach = null; demo = null; listener = null; learner = null;
       taps = []; guideAt = null; lastListen = null; lastPh = null; lastCycleStart = null;
-      exp = 0.32; flow = 0; cue = null; fingerDown = false; holdAnchor = null; prevTick = null;
+      exp = 0.32; flow = 0; cue = null; fingerDown = false; holdAnchor = null; prevTick = null; ownsInhale = false;
     }
     function guard(t) {
       if (!Number.isFinite(t)) return false;
@@ -197,6 +197,7 @@
       taps = [];
       fingerDown = false;
       holdAnchor = null;
+      ownsInhale = false;
       return snapshot();
     }
     function easeToward(t, target, tau) {
@@ -208,10 +209,20 @@
       if (!guard(t)) return snapshot();
       const prev = holdAnchor;
       fingerDown = true;
-      holdAnchor = t;
-      if (learner) learner.mark("in", t);
-      if (phase === "guide" && coach && prev != null) {
-        const period = t - prev;
+      let anchor = t;
+      let sealed = false;
+      ownsInhale = false;
+      if (learner) {
+        const claimed = learner.openInhale
+          ? learner.openInhale(t)
+          : { ok: learner.mark("in", t), t, adopted: false };
+        ownsInhale = !!(claimed && claimed.ok && !claimed.adopted);
+        sealed = !!(claimed && claimed.sealed);
+        if (claimed && claimed.ok && claimed.adopted && Number.isFinite(claimed.t)) anchor = claimed.t;
+      }
+      holdAnchor = anchor;
+      if (phase === "guide" && coach && prev != null && ownsInhale && !sealed) {
+        const period = anchor - prev;
         if (period >= 3 && period <= 15) coach.reportCycle(period, t - guideAt);
       }
       exp = Math.max(exp, 0.74);
@@ -226,16 +237,18 @@
     function abandonHold() {
       if (!fingerDown) return snapshot();
       fingerDown = false;
-      if (learner && learner.dropTrailingIn) learner.dropTrailingIn();
+      if (ownsInhale && learner && learner.dropTrailingIn) learner.dropTrailingIn();
+      ownsInhale = false;
       holdAnchor = null;
       if (phase !== "guide") { cue = "out"; flow = -1; }
       return snapshot();
     }
     function holdUp(t) {
       if (!fingerDown) return snapshot();
-      if (input !== "tap") { fingerDown = false; return snapshot(); }
-      if (!guard(t)) { fingerDown = false; return snapshot(); }
+      if (input !== "tap") { fingerDown = false; ownsInhale = false; return snapshot(); }
+      if (!guard(t)) { fingerDown = false; ownsInhale = false; return snapshot(); }
       fingerDown = false;
+      ownsInhale = false;
       if (learner && holdAnchor != null && t - holdAnchor >= 0.35) learner.mark("out", t);
       if (phase !== "guide") { cue = "out"; flow = -1; }
       return snapshot();

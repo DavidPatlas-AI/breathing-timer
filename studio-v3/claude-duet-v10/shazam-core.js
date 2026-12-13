@@ -57,13 +57,40 @@
       };
     }
     function lastCycle() { const c = cycles(); return c[c.length - 1] || null; }
+    function trailingInClosesCycle() {
+      if (marks.length < 3) return false;
+      const [a, b, c] = marks.slice(-3);
+      if (a.kind !== "in" || b.kind !== "out" || c.kind !== "in") return false;
+      const period = c.t - a.t, inhale = b.t - a.t;
+      return period >= LIMITS.minPeriod && period <= LIMITS.maxPeriod && inhale >= 0.5 && period - inhale >= 0.5;
+    }
+    /* Drop only an inhale that has not already closed a breath. */
     function dropTrailingIn() {
       const last = marks[marks.length - 1];
-      if (!last || last.kind !== "in") return false;
+      if (!last || last.kind !== "in" || trailingInClosesCycle()) return false;
       marks.pop();
       return true;
     }
-    return { mark, pattern, cycles, lastCycle, reset, dropTrailingIn, count: () => marks.length, marks: () => marks.slice() };
+    /* Record an inhale. An older open inhale that already closed a breath stays;
+       a later press continues after a seal too short to count as its own breath. */
+    function openInhale(t) {
+      if (!Number.isFinite(t) || t < 0) return { ok: false, t };
+      if (mark("in", t)) return { ok: true, t, adopted: false };
+      const last = marks[marks.length - 1];
+      if (!last || last.kind !== "in") return { ok: false, t };
+      if (!(t > last.t)) return { ok: true, t: last.t, adopted: true };
+      if (t - last.t > 15) {
+        marks = [{ kind: "in", t }];
+        return { ok: true, t, adopted: false };
+      }
+      const seal = last.t + 0.35;
+      if (t - seal < 0.35) return { ok: true, t: last.t, adopted: true };
+      marks.push({ kind: "out", t: seal });
+      marks.push({ kind: "in", t });
+      if (marks.length > 40) marks = marks.slice(-40);
+      return { ok: true, t, adopted: false, sealed: true };
+    }
+    return { mark, pattern, cycles, lastCycle, reset, dropTrailingIn, openInhale, count: () => marks.length, marks: () => marks.slice() };
   }
 
   /* ---------- 2. Goals: practice profiles (not medical prescriptions) ---------- */
