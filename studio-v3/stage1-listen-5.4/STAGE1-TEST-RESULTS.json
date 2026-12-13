@@ -1,7 +1,7 @@
 {
-  "passed": 26,
+  "passed": 27,
   "failed": 0,
-  "total": 26,
+  "total": 27,
   "errors": [],
   "checks": {
     "headline_hebrew": true,
@@ -21,6 +21,7 @@
     "guided_rate_is_labelled_experimental": true,
     "taps_reach_guide_near_12": true,
     "keyboard_can_mark_tap_breaths": true,
+    "cancelled_press_does_not_drop_the_next_mark": true,
     "time_cap_releases_the_microphone": true,
     "mic_denial_is_not_retried": true,
     "phone_headline_in_first_screen": true,

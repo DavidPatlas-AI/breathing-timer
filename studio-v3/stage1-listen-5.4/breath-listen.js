@@ -265,20 +265,19 @@
       const recent = iv.slice(-6);
       const c = cv(recent), m = percentile(recent, 0.5);
       if (c > o.cvMax) return null;
-      /* Inhale and exhale both audible, and not the same length: the gaps
-         alternate, and each pair is one breath. A slow pair can be 3 s + 4 s,
-         which is inside the legal range, so it must be summed before the
-         single-gap rule below accepts the half-cycle as a whole breath.
-         Evenly spaced humps are left alone: they are indistinguishable from
-         a faster single breath. */
+      /* Alternating gaps can be one breath with two humps, or two uneven
+         breaths. Fold only when the short gap is too brief to be a breath on
+         its own (under 3 s). If both gaps are long enough to be breaths,
+         do not pick a rate: halving or doubling would both be a guess. */
       if (recent.length >= 4) {
         const odds = [], evens = [];
         recent.forEach((g, i) => (i % 2 ? evens : odds).push(g));
         if (odds.length >= 2 && evens.length >= 2 && cv(odds) <= o.cvMax && cv(evens) <= o.cvMax) {
           const a = percentile(odds, 0.5), b = percentile(evens, 0.5);
-          const sum = a + b;
+          const sum = a + b, short = Math.min(a, b);
           const rel = Math.abs(a - b) / Math.max(a, b, 1e-6);
-          if (rel >= 0.25 && sum >= LIMITS.minPeriod && sum <= LIMITS.maxPeriod) return sum;
+          if (rel >= 0.25 && short < LIMITS.minPeriod && sum >= LIMITS.minPeriod && sum <= LIMITS.maxPeriod) return sum;
+          if (rel >= 0.25 && short >= LIMITS.minPeriod) return null;
         }
       }
       if (m >= LIMITS.minPeriod && m <= LIMITS.maxPeriod) return m;
@@ -376,7 +375,15 @@
         if (near) candidate = { period: (near.period + pInt) / 2, score: near.score };
       }
       if (candidate) { locked = candidate; lockBad = 0; }
-      else if (locked) { lockBad += dt; if (lockBad > o.lockHold) locked = null; }
+      else if (locked) {
+        lockBad += dt;
+        if (lockBad > o.lockHold) {
+          locked = null;
+          /* A half-gap saved before the dropout must not pair with the next one. */
+          intervals._acc = 0;
+          intervals._counted = intervals._seq || 0;
+        }
+      }
 
       /* Count a breath when a new gap, or a pair of half-gaps, matches the
          locked period. `_seq` keeps growing after the array is trimmed to 12,

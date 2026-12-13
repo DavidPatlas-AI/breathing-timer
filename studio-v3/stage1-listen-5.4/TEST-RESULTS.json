@@ -1,10 +1,10 @@
 {
   "suite": "breath-listen + stage1 session",
   "file": "studio-v3/stage1-listen-5.4/breath-listen.test.cjs",
-  "at": "2026-12-13T12:10:05.703Z",
-  "passed": 39,
+  "at": "2026-12-13T12:18:30.979Z",
+  "passed": 41,
   "failed": 0,
-  "total": 39,
+  "total": 41,
   "checks": [
     {
       "name": "old estimator calls a 5s click metronome a 12/min breath",
@@ -83,11 +83,19 @@
       "ok": true
     },
     {
-      "name": "a slow inhale and exhale still count as one breath",
+      "name": "a slow double hump stays one breath, not two",
+      "ok": true
+    },
+    {
+      "name": "uneven single breaths are not folded to half rate",
       "ok": true
     },
     {
       "name": "breath reports keep coming after the gap list is trimmed",
+      "ok": true
+    },
+    {
+      "name": "after a dropout, reported breaths stay one cycle long",
       "ok": true
     },
     {

@@ -92,6 +92,20 @@ with sync_playwright() as p:
     keyed = page.evaluate("() => __bos54.state()")
     ok("keyboard_can_mark_tap_breaths", keyed["input"] == "tap" and keyed["breaths"] >= 3)
 
+    page.evaluate("() => __bos54.stopAll('stopped')")
+    page.locator("#tap").click()
+    released = page.evaluate("""() => {
+      __bos54.setTime(5);
+      const el = document.getElementById('tap');
+      const r = el.getBoundingClientRect();
+      el.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true, clientX: r.left + 12, clientY: r.top + 12, pointerId: 1, pointerType: 'touch', button: 0, buttons: 1 }));
+      el.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, cancelable: true, clientX: 2, clientY: 2, pointerId: 1, pointerType: 'touch', button: 0, buttons: 0 }));
+      __bos54.setTime(8);
+      el.click();
+      return __bos54.state();
+    }""")
+    ok("cancelled_press_does_not_drop_the_next_mark", released["input"] == "tap" and released["breaths"] >= 1)
+
     capped = page.evaluate("""() => {
       __bos54.stopAll('stopped');
       __bos54.setTime(0);

@@ -356,10 +356,21 @@ $("tap").onclick = () => {
   else if (st.input === "mic" && st.phase === "listen") { stopMic(); paint(session.useTap()); }
   else if (!fromPointer) markTap();
 };
+function pointerInsideTap(e) {
+  const r = $("tap").getBoundingClientRect();
+  return e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
+}
 $("tap").addEventListener("pointerdown", e => {
   if (e.pointerType === "mouse" && e.button !== 0) return;
-  if (markTap()) tapFromPointer = true;
+  if (markTap()) {
+    tapFromPointer = true;
+    try { $("tap").setPointerCapture(e.pointerId); } catch (err) {}
+  }
 });
+$("tap").addEventListener("pointerup", e => {
+  if (tapFromPointer && !pointerInsideTap(e)) tapFromPointer = false;
+});
+$("tap").addEventListener("pointercancel", () => { tapFromPointer = false; });
 document.querySelectorAll("[data-goal]").forEach(b => b.onclick = () => { if (session.state().phase !== "guide") paint(session.setGoal(b.dataset.goal)); });
 $("hard").onclick = () => paint(session.hard(clock()));
 $("stay").onclick = () => paint(session.stay(clock()));

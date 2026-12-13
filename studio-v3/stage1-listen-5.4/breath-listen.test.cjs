@@ -81,7 +81,25 @@ function legacyOpened(kind) {
 }
 {
   const s = replay("double", { bpm: 8, seconds: 56 });
-  check("a slow inhale and exhale still count as one breath", s.last.mode === "follow" && Math.abs(s.last.rate - 8) <= 1 && s.last.rate < 12);
+  check("a slow double hump stays one breath, not two", s.last.mode === "follow" && Math.abs(s.last.rate - 8) <= 1 && s.last.rate < 12);
+}
+{
+  const times = [];
+  let at = 1, long = false;
+  while (at < 48) { times.push(at); at += long ? 6 : 4; long = !long; }
+  const frames = [];
+  for (let t = 0; t <= 48; t = Math.round((t + 0.1) * 1000) / 1000) {
+    let breath = 0.004;
+    for (const c of times) {
+      const d = Math.abs(t - c);
+      if (d < 0.85) breath += 0.05 * (0.5 + 0.5 * Math.cos(Math.PI * d / 0.85));
+    }
+    frames.push({ t, breath, high: 0.001, broad: breath });
+  }
+  const L = BL.createBreathListener();
+  let last = null;
+  for (const f of frames) last = L.push(f);
+  check("uneven single breaths are not folded to half rate", last.rate == null || last.rate > 9);
 }
 {
   const L = BL.createBreathListener();
@@ -90,6 +108,20 @@ function legacyOpened(kind) {
     if (L.push(f).newBreath) reports++;
   }
   check("breath reports keep coming after the gap list is trimmed", reports >= 14);
+}
+{
+  const L = BL.createBreathListener();
+  const first = BL.synthFrames("double", { bpm: 12, seconds: 24 });
+  const quiet = [];
+  for (let t = 24.1; t < 30; t = Math.round((t + 0.1) * 1000) / 1000) quiet.push({ t, breath: 0.004, high: 0.001, broad: 0.004 });
+  const second = BL.synthFrames("double", { bpm: 12, seconds: 28 }).map(f => ({ ...f, t: Math.round((f.t + 30) * 1000) / 1000 }));
+  const intervals = [];
+  let last = null;
+  for (const f of first.concat(quiet, second)) {
+    last = L.push(f);
+    if (f.t >= 30 && last.newBreath && last.lastInterval != null) intervals.push(last.lastInterval);
+  }
+  check("after a dropout, reported breaths stay one cycle long", last.mode === "follow" && Math.abs(last.rate - 12) <= 1 && intervals.length >= 2 && intervals.every(x => x > 3.5 && x < 6.5));
 }
 {
   const s = replay("breath", { bpm: 10, seconds: 40, amp: 0.00008, floor: 0.000006 });
