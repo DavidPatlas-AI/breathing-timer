@@ -6,6 +6,11 @@
   NODE_VERSION = "22"
 
 [[headers]]
+  for = "/sw.js"
+  [headers.values]
+    Cache-Control = "no-cache"
+
+[[headers]]
   for = "/models/*"
   [headers.values]
     X-Content-Type-Options = "nosniff"

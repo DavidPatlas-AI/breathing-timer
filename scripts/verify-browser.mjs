@@ -144,7 +144,21 @@ try {
       const buf = await res.arrayBuffer();
       return { status: res.status, bytes: buf.byteLength, url: res.url };
     });
+    const shell = await page.evaluate(async () => {
+      const manifestRes = await fetch("./manifest.webmanifest");
+      const swRes = await fetch("./sw.js");
+      const manifest = await manifestRes.json();
+      return {
+        manifest: manifestRes.status,
+        sw: swRes.status,
+        name: manifest.name,
+        dir: manifest.dir,
+        lang: manifest.lang,
+      };
+    });
+    report.shell = shell;
     const shot = await shoot(page, viewport.name);
+    if (viewport.width === 390) report.screenshots.push(await shoot(page, "home"));
     report.screenshots.push(shot);
     report.viewports[viewport.name] = { meshes, aboveFold, glbBody, consoleErrors, pageErrors, failed, httpErrors, external, glbResponses };
     report.meshes = meshes;
@@ -185,9 +199,32 @@ try {
   await mobile.waitForTimeout(400);
   const guideShot = await shoot(mobile, "stage1-iphone12-guide");
   report.screenshots.push(guideShot);
+  const sessionShot = await shoot(mobile, "session-safety");
+  report.screenshots.push(sessionShot);
   const guideText = await mobile.locator("#ring-label").textContent();
-  report.viewports.guide = { ring: guideText };
-  await mobile.getByRole("button", { name: "פרטיות" }).click();
+  const safetyVisible = await mobile.getByRole("button", { name: "איני מרגיש/ה טוב" }).isVisible();
+  report.viewports.guide = { ring: guideText, safetyVisible };
+  await mobile.getByRole("button", { name: "איני מרגיש/ה טוב" }).click();
+  const safetyShot = await shoot(mobile, "safety-sheet");
+  report.screenshots.push(safetyShot);
+  await mobile.getByRole("button", { name: "הבנתי, אני נח/ה" }).click();
+  await mobile.getByRole("button", { name: "תרגילים" }).click();
+  const exercisesShot = await shoot(mobile, "exercises");
+  report.screenshots.push(exercisesShot);
+  await mobile.getByRole("button", { name: "רגיעה 4-6" }).click();
+  await mobile.getByRole("button", { name: "בוא נתכוונן ביחד" }).click();
+  await mobile.waitForTimeout(1200);
+  await mobile.getByRole("button", { name: "עצור" }).click();
+  const summaryShot = await shoot(mobile, "summary");
+  report.screenshots.push(summaryShot);
+  await mobile.getByRole("button", { name: "היסטוריה" }).click();
+  const historyShot = await shoot(mobile, "history");
+  report.screenshots.push(historyShot);
+  await mobile.getByRole("button", { name: "הגדרות" }).click();
+  const settingsShot = await shoot(mobile, "settings");
+  report.screenshots.push(settingsShot);
+  report.consoleErrors.push(...listenErrors);
+  await mobile.getByRole("button", { name: "פרטיות", exact: true }).click();
   const credit = await mobile.locator(".credit").textContent();
   report.credit = credit?.trim();
   await mobile.close();
@@ -219,6 +256,9 @@ try {
   if (report.viewports.guide?.ring?.trim() !== "שאיפה" && report.viewports.guide?.ring?.trim() !== "נשיפה" && report.viewports.guide?.ring?.trim() !== "החזקה") {
     problems.push(`guide ring ${report.viewports.guide?.ring}`);
   }
+  if (!report.viewports.guide?.safetyVisible) problems.push("safety button hidden");
+  if (report.shell?.manifest !== 200 || report.shell?.sw !== 200) problems.push(`shell ${JSON.stringify(report.shell)}`);
+  if (report.shell?.name !== "שזם נשימות" || report.shell?.dir !== "rtl") problems.push(`manifest ${JSON.stringify(report.shell)}`);
   report.ok = problems.length === 0;
   report.problems = problems;
   await writeFile(`${OUT}/stage1-verify.json`, JSON.stringify(report, null, 2));

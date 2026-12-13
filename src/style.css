@@ -58,7 +58,7 @@ button, input { font-family: inherit; }
   padding:
     max(12px, env(safe-area-inset-top))
     16px
-    calc(16px + env(safe-area-inset-bottom));
+    calc(118px + env(safe-area-inset-bottom));
 }
 
 .topbar {
@@ -76,6 +76,13 @@ button, input { font-family: inherit; }
   min-width: 0;
 }
 
+.brand-copy { min-width: 0; }
+.greet {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+}
 .brand h1 {
   margin: 0;
   font-size: 22px;
@@ -104,8 +111,8 @@ button, input { font-family: inherit; }
 .stage-card {
   position: relative;
   flex: 1 1 auto;
-  min-height: 268px;
-  max-height: 390px;
+  min-height: 200px;
+  max-height: 280px;
   border-radius: 24px;
   background: linear-gradient(180deg, rgba(255, 255, 255, 0.45), rgba(255, 255, 255, 0.92));
   box-shadow: var(--shadow);
@@ -451,6 +458,223 @@ button:focus-visible, .chime-row:focus-within {
   }
   .lede { font-size: 20px; }
   .btn-primary, .btn-stop, .btn-toggle { font-size: 18px; }
+}
+
+.screen-title, .card h2 {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 700;
+}
+
+.card, .tile {
+  background: #fff;
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+
+.card {
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.tiles {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.tile {
+  border: 0;
+  min-height: 112px;
+  padding: 14px;
+  text-align: right;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  color: var(--ink);
+}
+
+.tile-title { font-size: 16px; font-weight: 700; }
+.tile-detail { color: var(--muted); font-size: 13px; line-height: 1.35; }
+
+.dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--mint);
+}
+.dot.yellow { background: #f0b429; }
+
+.presets { flex-wrap: wrap; }
+.chip { flex: 1 1 30%; }
+
+.slider { font-weight: 600; }
+.card input[type="range"] { width: 100%; accent-color: var(--teal); }
+
+.feelings { display: flex; gap: 8px; }
+.feel {
+  flex: 1;
+  min-height: var(--tap);
+  border: 1px solid var(--line);
+  background: #fff;
+  border-radius: 16px;
+  font-size: 22px;
+  cursor: pointer;
+  box-shadow: var(--shadow);
+}
+.feel[aria-pressed="true"] { border-color: var(--teal); background: #e7f8f6; }
+
+.switch {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: var(--tap);
+  font-weight: 600;
+}
+.switch input { width: 22px; height: 22px; accent-color: var(--teal); }
+
+.stat-row { flex-direction: row; justify-content: space-between; }
+.stat-num {
+  margin: 0;
+  font-size: 36px;
+  font-weight: 700;
+  color: var(--blue);
+  line-height: 1;
+}
+
+.week { display: flex; align-items: flex-end; gap: 8px; height: 96px; direction: ltr; }
+.week-col { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px; color: var(--muted); font-size: 12px; }
+.week-bar {
+  width: 100%;
+  border-radius: 999px 999px 6px 6px;
+  background: linear-gradient(180deg, var(--teal), var(--blue));
+}
+
+.badges, .log { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.badges { flex-direction: row; flex-wrap: wrap; }
+.badges li, .log li {
+  background: #f4f9fc;
+  border-radius: 999px;
+  padding: 8px 12px;
+  color: var(--muted);
+  font-weight: 600;
+}
+.badges li.on { background: #e7f8f6; color: #0d7a62; }
+.log li { border-radius: 16px; display: flex; justify-content: space-between; gap: 8px; }
+.log li.empty { justify-content: center; }
+
+.danger { color: #9a3b3b; }
+
+.dock {
+  position: fixed;
+  z-index: 5;
+  left: 50%;
+  bottom: 0;
+  transform: translateX(-50%);
+  width: min(440px, 100%);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px 16px calc(10px + env(safe-area-inset-bottom));
+  background: linear-gradient(180deg, rgba(243, 248, 252, 0), #f7fbfe 24%);
+}
+
+.safety-line {
+  margin: 0;
+  text-align: center;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.safety-btn {
+  min-height: var(--tap);
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: #fff;
+  color: var(--ink);
+  font-weight: 700;
+  font-size: 16px;
+  box-shadow: var(--shadow);
+  cursor: pointer;
+}
+
+.tabbar { display: flex; gap: 4px; }
+.tab {
+  flex: 1;
+  min-height: 52px;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  font-weight: 600;
+  font-size: 12px;
+  cursor: pointer;
+}
+.tab svg { width: 22px; height: 22px; }
+.tab[aria-current="page"] { color: var(--blue); }
+
+.install-hint {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  background: #fff;
+  border-radius: 16px;
+  padding: 8px 12px;
+  box-shadow: var(--shadow);
+  color: var(--ink);
+  font-size: 14px;
+}
+.install-hint button {
+  min-width: 44px;
+  min-height: 44px;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font-size: 22px;
+  cursor: pointer;
+}
+
+.signs { margin: 0 0 12px; padding: 0 1.2em 0 0; line-height: 1.6; }
+.about-credit { color: var(--muted); font-size: 13px; line-height: 1.45; }
+
+.app[data-screen="exercises"] .stage-card,
+.app[data-screen="history"] .stage-card,
+.app[data-screen="settings"] .stage-card,
+.app[data-screen="summary"] .stage-card,
+.app[data-screen="exercises"] .wave-card,
+.app[data-screen="history"] .wave-card,
+.app[data-screen="settings"] .wave-card,
+.app[data-screen="summary"] .wave-card { display: none; }
+
+@media (min-width: 960px) {
+  .dock {
+    position: static;
+    transform: none;
+    left: auto;
+    width: auto;
+    grid-column: 1 / -1;
+    background: transparent;
+    padding: 0;
+  }
+  .app[data-screen="exercises"] .view,
+  .app[data-screen="history"] .view,
+  .app[data-screen="settings"] .view,
+  .app[data-screen="summary"] .view {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+  .tiles { grid-template-columns: repeat(4, 1fr); }
 }
 
 @media (prefers-reduced-motion: reduce) {

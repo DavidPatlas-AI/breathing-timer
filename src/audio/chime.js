@@ -17,5 +17,6 @@ export function playChime(ctx, frequency) {
 
 export const CHIME_FREQ = {
   inhale: 494,
+  hold: 330,
   exhale: 370,
 };
