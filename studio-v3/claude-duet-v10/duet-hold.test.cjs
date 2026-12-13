@@ -41,6 +41,42 @@ const check = (name, ok) => results.push({ name, ok: !!ok });
   check("a twitch shorter than a breath does not count as exhale", stuck.breaths === 0 && stuck.fingerDown === false);
 }
 
+{
+  const L = global.ShazamCore.createRhythmLearner();
+  L.mark("in", 0);
+  L.mark("out", 2);
+  check("an inhale at the exhale's instant is rejected", L.mark("in", 2) === false);
+  L.reset();
+  L.mark("in", 0);
+  check("an open inhale can be dropped", L.dropTrailingIn() === true && L.marks().length === 0);
+  check("a dropped exhale is left in place", L.mark("out", 1) === true && L.dropTrailingIn() === false && L.marks().length === 1);
+  L.reset();
+  L.mark("in", 0);
+  L.dropTrailingIn();
+  check("the replacement inhale is kept", L.mark("in", 2) === true && L.mark("out", 4) === true);
+  L.mark("in", 7);
+  const cycle = L.cycles()[0];
+  check("the recovered breath is a five second cycle", cycle && Math.abs(cycle.period - 5) < 0.01);
+}
+
+{
+  const s = createDuetSession();
+  s.start("tap");
+  s.holdDown(0);
+  s.tick(2);
+  const dropped = s.abandonHold();
+  check("a missed release does not invent an exhale", dropped.fingerDown === false && dropped.cue === "out" && dropped.breaths === 0);
+  let st = s.holdDown(2);
+  check("the new inhale opens at that same moment", st.fingerDown === true && st.expansion >= 0.74);
+  s.holdUp(4);
+  for (let i = 1; i < 4; i++) {
+    s.holdDown(2 + i * 5);
+    s.holdUp(4 + i * 5);
+  }
+  st = s.state();
+  check("the recovered holds reach about 12 per minute", st.phase === "guide" && Math.abs(st.detectedRate - 12) < 0.8);
+}
+
 const failed = results.filter(r => !r.ok);
 const out = { suite: "duet-hold", passed: results.length - failed.length, failed: failed.length, total: results.length, checks: results };
 fs.writeFileSync(path.join(__dirname, "HOLD-RESULTS.json"), JSON.stringify(out, null, 2));

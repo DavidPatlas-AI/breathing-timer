@@ -57,7 +57,13 @@
       };
     }
     function lastCycle() { const c = cycles(); return c[c.length - 1] || null; }
-    return { mark, pattern, cycles, lastCycle, reset, count: () => marks.length, marks: () => marks.slice() };
+    function dropTrailingIn() {
+      const last = marks[marks.length - 1];
+      if (!last || last.kind !== "in") return false;
+      marks.pop();
+      return true;
+    }
+    return { mark, pattern, cycles, lastCycle, reset, dropTrailingIn, count: () => marks.length, marks: () => marks.slice() };
   }
 
   /* ---------- 2. Goals: practice profiles (not medical prescriptions) ---------- */

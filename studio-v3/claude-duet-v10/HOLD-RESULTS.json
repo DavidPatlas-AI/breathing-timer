@@ -1,8 +1,8 @@
 {
   "suite": "duet-hold",
-  "passed": 9,
+  "passed": 17,
   "failed": 0,
-  "total": 9,
+  "total": 17,
   "checks": [
     {
       "name": "finger down opens the inhale immediately",
@@ -38,6 +38,38 @@
     },
     {
       "name": "a twitch shorter than a breath does not count as exhale",
+      "ok": true
+    },
+    {
+      "name": "an inhale at the exhale's instant is rejected",
+      "ok": true
+    },
+    {
+      "name": "an open inhale can be dropped",
+      "ok": true
+    },
+    {
+      "name": "a dropped exhale is left in place",
+      "ok": true
+    },
+    {
+      "name": "the replacement inhale is kept",
+      "ok": true
+    },
+    {
+      "name": "the recovered breath is a five second cycle",
+      "ok": true
+    },
+    {
+      "name": "a missed release does not invent an exhale",
+      "ok": true
+    },
+    {
+      "name": "the new inhale opens at that same moment",
+      "ok": true
+    },
+    {
+      "name": "the recovered holds reach about 12 per minute",
       "ok": true
     }
   ]

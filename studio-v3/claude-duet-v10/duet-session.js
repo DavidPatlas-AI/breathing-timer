@@ -223,6 +223,14 @@
       }
       return snapshot();
     }
+    function abandonHold() {
+      if (!fingerDown) return snapshot();
+      fingerDown = false;
+      if (learner && learner.dropTrailingIn) learner.dropTrailingIn();
+      holdAnchor = null;
+      if (phase !== "guide") { cue = "out"; flow = -1; }
+      return snapshot();
+    }
     function holdUp(t) {
       if (!fingerDown) return snapshot();
       if (input !== "tap") { fingerDown = false; return snapshot(); }
@@ -331,7 +339,7 @@
       return snapshot();
     }
 
-    return { start, stop, setGoal, setCalm, useTap, pushFrame, tap, holdDown, holdUp, tick, hard, stay, state: snapshot };
+    return { start, stop, setGoal, setCalm, useTap, pushFrame, tap, holdDown, holdUp, abandonHold, tick, hard, stay, state: snapshot };
   }
 
   const createDuetSession = createStage1Session;

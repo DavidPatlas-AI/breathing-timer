@@ -462,7 +462,7 @@ $("tap").addEventListener("pointerdown", e => {
   if (e.pointerType === "mouse" && e.button !== 0) return;
   if (holdPointer !== null && holdPointer !== e.pointerId) return;
   if (swallowedPointer === e.pointerId) swallowedPointer = null;
-  if (holdPointer === e.pointerId && session.state().fingerDown) paintLive(session.holdUp(clock()));
+  if (holdPointer === e.pointerId && session.state().fingerDown) paintLive(session.abandonHold());
   swallowGen++;
   clearTimeout(swallowTimer);
   swallowClick = true;
