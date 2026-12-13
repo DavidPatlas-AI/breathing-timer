@@ -1,0 +1,19 @@
+{
+  "name": "breathing-timer",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview --host 127.0.0.1 --port 4173",
+    "test": "node --test src/dsp/breath-engine.test.js src/audio/mic-pipeline.test.js src/guide.test.js src/models/lungs-asset.test.js"
+  },
+  "dependencies": {
+    "@fontsource/heebo": "^5.3.1",
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.66.0",
+    "vite": "^8.4.2"
+  }
+}

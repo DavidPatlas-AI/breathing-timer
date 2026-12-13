@@ -1,0 +1,233 @@
+import { spawn } from "node:child_process";
+import { mkdir, writeFile } from "node:fs/promises";
+import { fileURLToPath } from "node:url";
+import { chromium } from "playwright-core";
+
+const PORT = 4173;
+const BASE = `http://127.0.0.1:${PORT}/`;
+const OUT = "/opt/cursor/artifacts";
+const SHOTS = new URL("../shots/", import.meta.url);
+
+function waitForServer(url, child) {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error("preview server did not start")), 20000);
+    const tick = async () => {
+      if (child.exitCode != null) {
+        clearTimeout(timer);
+        reject(new Error(`preview exited early with ${child.exitCode}`));
+        return;
+      }
+      try {
+        const res = await fetch(url);
+        if (res.ok) {
+          clearTimeout(timer);
+          resolve();
+          return;
+        }
+      } catch {
+        /* not up yet */
+      }
+      setTimeout(tick, 200);
+    };
+    tick();
+  });
+}
+
+async function shoot(page, name) {
+  const file = `${OUT}/${name}.png`;
+  await page.screenshot({ path: file, fullPage: false });
+  await page.screenshot({ path: fileURLToPath(new URL(`${name}.png`, SHOTS)), fullPage: false });
+  return file;
+}
+
+const preview = spawn(
+  process.execPath,
+  ["node_modules/vite/bin/vite.js", "preview", "--host", "127.0.0.1", "--port", String(PORT), "--strictPort"],
+  { stdio: ["ignore", "pipe", "pipe"] },
+);
+let previewLog = "";
+preview.stdout.on("data", (chunk) => {
+  previewLog += chunk.toString();
+});
+preview.stderr.on("data", (chunk) => {
+  previewLog += chunk.toString();
+});
+
+const report = {
+  ok: false,
+  glb: null,
+  consoleErrors: [],
+  pageErrors: [],
+  failedRequests: [],
+  httpErrors: [],
+  externalRequests: [],
+  screenshots: [],
+  meshes: null,
+  viewports: {},
+};
+
+try {
+  await mkdir(OUT, { recursive: true });
+  await mkdir(SHOTS, { recursive: true });
+  await waitForServer(BASE, preview);
+
+  const browser = await chromium.launch({
+    executablePath: "/usr/local/bin/google-chrome",
+    headless: true,
+    args: [
+      "--use-gl=angle",
+      "--use-angle=swiftshader",
+      "--enable-webgl",
+      "--ignore-gpu-blocklist",
+      "--use-fake-ui-for-media-stream",
+      "--use-fake-device-for-media-stream",
+    ],
+  });
+
+  const viewports = [
+    { name: "stage1-iphone12", width: 390, height: 844 },
+    { name: "stage1-desktop", width: 1280, height: 800 },
+  ];
+
+  for (const viewport of viewports) {
+    const page = await browser.newPage({ viewport, deviceScaleFactor: viewport.width < 500 ? 2 : 1 });
+    const consoleErrors = [];
+    const pageErrors = [];
+    const failed = [];
+    const httpErrors = [];
+    const external = [];
+    const glbResponses = [];
+
+    page.on("console", (msg) => {
+      if (msg.type() === "error") consoleErrors.push(msg.text());
+    });
+    page.on("pageerror", (error) => pageErrors.push(String(error)));
+    page.on("requestfailed", (request) => {
+      failed.push(`${request.failure()?.errorText || "failed"} ${request.url()}`);
+    });
+    page.on("response", (response) => {
+      const url = response.url();
+      if (response.status() >= 400) httpErrors.push(`${response.status()} ${url}`);
+      if (url.includes("lungs.glb")) {
+        glbResponses.push({ url, status: response.status() });
+      }
+      try {
+        const host = new URL(url).host;
+        const pageHost = new URL(BASE).host;
+        if (host && host !== pageHost) external.push(url);
+      } catch {
+        /* ignore */
+      }
+    });
+
+    await page.goto(BASE, { waitUntil: "networkidle" });
+    await page.waitForSelector('#lungs-stage[data-model-state="ready"]', { timeout: 20000 });
+    await page.waitForTimeout(700);
+    const meshes = await page.getAttribute("#lungs-stage", "data-meshes");
+    const aboveFold = await page.evaluate(() => {
+      const fold = window.innerHeight;
+      const lungs = document.querySelector("#lungs-stage").getBoundingClientRect();
+      const wave = document.querySelector("#breath-wave").getBoundingClientRect();
+      const cta = document.querySelector("#cta-listen").getBoundingClientRect();
+      return {
+        fold,
+        lungsBottom: lungs.bottom,
+        waveBottom: wave.bottom,
+        ctaBottom: cta.bottom,
+        ctaVisible: cta.top >= 0 && cta.bottom <= fold + 1,
+        waveVisible: wave.bottom <= fold + 1,
+        lungsVisible: lungs.height > 80 && lungs.top < fold,
+      };
+    });
+    const glbBody = await page.evaluate(async () => {
+      const res = await fetch("./models/lungs.glb");
+      const buf = await res.arrayBuffer();
+      return { status: res.status, bytes: buf.byteLength, url: res.url };
+    });
+    const shot = await shoot(page, viewport.name);
+    report.screenshots.push(shot);
+    report.viewports[viewport.name] = { meshes, aboveFold, glbBody, consoleErrors, pageErrors, failed, httpErrors, external, glbResponses };
+    report.meshes = meshes;
+    report.glb = glbBody;
+    report.consoleErrors.push(...consoleErrors);
+    report.pageErrors.push(...pageErrors);
+    report.failedRequests.push(...failed);
+    report.httpErrors.push(...httpErrors);
+    report.externalRequests.push(...external);
+    await page.close();
+  }
+
+  const mobile = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
+  const listenErrors = [];
+  mobile.on("console", (msg) => {
+    if (msg.type() === "error") listenErrors.push(msg.text());
+  });
+  mobile.on("pageerror", (error) => listenErrors.push(String(error)));
+  await mobile.goto(BASE, { waitUntil: "networkidle" });
+  await mobile.waitForSelector('#lungs-stage[data-model-state="ready"]');
+  await mobile.getByRole("button", { name: "התחל להקשיב לנשימה" }).click();
+  await mobile.waitForTimeout(500);
+  const listenPhase = await mobile.locator("#phase-label").textContent();
+  const listenShot = await shoot(mobile, "stage1-iphone12-listen");
+  report.screenshots.push(listenShot);
+  report.viewports.listen = { phase: listenPhase, errors: listenErrors };
+  await mobile.goto(BASE, { waitUntil: "networkidle" });
+  await mobile.waitForSelector('#lungs-stage[data-model-state="ready"]');
+  await mobile.getByRole("button", { name: "או הקש בקצב הנשימה" }).click();
+  await mobile.getByRole("button", { name: "הקשה" }).click();
+  await mobile.waitForTimeout(520);
+  await mobile.getByRole("button", { name: "הקשה" }).click();
+  await mobile.waitForTimeout(520);
+  await mobile.getByRole("button", { name: "הקשה" }).click();
+  await mobile.getByRole("button", { name: "בוא נתכוונן ביחד" }).click();
+  await mobile.getByRole("button", { name: "רגיעה 4-6" }).click();
+  await mobile.getByRole("button", { name: "בוא נתכוונן ביחד" }).click();
+  await mobile.waitForTimeout(400);
+  const guideShot = await shoot(mobile, "stage1-iphone12-guide");
+  report.screenshots.push(guideShot);
+  const guideText = await mobile.locator("#ring-label").textContent();
+  report.viewports.guide = { ring: guideText };
+  await mobile.getByRole("button", { name: "פרטיות" }).click();
+  const credit = await mobile.locator(".credit").textContent();
+  report.credit = credit?.trim();
+  await mobile.close();
+  await browser.close();
+
+  const problems = [];
+  if (report.glb?.status !== 200 || report.glb?.bytes !== 1923452) problems.push(`glb ${JSON.stringify(report.glb)}`);
+  if (!String(report.meshes).includes("lungs") || !String(report.meshes).includes("trachea_larynx")) {
+    problems.push(`meshes ${report.meshes}`);
+  }
+  if (report.consoleErrors.length) problems.push(`console ${report.consoleErrors.join(" | ")}`);
+  if (report.pageErrors.length) problems.push(`pageerror ${report.pageErrors.join(" | ")}`);
+  if (report.failedRequests.length) problems.push(`failed ${report.failedRequests.join(" | ")}`);
+  if (report.httpErrors.length) problems.push(`http ${report.httpErrors.join(" | ")}`);
+  if (report.externalRequests.length) problems.push(`external ${report.externalRequests.join(" | ")}`);
+  for (const [name, info] of Object.entries(report.viewports)) {
+    if (!info.aboveFold) continue;
+    if (!info.aboveFold.ctaVisible || !info.aboveFold.waveVisible || !info.aboveFold.lungsVisible) {
+      problems.push(`fold ${name} ${JSON.stringify(info.aboveFold)}`);
+    }
+  }
+  if (!report.credit?.includes("CC-BY")) problems.push(`credit ${report.credit}`);
+  if (report.viewports.listen?.phase?.trim() !== "שומע נשימה...") {
+    problems.push(`listen phase ${report.viewports.listen?.phase}`);
+  }
+  if (report.viewports.listen?.errors?.length) {
+    problems.push(`listen errors ${report.viewports.listen.errors.join(" | ")}`);
+  }
+  if (report.viewports.guide?.ring?.trim() !== "שאיפה" && report.viewports.guide?.ring?.trim() !== "נשיפה" && report.viewports.guide?.ring?.trim() !== "החזקה") {
+    problems.push(`guide ring ${report.viewports.guide?.ring}`);
+  }
+  report.ok = problems.length === 0;
+  report.problems = problems;
+  await writeFile(`${OUT}/stage1-verify.json`, JSON.stringify(report, null, 2));
+  console.log(JSON.stringify({ ok: report.ok, problems, screenshots: report.screenshots, glb: report.glb, credit: report.credit }, null, 2));
+  if (!report.ok) process.exitCode = 1;
+} catch (error) {
+  console.error(error);
+  console.error(previewLog);
+  process.exitCode = 1;
+} finally {
+  preview.kill("SIGTERM");
+}
