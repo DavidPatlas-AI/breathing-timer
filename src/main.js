@@ -741,17 +741,32 @@ $("delete-confirm").addEventListener("click", () => {
   renderHistory();
 });
 
+function focusHome() {
+  const target = $("cta-listen");
+  if (target && !target.hidden) target.focus();
+}
+
 function dismissSafety() {
   if (!safetyHold) return;
   show("home");
+  focusHome();
+}
+
+function closeSafetySheet() {
+  const dialog = $("safety-dialog");
+  const pending = safetyHold;
+  if (dialog.open) dialog.close();
+  dismissSafety();
+  if (pending) setTimeout(focusHome, 0);
 }
 
 $("safety-open").addEventListener("click", openSafety);
-$("safety-close").addEventListener("click", () => {
+$("safety-close").addEventListener("click", closeSafetySheet);
+$("safety-dialog").addEventListener("close", () => {
+  const pending = safetyHold;
   dismissSafety();
-  closeDialog($("safety-dialog"));
+  if (pending) setTimeout(focusHome, 0);
 });
-$("safety-dialog").addEventListener("close", dismissSafety);
 $("caution-ok").addEventListener("click", () => {
   if (pendingCaution) {
     store = { ...store, cautions: { ...store.cautions, [pendingCaution.id]: true } };
@@ -777,8 +792,8 @@ $("privacy-close").addEventListener("click", () => closeDialog($("privacy-dialog
 ["privacy-dialog", "safety-dialog", "caution-dialog", "delete-dialog"].forEach((id) => {
   $(id).addEventListener("click", (event) => {
     if (event.target !== $(id)) return;
-    if (id === "safety-dialog") dismissSafety();
-    closeDialog($(id));
+    if (id === "safety-dialog") closeSafetySheet();
+    else closeDialog($(id));
   });
 });
 
