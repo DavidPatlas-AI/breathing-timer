@@ -7,6 +7,7 @@ import {
   emptyState,
   loadState,
   rememberSession,
+  sessionBreaths,
   saveState,
   sessionsToCsv,
   sessionsToJson,
@@ -67,6 +68,13 @@ test("streak, weekly minutes, and achievements use local days", () => {
   const run = [];
   for (let day = 7; day <= 13; day += 1) run.push(session(day));
   assert.equal(achievementStatus(run, now).find((item) => item.id === "streak7").earned, true);
+});
+
+test("a guided summary counts its own cycles, and a safety stop keeps taps", () => {
+  assert.equal(sessionBreaths("guide", { cycles: 2, listenBreaths: 9, tapCount: 4 }), 2);
+  assert.equal(sessionBreaths("guide", { cycles: 0, listenBreaths: 6 }), 0);
+  assert.equal(sessionBreaths("tap", { tapCount: 5, listenBreaths: 0 }), 5);
+  assert.equal(sessionBreaths("listen", { listenBreaths: 3, tapCount: 5 }), 3);
 });
 
 test("export and delete round-trip the on-device log", () => {

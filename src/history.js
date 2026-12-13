@@ -42,6 +42,13 @@ export function saveState(storage, state) {
   return state;
 }
 
+/** Breaths that belong to this session. A guide never inherits an earlier listen count. */
+export function sessionBreaths(kind, counts = {}) {
+  if (kind === "guide") return counts.cycles || 0;
+  if (kind === "tap") return counts.tapCount || 0;
+  return counts.listenBreaths || 0;
+}
+
 export function rememberSession(state, session) {
   if (!state.consent) return { state, saved: null };
   const saved = {

@@ -22,6 +22,7 @@ import {
   clearHistory,
   loadState,
   rememberSession,
+  sessionBreaths,
   saveState,
   sessionsToCsv,
   sessionsToJson,
@@ -268,6 +269,7 @@ function openGuide() {
   stopMic();
   guiding = false;
   lastGuidePhase = null;
+  lastSnap = null;
   $("guide-setup").hidden = false;
   $("ring-wrap").hidden = true;
   $("stop-guide").hidden = true;
@@ -378,7 +380,7 @@ function finishGuide(endedBy) {
     startedAt: new Date(Date.now() - elapsed * 1000).toISOString(),
     durationSec: elapsed,
     cycles: cyclesDone,
-    breaths: Math.max(cyclesDone, lastSnap?.breathCount || 0),
+    breaths: sessionBreaths("guide", { cycles: cyclesDone }),
     bpmBefore: measuredBpm,
     bpmPracticed: practicedBpm(preset),
     progressive: Boolean(guidePreset.progressive),
@@ -390,7 +392,7 @@ function finishGuide(endedBy) {
 
 function finishListen(kind) {
   const elapsed = Math.max(0, Math.round((performance.now() - listenStartedAt) / 1000));
-  const breaths = kind === "tap" ? tapCount : lastSnap?.breathCount || 0;
+  const breaths = sessionBreaths(kind, { tapCount, listenBreaths: lastSnap?.breathCount || 0 });
   stopMic();
   if (breaths <= 0 && measuredBpm == null) {
     show("home");
@@ -441,8 +443,8 @@ function openSafety() {
     }
   } else if (wasListening) {
     const elapsed = Math.max(0, Math.round((performance.now() - listenStartedAt) / 1000));
-    const breaths = mode === "tap" ? 0 : lastSnap?.breathCount || 0;
-    if (elapsed > 0 && breaths > 0) {
+    const breaths = sessionBreaths(mode, { tapCount, listenBreaths: lastSnap?.breathCount || 0 });
+    if (breaths > 0) {
       const result = rememberSession(store, {
         protocolId: mode,
         protocolLabel: mode === "tap" ? "הקשה בקצב" : "הקשבה",
@@ -729,13 +731,16 @@ $("delete-confirm").addEventListener("click", () => {
   renderHistory();
 });
 
-$("safety-open").addEventListener("click", openSafety);
-$("safety-close").addEventListener("click", () => {
-  closeDialog($("safety-dialog"));
+function dismissSafety() {
+  if (!still && $("app").dataset.screen === "home") return;
   still = false;
   if (audioCtx && typeof audioCtx.resume === "function") void audioCtx.resume();
   show("home");
-});
+}
+
+$("safety-open").addEventListener("click", openSafety);
+$("safety-close").addEventListener("click", () => closeDialog($("safety-dialog")));
+$("safety-dialog").addEventListener("close", dismissSafety);
 $("caution-ok").addEventListener("click", () => {
   if (pendingCaution) {
     store = { ...store, cautions: { ...store.cautions, [pendingCaution.id]: true } };
