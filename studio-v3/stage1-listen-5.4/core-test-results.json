@@ -1,0 +1,118 @@
+{
+ "passed": 28,
+ "total": 28,
+ "results": [
+  {
+   "name": "learner ready on steady rhythm",
+   "ok": true
+  },
+  {
+   "name": "learner quality steady",
+   "ok": true
+  },
+  {
+   "name": "learner waits for data",
+   "ok": true
+  },
+  {
+   "name": "rejects duplicate kind",
+   "ok": true
+  },
+  {
+   "name": "rejects bounce < 0.35s",
+   "ok": true
+  },
+  {
+   "name": "rejects non-finite",
+   "ok": true
+  },
+  {
+   "name": "erratic rhythm not ready",
+   "ok": true
+  },
+  {
+   "name": "long gap resets",
+   "ok": true
+  },
+  {
+   "name": "slower target below start, within 40%",
+   "ok": true
+  },
+  {
+   "name": "faster target above start",
+   "ok": true
+  },
+  {
+   "name": "stay keeps pace",
+   "ok": true
+  },
+  {
+   "name": "clamped to safe max",
+   "ok": true
+  },
+  {
+   "name": "profile target capped by 40% rule",
+   "ok": true
+  },
+  {
+   "name": "expansion is smooth",
+   "ok": true
+  },
+  {
+   "name": "12 bpm gives 12 cycles/min",
+   "ok": true
+  },
+  {
+   "name": "steps after 3 followed cycles",
+   "ok": true
+  },
+  {
+   "name": "reaches target and stops there",
+   "ok": true
+  },
+  {
+   "name": "edge found where user fell behind",
+   "ok": true
+  },
+  {
+   "name": "coach holds just above the edge",
+   "ok": true
+  },
+  {
+   "name": "hard button steps back and records edge",
+   "ok": true
+  },
+  {
+   "name": "release allows trying again",
+   "ok": true
+  },
+  {
+   "name": "coach validates config",
+   "ok": true
+  },
+  {
+   "name": "demo follows guide inside comfort",
+   "ok": true
+  },
+  {
+   "name": "demo cannot follow beyond its edge",
+   "ok": true
+  },
+  {
+   "name": "e2e learns ~14 bpm",
+   "ok": true
+  },
+  {
+   "name": "e2e finds edge near comfort limit",
+   "ok": true
+  },
+  {
+   "name": "summary has edge + steps",
+   "ok": true
+  },
+  {
+   "name": "record holds no raw marks",
+   "ok": true
+  }
+ ]
+}

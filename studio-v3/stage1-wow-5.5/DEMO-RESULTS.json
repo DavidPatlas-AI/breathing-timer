@@ -1,0 +1,100 @@
+{
+  "suite": "meeting-demo",
+  "passed": 23,
+  "failed": 0,
+  "total": 23,
+  "checks": [
+    {
+      "name": "0–12 is listening at 16",
+      "ok": true
+    },
+    {
+      "name": "listening label",
+      "ok": true
+    },
+    {
+      "name": "listening rate is 16",
+      "ok": true
+    },
+    {
+      "name": "12–22 breathes together",
+      "ok": true
+    },
+    {
+      "name": "together label",
+      "ok": true
+    },
+    {
+      "name": "together stays on the detected 16",
+      "ok": true
+    },
+    {
+      "name": "22–45 is the slow-down",
+      "ok": true
+    },
+    {
+      "name": "slow label",
+      "ok": true
+    },
+    {
+      "name": "rate eases from 16 toward 11",
+      "ok": true
+    },
+    {
+      "name": "rate then eases from 11 toward 7",
+      "ok": true
+    },
+    {
+      "name": "Edge Coach holds 16 until the first waypoint",
+      "ok": true
+    },
+    {
+      "name": "Edge Coach steps 16 to 11",
+      "ok": true
+    },
+    {
+      "name": "Edge Coach holds 11 until the second waypoint",
+      "ok": true
+    },
+    {
+      "name": "Edge Coach steps 11 to 7",
+      "ok": true
+    },
+    {
+      "name": "slow-down rate never climbs",
+      "ok": true
+    },
+    {
+      "name": "45s ends the showcase",
+      "ok": true
+    },
+    {
+      "name": "summary is 16 to 7 in 45 seconds",
+      "ok": true
+    },
+    {
+      "name": "summary coach is at 7",
+      "ok": true
+    },
+    {
+      "name": "badge always says simulation",
+      "ok": true
+    },
+    {
+      "name": "demo never claims to be the live microphone",
+      "ok": true
+    },
+    {
+      "name": "lungs move during the fast opening",
+      "ok": true
+    },
+    {
+      "name": "expansion stays inside 0..1",
+      "ok": true
+    },
+    {
+      "name": "demo refuses to run without the Edge Coach",
+      "ok": true
+    }
+  ]
+}

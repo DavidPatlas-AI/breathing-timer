@@ -1,0 +1,84 @@
+{
+  "suite": "today + presets",
+  "passed": 19,
+  "failed": 0,
+  "total": 19,
+  "checks": [
+    {
+      "name": "empty day is zero",
+      "ok": true
+    },
+    {
+      "name": "a minute fills a third of the 3-minute ring",
+      "ok": true
+    },
+    {
+      "name": "the ring caps its fraction at 1 and keeps the seconds",
+      "ok": true
+    },
+    {
+      "name": "a new day starts over",
+      "ok": true
+    },
+    {
+      "name": "reset clears today",
+      "ok": true
+    },
+    {
+      "name": "storage key is local",
+      "ok": true
+    },
+    {
+      "name": "a denied microphone adds no practice",
+      "ok": true
+    },
+    {
+      "name": "practice is counted from the moment the mic is allowed",
+      "ok": true
+    },
+    {
+      "name": "an immediate grant counts the whole session",
+      "ok": true
+    },
+    {
+      "name": "four calm presets",
+      "ok": true
+    },
+    {
+      "name": "preset rates stay inside 4–20",
+      "ok": true
+    },
+    {
+      "name": "a chosen calm target is handed to the Edge Coach",
+      "ok": true
+    },
+    {
+      "name": "the coach does not jump the whole way in one clamp",
+      "ok": true
+    },
+    {
+      "name": "relax is selected by its own id",
+      "ok": true
+    },
+    {
+      "name": "box replaces relax even though both are 6 a minute",
+      "ok": true
+    },
+    {
+      "name": "stopping clears the preset",
+      "ok": true
+    },
+    {
+      "name": "staying with the heard pace is only this practice",
+      "ok": true
+    },
+    {
+      "name": "stop returns to the chosen slower goal",
+      "ok": true
+    },
+    {
+      "name": "the next practice starts from the chosen goal",
+      "ok": true
+    }
+  ]
+}
