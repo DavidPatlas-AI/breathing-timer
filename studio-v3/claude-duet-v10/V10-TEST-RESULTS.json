@@ -1,7 +1,7 @@
 {
-  "passed": 66,
+  "passed": 67,
   "failed": 0,
-  "total": 66,
+  "total": 67,
   "problems": [],
   "checks": {
     "no_parent_paths": true,
@@ -50,6 +50,7 @@
     "outside_release_does_not_stick": true,
     "hold_uses_pointer_capture": true,
     "stop_does_not_restart_hold": true,
+    "reused_pointer_ends_the_next_hold": true,
     "spikes_do_not_guide": true,
     "noise_pill": true,
     "quiet_wait_is_not_called_noise": true,

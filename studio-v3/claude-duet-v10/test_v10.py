@@ -238,6 +238,29 @@ with sync_playwright() as p:
       });
     }""")
     ok("stop_does_not_restart_hold", stopped["phase"] == "idle" and stopped["fingerDown"] is False)
+    reused = page.evaluate("""() => {
+      const btn = document.querySelector('#tap');
+      const fire = (type) => btn.dispatchEvent(new PointerEvent(type, {
+        pointerId: 1, bubbles: true, cancelable: true, pointerType: 'mouse', button: 0, clientX: 40, clientY: 40
+      }));
+      fire('pointerdown');
+      __duet.stopAll('stopped');
+      fire('pointerdown');
+      const again = __duet.state();
+      fire('pointerup');
+      const lifted = __duet.state();
+      fire('pointerdown');
+      const third = __duet.state();
+      fire('pointerup');
+      __duet.stopAll('stopped');
+      return {
+        again: again.fingerDown === true && again.expansion >= 0.7,
+        lifted: lifted.fingerDown === false,
+        third: third.fingerDown === true
+      };
+    }""")
+    ok("reused_pointer_ends_the_next_hold", reused["again"] and reused["lifted"] and reused["third"])
+    page.evaluate("() => __duet.stopAll('stopped')")
 
     spikes = page.evaluate("""() => __duet.feed(BreathListen.synthFrames('spikes', {seconds: 36}))""")
     ok("spikes_do_not_guide", spikes["phase"] == "listen" and spikes["breaths"] == 0 and spikes["suggestTap"] is True and spikes["expansion"] < 0.45)
