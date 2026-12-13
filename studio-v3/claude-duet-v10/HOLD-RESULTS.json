@@ -1,0 +1,44 @@
+{
+  "suite": "duet-hold",
+  "passed": 9,
+  "failed": 0,
+  "total": 9,
+  "checks": [
+    {
+      "name": "finger down opens the inhale immediately",
+      "ok": true
+    },
+    {
+      "name": "the inhale keeps opening while the finger is down",
+      "ok": true
+    },
+    {
+      "name": "a gap with no release does not cut the inhale",
+      "ok": true
+    },
+    {
+      "name": "only the lift ends the inhale",
+      "ok": true
+    },
+    {
+      "name": "after the lift the lungs soften",
+      "ok": true
+    },
+    {
+      "name": "steady holds reach the Edge Coach",
+      "ok": true
+    },
+    {
+      "name": "held rhythm is about 12 per minute",
+      "ok": true
+    },
+    {
+      "name": "hard marks the edge and eases off",
+      "ok": true
+    },
+    {
+      "name": "a twitch shorter than a breath does not count as exhale",
+      "ok": true
+    }
+  ]
+}

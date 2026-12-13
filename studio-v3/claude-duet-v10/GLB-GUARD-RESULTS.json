@@ -1,0 +1,60 @@
+{
+  "suite": "glb-guard",
+  "passed": 13,
+  "failed": 0,
+  "total": 13,
+  "checks": [
+    {
+      "name": "embedded glb is local",
+      "ok": true
+    },
+    {
+      "name": "https buffer uri is refused",
+      "ok": true
+    },
+    {
+      "name": "gltf text with an https image is refused",
+      "ok": true
+    },
+    {
+      "name": "protocol-relative uri is refused",
+      "ok": true
+    },
+    {
+      "name": "a relative texture path stays local",
+      "ok": true
+    },
+    {
+      "name": "a data uri stays local",
+      "ok": true
+    },
+    {
+      "name": "a unicode-escaped https uri is refused",
+      "ok": true
+    },
+    {
+      "name": "garbage is not accepted",
+      "ok": true
+    },
+    {
+      "name": "lungs.glb is a local file name",
+      "ok": true
+    },
+    {
+      "name": "https model name is refused",
+      "ok": true
+    },
+    {
+      "name": "protocol-relative model name is refused",
+      "ok": true
+    },
+    {
+      "name": "parent path model name is refused",
+      "ok": true
+    },
+    {
+      "name": "http model name is refused",
+      "ok": true
+    }
+  ]
+}

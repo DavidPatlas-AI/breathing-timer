@@ -1,0 +1,174 @@
+{
+  "suite": "breath-listen + stage1 session",
+  "file": "studio-v3/stage1-wow-5.5/breath-listen.test.cjs",
+  "at": "2026-12-13T15:14:47.243Z",
+  "passed": 41,
+  "failed": 0,
+  "total": 41,
+  "checks": [
+    {
+      "name": "old estimator calls a 5s click metronome a 12/min breath",
+      "ok": true
+    },
+    {
+      "name": "a single loud sample used to open the lungs fully",
+      "ok": true
+    },
+    {
+      "name": "ambient spikes are not breaths",
+      "ok": true
+    },
+    {
+      "name": "spikes do not move the lungs",
+      "ok": true
+    },
+    {
+      "name": "no cadence eventually offers tap",
+      "ok": true
+    },
+    {
+      "name": "clicks are marked as background noise",
+      "ok": true
+    },
+    {
+      "name": "metronome clicks are not a breath rate",
+      "ok": true
+    },
+    {
+      "name": "clicks offer tap instead of a false rhythm",
+      "ok": true
+    },
+    {
+      "name": "continuous high-band noise falls back to tap",
+      "ok": true
+    },
+    {
+      "name": "irregular bursts are not a cadence",
+      "ok": true
+    },
+    {
+      "name": "silence is not a breath",
+      "ok": true
+    },
+    {
+      "name": "a 12/min breath is detected",
+      "ok": true
+    },
+    {
+      "name": "lungs open once per breath, not on the room",
+      "ok": true
+    },
+    {
+      "name": "clean breath reads as a quiet room",
+      "ok": true
+    },
+    {
+      "name": "the first seconds do not declare a breath",
+      "ok": true
+    },
+    {
+      "name": "breath plus spikes still reads about 12/min",
+      "ok": true
+    },
+    {
+      "name": "spikes on top of a breath do not add lung opens",
+      "ok": true
+    },
+    {
+      "name": "spikes are labelled, and tap is not forced while the cadence holds",
+      "ok": true
+    },
+    {
+      "name": "inhale and exhale humps count as one breath, not two",
+      "ok": true
+    },
+    {
+      "name": "a slow inhale and exhale still count as one breath",
+      "ok": true
+    },
+    {
+      "name": "breath reports keep coming after the gap list is trimmed",
+      "ok": true
+    },
+    {
+      "name": "detection does not depend on microphone gain",
+      "ok": true
+    },
+    {
+      "name": "an 8/min breath is not doubled or dropped",
+      "ok": true
+    },
+    {
+      "name": "rumble below 80 Hz stays out of the breath band",
+      "ok": true
+    },
+    {
+      "name": "120–900 Hz lands in the breath band",
+      "ok": true
+    },
+    {
+      "name": "speech-range energy lands in the high band",
+      "ok": true
+    },
+    {
+      "name": "bad frames do not throw",
+      "ok": true
+    },
+    {
+      "name": "a real cadence starts the coach toward a slower pace",
+      "ok": true
+    },
+    {
+      "name": "guide source stays the acoustic cadence",
+      "ok": true
+    },
+    {
+      "name": "spikes never start guidance",
+      "ok": true
+    },
+    {
+      "name": "stay keeps the heard pace as the target",
+      "ok": true
+    },
+    {
+      "name": "four steady taps learn 12/min and start guidance",
+      "ok": true
+    },
+    {
+      "name": "hard records the edge and eases back up",
+      "ok": true
+    },
+    {
+      "name": "a bounce quicker than 0.8s is ignored",
+      "ok": true
+    },
+    {
+      "name": "demo breather reaches guidance below its start",
+      "ok": true
+    },
+    {
+      "name": "stop returns to idle and drops the coach",
+      "ok": true
+    },
+    {
+      "name": "a session stops at 10 minutes",
+      "ok": true
+    },
+    {
+      "name": "a pace already under 6/min is held instead of sped up",
+      "ok": true
+    },
+    {
+      "name": "that hold does not replace the chosen goal",
+      "ok": true
+    },
+    {
+      "name": "the next practice still eases down",
+      "ok": true
+    },
+    {
+      "name": "fallback switches to taps",
+      "ok": true
+    }
+  ]
+}
