@@ -74,7 +74,7 @@ test("streak, weekly minutes, and achievements use local days", () => {
 });
 
 test("a guided summary counts its own cycles, and a safety stop keeps taps", () => {
-  assert.equal(sessionBreaths("guide", { cycles: 2, listenBreaths: 9, tapCount: 4 }), 2);
+  assert.equal(sessionBreaths("guide", { cycles: 2, listenBreaths: 9, tapCount: 4, eyesTaps: 6 }), 2);
   assert.equal(sessionBreaths("guide", { cycles: 0, listenBreaths: 6 }), 0);
   assert.equal(sessionBreaths("tap", { tapCount: 5, listenBreaths: 0 }), 5);
   assert.equal(sessionBreaths("listen", { listenBreaths: 3, tapCount: 5 }), 3);

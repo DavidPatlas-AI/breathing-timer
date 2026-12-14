@@ -4,7 +4,7 @@ import { createFeatureDetector, sensitivityRise } from "./dsp/mic-features.js";
 import { createMicSession, startMicPipeline, unlockAudioContext } from "./audio/mic-pipeline.js";
 import { createAmbience } from "./audio/ambience.js";
 import { createBreathTone } from "./audio/breath-sound.js";
-import { breathSpedUp, describeMic, echoSafeGain, pickHeadsetOutput } from "./audio/headset.js";
+import { breathSpedUp, describeMic, echoSafeGain, headsetSinkId } from "./audio/headset.js";
 import { createBreathPad } from "./audio/pad.js";
 import { CHIME_FREQ, playChime, playSessionBell } from "./audio/chime.js";
 import {
@@ -37,7 +37,7 @@ import {
   weeklyMinutes,
 } from "./history.js";
 import { launchPlan } from "./launch.js";
-import { createBellyDetector, followPace } from "./motion/belly.js";
+import { bellyBreathTotal, bellySampleCounts, calmStartBpm, createBellyDetector, followPace } from "./motion/belly.js";
 import { mountLungs } from "./scene/lungs-stage.js";
 import { ONBOARDING, calmScore, dailyRecommendation, protocolsForGoal, reminderIcs } from "./practice.js";
 import { hebrewDuration, hebrewMinutes, hebrewSeconds, paintBreathPrint, printCaption, trendMath, trendSvg } from "./session-art.js";
@@ -118,8 +118,9 @@ let lineGuide = [];
 let lineAt = 0;
 let eyesOn = false;
 let eyesTaps = 0;
-let lastEyesTap = 0;
 let tapHolding = false;
+let audioSinkTicket = 0;
+let audioSinkChain = Promise.resolve();
 let summaryRecord = null;
 
 const $ = (id) => document.getElementById(id);
@@ -219,6 +220,7 @@ function releaseSafetyHold() {
 }
 
 function show(name) {
+  const leavingListen = mode === "listen" && name !== "listen";
   if (safetyHold || still) releaseSafetyHold();
   silenceBreath();
   if ((mode === "listen" || mode === "diagnostics") && name !== mode) stopMic();
@@ -228,6 +230,7 @@ function show(name) {
   }
   if (name !== "belly") stopBelly();
   if (name !== "listen") headsetMode = false;
+  if (leavingListen) void restoreDefaultSink();
   if (name !== "guide" && name !== "belly" && name !== "tap") setEyes(false);
   mode = name;
   app.dataset.screen = name;
@@ -348,6 +351,7 @@ async function beginListen() {
   micMuted = false;
   headsetRates = [];
   headsetCalm = false;
+  resetTogether(10);
   const keepHeadset = headsetMode;
   show("listen");
   headsetMode = keepHeadset;
@@ -358,7 +362,7 @@ async function beginListen() {
   featureDet.setRiseDb(store.sensitivityDb || 6);
   const ctx = gestureAudio();
   if (!ctx) {
-    if (attempt.isCurrent()) openBelly();
+    if (attempt.isCurrent() && mode === "listen") startGuidedFrom("mic-denied");
     return;
   }
   try {
@@ -384,7 +388,7 @@ async function beginListen() {
         if (headsetMode && snap.bpm != null) {
           headsetRates.push(snap.bpm);
           if (headsetRates.length > 6) headsetRates.shift();
-          if (breathSpedUp(headsetRates)) headsetCalm = true;
+          if (breathSpedUp(headsetRates) && !headsetCalm) beginHeadsetCalm(snap.bpm);
         }
         updateListen(snap);
       },
@@ -409,19 +413,59 @@ async function beginListen() {
       void routeHeadsetOutput(ctx);
     }
   } catch {
-    if (attempt.isCurrent() && mode === "listen") openBelly();
+    if (attempt.isCurrent() && mode === "listen") startGuidedFrom("mic-denied");
   }
 }
 
+function enqueueSink(task) {
+  audioSinkChain = audioSinkChain.then(task, task);
+  return audioSinkChain;
+}
+
 async function routeHeadsetOutput(ctx) {
-  if (!headsetMode || typeof ctx?.setSinkId !== "function" || !navigator.mediaDevices?.enumerateDevices) return;
+  if (!headsetMode || mode !== "listen" || typeof ctx?.setSinkId !== "function" || !navigator.mediaDevices?.enumerateDevices) return;
+  const ticket = ++audioSinkTicket;
+  let outputs = [];
   try {
-    const outputs = await navigator.mediaDevices.enumerateDevices();
-    const picked = pickHeadsetOutput(outputs);
-    if (picked?.deviceId) await ctx.setSinkId(picked.deviceId);
+    outputs = await navigator.mediaDevices.enumerateDevices();
   } catch {
-    /* the phone may already be playing into connected headphones */
+    return;
   }
+  const sinkId = headsetSinkId(outputs, ticket === audioSinkTicket && headsetMode && mode === "listen");
+  if (!sinkId) return;
+  await enqueueSink(async () => {
+    if (ticket !== audioSinkTicket || !headsetMode || mode !== "listen") return;
+    try {
+      await ctx.setSinkId(sinkId);
+    } catch {
+      /* the phone may already be playing into connected headphones */
+    }
+  });
+}
+
+function restoreDefaultSink() {
+  const ctx = audioCtx;
+  audioSinkTicket += 1;
+  if (!ctx || typeof ctx.setSinkId !== "function") return Promise.resolve();
+  return enqueueSink(async () => {
+    try {
+      await ctx.setSinkId("");
+    } catch {
+      /* the default speaker is already selected */
+    }
+  });
+}
+
+function resetTogether(bpm = 10) {
+  togetherBpm = Number.isFinite(bpm) ? bpm : 10;
+  togetherStep = 0;
+  togetherStarted = 0;
+  togetherPhase = null;
+}
+
+function beginHeadsetCalm(bpm) {
+  headsetCalm = true;
+  resetTogether(calmStartBpm("headset", { heardBpm: bpm, fallback: 10 }));
 }
 
 function revealMicHelp() {
@@ -489,6 +533,7 @@ function fallbackToHold(message) {
 }
 
 function onBellyMotion(event) {
+  if (!bellySampleCounts({ live: bellyLive, resting: still || safetyHold })) return;
   const z = event.accelerationIncludingGravity?.z;
   if (!belly || !Number.isFinite(z)) return;
   bellySamples += 1;
@@ -549,29 +594,38 @@ function setEyes(on) {
   }
 }
 
+function bellySessionRecord(endedBy) {
+  const elapsed = Math.max(0, Math.round((performance.now() - (bellyStarted || performance.now())) / 1000));
+  const breaths = bellyBreathTotal(bellySnap?.breaths);
+  return {
+    elapsed,
+    breaths,
+    record: {
+      protocolId: "belly",
+      protocolLabel: "הטלפון על הבטן",
+      startedAt: new Date(Date.now() - Math.max(elapsed, 1) * 1000).toISOString(),
+      durationSec: Math.max(elapsed, 1),
+      cycles: breaths,
+      breaths,
+      breathIntervals: breathIntervals.slice(),
+      bpmBefore: togetherBpm,
+      bpmPracticed: followPace(togetherBpm, togetherStep),
+      feelingBefore: null,
+      feelingAfter: null,
+      endedBy,
+    },
+  };
+}
+
 function finishBelly(endedBy = "stop") {
-  const elapsed = Math.max(1, Math.round((performance.now() - (bellyStarted || performance.now())) / 1000));
-  const breaths = Math.max(bellySnap?.breaths || 0, breathIntervals.length);
+  const { breaths, record } = bellySessionRecord(endedBy);
   stopBelly();
   silenceBreath();
   if (breaths <= 0) {
     show("home");
     return;
   }
-  openSummary({
-    protocolId: "belly",
-    protocolLabel: "הטלפון על הבטן",
-    startedAt: new Date(Date.now() - elapsed * 1000).toISOString(),
-    durationSec: Math.max(elapsed, 1),
-    cycles: breaths,
-    breaths,
-    breathIntervals,
-    bpmBefore: togetherBpm,
-    bpmPracticed: followPace(togetherBpm, togetherStep),
-    feelingBefore: null,
-    feelingAfter: null,
-    endedBy,
-  });
+  openSummary(record);
 }
 
 function joinBelly(now) {
@@ -664,6 +718,7 @@ function startGuide() {
   cyclesDone = 0;
   breathIntervals = [];
   eyesTaps = 0;
+  $("eyes-overlay").dataset.taps = "0";
   $("guide-setup").hidden = true;
   $("ring-wrap").hidden = false;
   $("stop-guide").hidden = false;
@@ -728,11 +783,16 @@ function openSummary(record) {
   show("summary");
 }
 
+function guideElapsedSec(now = performance.now()) {
+  if (!guideStartedAt) return 0;
+  return Math.max(0, Math.round(elapsedMinusPause(now, guideStartedAt, guidePausedAt, guidePausedMs) / 1000));
+}
+
 function finishGuide(endedBy) {
   silenceBreath();
   ambience?.stop();
   if (endedBy === "complete" && audioCtx && (store.breathSound !== false || store.chime)) playSessionBell(audioCtx);
-  const elapsed = Math.max(0, Math.round((performance.now() - guideStartedAt) / 1000));
+  const elapsed = guideElapsedSec();
   const preset = currentPreset(elapsed);
   guiding = false;
   stopSpeech(window.speechSynthesis);
@@ -742,7 +802,7 @@ function finishGuide(endedBy) {
     startedAt: new Date(Date.now() - elapsed * 1000).toISOString(),
     durationSec: elapsed,
     cycles: cyclesDone,
-    breaths: sessionBreaths("guide", { cycles: cyclesDone }) + eyesTaps,
+    breaths: sessionBreaths("guide", { cycles: cyclesDone }),
     breathIntervals,
     bpmBefore: measuredBpm,
     bpmPracticed: practicedBpm(preset),
@@ -779,15 +839,17 @@ function finishListen(kind) {
 function openSafety() {
   const wasGuiding = guiding;
   const wasListening = mode === "listen" || mode === "tap";
+  const wasBelly = mode === "belly" && bellyLive;
   guiding = false;
   still = true;
   stopMic();
+  if (headsetMode) void restoreDefaultSink();
   stopSpeech(window.speechSynthesis);
   silenceBreath();
   ambience?.stop();
   if (audioCtx && typeof audioCtx.suspend === "function") void audioCtx.suspend();
   if (wasGuiding) {
-    const elapsed = Math.max(0, Math.round((performance.now() - guideStartedAt) / 1000));
+    const elapsed = guideElapsedSec();
     if (elapsed > 0) {
       const preset = currentPreset(elapsed);
       const result = rememberSession(store, {
@@ -824,6 +886,14 @@ function openSafety() {
       store = result.state;
       persist();
     }
+  } else if (wasBelly) {
+    const { elapsed, breaths, record } = bellySessionRecord("safety");
+    if (breaths > 0 && elapsed > 0) {
+      const result = rememberSession(store, record);
+      store = result.state;
+      persist();
+    }
+    stopBelly();
   }
   safetyHold = true;
   $("safety-dialog").showModal();
@@ -879,8 +949,15 @@ function renderTogether(now) {
   const frame = guideFrame(elapsed, preset);
   if (togetherPhase && togetherPhase !== "inhale" && frame.phase === "inhale") {
     togetherStep += 1;
-    breathIntervals.push(frame.cycle);
-    togetherBpm = followPace(bellySnap?.bpm || togetherBpm, togetherStep);
+    const kind = mode === "belly" ? "belly" : "headset";
+    togetherBpm = followPace(
+      calmStartBpm(kind, {
+        bellyBpm: bellySnap?.bpm,
+        heardBpm: lastSnap?.bpm ?? headsetRates.at(-1),
+        fallback: togetherBpm,
+      }),
+      togetherStep,
+    );
     togetherStarted = now;
   }
   if (togetherPhase && togetherPhase !== frame.phase && (eyesOn || headsetMode)) {
@@ -1437,6 +1514,7 @@ $("pause-guide").addEventListener("click", () => {
     guidePausedAt = performance.now();
     silenceBreath();
     stopSpeech(window.speechSynthesis);
+    applyAmbience();
     $("pause-guide").textContent = "להמשיך";
     return;
   }
@@ -1445,16 +1523,15 @@ $("pause-guide").addEventListener("click", () => {
   $("pause-guide").textContent = "להשהות";
   breathTone?.resume();
   if (store.breathPad) breathPad?.resume();
+  applyAmbience();
 });
 $("eyes-open").addEventListener("click", () => setEyes(true));
 $("eyes-back").addEventListener("pointerdown", (event) => event.stopPropagation());
 $("eyes-back").addEventListener("click", () => setEyes(false));
 $("eyes-overlay").addEventListener("pointerdown", (event) => {
   if (event.target.closest("button")) return;
-  const now = performance.now();
   eyesTaps += 1;
-  if (lastEyesTap) breathIntervals.push(Math.max(0.4, (now - lastEyesTap) / 1000));
-  lastEyesTap = now;
+  $("eyes-overlay").dataset.taps = String(eyesTaps);
   if (mode === "tap") countTap();
   else tapTarget = 1;
 });

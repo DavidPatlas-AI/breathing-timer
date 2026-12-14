@@ -8,6 +8,12 @@ export function pickHeadsetOutput(devices) {
   return (devices || []).find((device) => device?.kind === "audiooutput" && HEADSET_LABEL.test(device.label || "")) || null;
 }
 
+/** Device id for headphone output. An empty string is the phone speaker. */
+export function headsetSinkId(devices, active) {
+  if (!active) return "";
+  return pickHeadsetOutput(devices)?.deviceId || "";
+}
+
 export function describeMic(label) {
   const text = String(label || "").trim();
   if (HEADSET_LABEL.test(text)) return `אוזניות: ${text}`;

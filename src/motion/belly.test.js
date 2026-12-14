@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { BELLY_BAND, createBellyDetector, followPace } from "./belly.js";
+import { BELLY_BAND, bellyBreathTotal, bellySampleCounts, calmStartBpm, createBellyDetector, followPace } from "./belly.js";
 
 function series(seconds, fn, dt = 0.05) {
   const out = [];
@@ -49,6 +49,22 @@ test("high-frequency noise does not invent extra breaths", () => {
   );
   assert.ok(noisy.breaths >= 2, `noisy breaths ${noisy.breaths}`);
   assert.ok(Math.abs(noisy.breaths - slow.breaths) <= 2, `noisy ${noisy.breaths} slow ${slow.breaths}`);
+});
+
+test("a belly summary counts each sensor breath once", () => {
+  assert.equal(bellyBreathTotal(5), 5);
+  assert.equal(bellyBreathTotal(5), 5);
+  assert.ok(bellyBreathTotal(5) < 5 + 5);
+  assert.equal(bellyBreathTotal(0), 0);
+  assert.equal(bellySampleCounts({ live: true, resting: false }), true);
+  assert.equal(bellySampleCounts({ live: true, resting: true }), false);
+  assert.equal(bellySampleCounts({ live: false, resting: false }), false);
+});
+
+test("headset calm starts from the heard pace", () => {
+  assert.equal(calmStartBpm("headset", { bellyBpm: 6, heardBpm: 18 }), 18);
+  assert.equal(calmStartBpm("belly", { bellyBpm: 11, heardBpm: 18 }), 11);
+  assert.equal(calmStartBpm("headset", { bellyBpm: 6 }), 10);
 });
 
 test("the guide slows toward six breaths a minute", () => {

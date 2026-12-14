@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { breathSpedUp, describeMic, echoSafeGain, pickHeadsetInput, pickHeadsetOutput } from "./headset.js";
+import { breathSpedUp, describeMic, echoSafeGain, headsetSinkId, pickHeadsetInput, pickHeadsetOutput } from "./headset.js";
 
 const devices = [
   { kind: "audioinput", deviceId: "built-in", label: "iPhone Microphone" },
@@ -14,6 +14,12 @@ test("a headset input is preferred when its label matches", () => {
   assert.equal(pickHeadsetOutput(devices)?.deviceId, "buds");
   assert.equal(pickHeadsetInput([{ kind: "audioinput", deviceId: "mic", label: "מיקרופון אוזניות" }])?.deviceId, "mic");
   assert.equal(pickHeadsetInput([{ kind: "audioinput", label: "MacBook Microphone" }]), null);
+});
+
+test("headphone output returns to the speaker when listening stops", () => {
+  assert.equal(headsetSinkId(devices, true), "buds");
+  assert.equal(headsetSinkId(devices, false), "");
+  assert.equal(headsetSinkId([{ kind: "audiooutput", deviceId: "speaker", label: "Speaker" }], true), "");
 });
 
 test("the diagnostics line names the microphone in use", () => {

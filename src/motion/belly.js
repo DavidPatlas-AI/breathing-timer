@@ -100,6 +100,25 @@ export function createBellyDetector({ calibrationSec = 2 } = {}) {
   };
 }
 
+/** Motion counts only while the belly session is live and the rest sheet is closed. */
+export function bellySampleCounts({ live, resting } = {}) {
+  return Boolean(live) && !resting;
+}
+
+/** Detected breaths only. Cycles the guide adds after it joins are not a second set. */
+export function bellyBreathTotal(sensorBreaths) {
+  return Math.max(0, Math.round(Number(sensorBreaths) || 0));
+}
+
+/** Headset calm follows the microphone. A leftover belly reading must not set that pace. */
+export function calmStartBpm(kind, { bellyBpm, heardBpm, fallback = 10 } = {}) {
+  const picked = kind === "belly" ? bellyBpm : heardBpm;
+  const value = Number(picked);
+  if (Number.isFinite(value) && value > 0) return value;
+  const backup = Number(fallback);
+  return Number.isFinite(backup) && backup > 0 ? backup : 10;
+}
+
 /** After the phone joins, ease the guide toward a calmer pace. Never below 6. */
 export function followPace(startBpm, breathsWithYou) {
   const start = Math.min(20, Math.max(6, Number(startBpm) || 10));

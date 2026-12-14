@@ -324,10 +324,58 @@ try {
   await mobile.waitForSelector('#lungs-stage[data-model-state="ready"]');
   await mobile.locator("#trend-card").evaluate((el) => el.scrollIntoView({ block: "center" }));
   report.screenshots.push(await shoot(mobile, "home-trend"));
-  report.consoleErrors.push(...listenErrors);
   await mobile.getByRole("button", { name: "פרטיות", exact: true }).click();
   const credit = await mobile.locator(".credit").textContent();
   report.credit = credit?.trim();
+
+  const denied = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
+  denied.on("pageerror", (error) => listenErrors.push(String(error)));
+  await denied.goto(BASE, { waitUntil: "networkidle" });
+  await denied.waitForSelector('#lungs-stage[data-model-state="ready"]');
+  const skipDenied = denied.getByRole("button", { name: "דלג" });
+  if (await skipDenied.isVisible().catch(() => false)) await skipDenied.click();
+  await denied.evaluate(() => {
+    const devices = navigator.mediaDevices;
+    if (!devices) return;
+    devices.getUserMedia = () => Promise.reject(new DOMException("denied", "NotAllowedError"));
+  });
+  await denied.getByRole("button", { name: "התחל להקשיב לנשימה" }).click();
+  await denied.locator("#ring-label").waitFor({ state: "visible" });
+  report.micDeniedNote = (await denied.locator("#pace-copy").textContent()) || "";
+  report.micDeniedScreen = await denied.evaluate(() => document.querySelector("#app")?.dataset.screen || "");
+  await denied.close();
+
+  const paced = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
+  paced.on("pageerror", (error) => listenErrors.push(String(error)));
+  await paced.goto(BASE, { waitUntil: "networkidle" });
+  await paced.waitForSelector('#lungs-stage[data-model-state="ready"]');
+  const skipPaced = paced.getByRole("button", { name: "דלג" });
+  if (await skipPaced.isVisible().catch(() => false)) await skipPaced.click();
+  await paced.evaluate(() => {
+    const key = "shazam-neshimot.v1";
+    const prev = JSON.parse(localStorage.getItem(key) || "{}");
+    prev.ambience = "ocean";
+    prev.onboarded = true;
+    localStorage.setItem(key, JSON.stringify(prev));
+  });
+  await paced.reload({ waitUntil: "networkidle" });
+  await paced.waitForSelector('#lungs-stage[data-model-state="ready"]');
+  await paced.getByRole("button", { name: "תרגול מודרך בלי מיקרופון" }).click();
+  await paced.getByRole("button", { name: "בוא נתכוונן ביחד" }).click();
+  await paced.getByRole("button", { name: "להשהות" }).click();
+  await paced.waitForTimeout(3000);
+  report.pauseLabel = (await paced.locator("#pause-guide").textContent()) || "";
+  await paced.getByRole("button", { name: "לנשום בעיניים עצומות" }).click();
+  await paced.locator("#eyes-phase").click();
+  report.eyesTaps = await paced.locator("#eyes-overlay").getAttribute("data-taps");
+  await paced.getByRole("button", { name: "להחזיר את המסך" }).click();
+  await paced.getByRole("button", { name: "להמשיך" }).click();
+  await paced.getByRole("button", { name: "עצור" }).click();
+  report.pausedClock = (await paced.locator("#summary-duration").textContent()) || "";
+  report.pausedBreaths = (await paced.locator("#summary-cycles").textContent()) || "";
+  await paced.close();
+  report.consoleErrors.push(...listenErrors);
+
   await mobile.close();
   await browser.close();
 
@@ -361,6 +409,16 @@ try {
   if (report.guidedFromTileMicCalls !== 0) problems.push(`tile mic calls ${report.guidedFromTileMicCalls}`);
   if (!String(report.bellyStatus || "").includes("נושם")) problems.push(`belly ${report.bellyStatus}`);
   if (!report.fingerprintVisible) problems.push("fingerprint hidden");
+  if (report.micDeniedScreen !== "guide" || !String(report.micDeniedNote).includes("בלי מיקרופון")) {
+    problems.push(`mic denied ${report.micDeniedScreen} ${report.micDeniedNote}`);
+  }
+  if (report.pauseLabel?.trim() !== "להמשיך") problems.push(`pause label ${report.pauseLabel}`);
+  const pausedClock = String(report.pausedClock || "").match(/\((\d+):(\d+)\)/);
+  const pausedSec = pausedClock ? Number(pausedClock[1]) * 60 + Number(pausedClock[2]) : 99;
+  if (pausedSec >= 4) problems.push(`paused duration ${report.pausedClock}`);
+  if (report.eyesTaps !== "1" || !String(report.pausedBreaths).includes("נשימות: 0")) {
+    problems.push(`eyes taps ${report.eyesTaps} breaths ${report.pausedBreaths}`);
+  }
   if (report.shell?.manifest !== 200 || report.shell?.sw !== 200) problems.push(`shell ${JSON.stringify(report.shell)}`);
   if (report.shell?.name !== "שזם נשימות" || report.shell?.dir !== "rtl") problems.push(`manifest ${JSON.stringify(report.shell)}`);
   report.ok = problems.length === 0;
