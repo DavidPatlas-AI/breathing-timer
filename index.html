@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#F3F8FC" />
+    <meta name="color-scheme" content="light" />
+    <meta name="format-detection" content="telephone=no" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="שזם נשימות" />
+    <title>שזם נשימות</title>
+    <meta
+      name="description"
+      content="שזם נשימות — הקשבה מקומית לקצב הנשימה, ואז התכווננות רגועה. הכול בדפדפן, בלי הקלטה."
+    />
+    <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="./favicon.ico" sizes="32x32" />
+    <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+  </head>
+  <body>
+    <div class="sky" aria-hidden="true"></div>
+    <main class="app" id="app" data-screen="home">
+      <header class="topbar">
+        <div class="brand">
+          <svg class="mark" viewBox="0 0 36 36" aria-hidden="true">
+            <circle cx="18" cy="18" r="18" fill="#E5F7F8" />
+            <path
+              d="M18 8c2.4 3.2 3.6 5.6 3.6 8.2 0 3.2-1.6 5.2-3.6 6.4-2-1.2-3.6-3.2-3.6-6.4C14.4 13.6 15.6 11.2 18 8z"
+              fill="#00A9B5"
+            />
+            <path
+              d="M12.2 20.2c.8 2.6 2.8 4.6 5.8 5.6-3 .2-6.2-1.4-7.4-4.2-.6-1.4-.2-2.6 1.6-1.4zM23.8 20.2c-.8 2.6-2.8 4.6-5.8 5.6 3 .2 6.2-1.4 7.4-4.2.6-1.4.2-2.6-1.6-1.4z"
+              fill="#0077C8"
+            />
+          </svg>
+          <div class="brand-copy">
+            <p class="greet" id="greeting">ערב טוב 👋</p>
+            <h1>שזם נשימות</h1>
+          </div>
+        </div>
+        <button type="button" class="pill" id="help-open" aria-label="הוראות הפעלה">?</button>
+        <button type="button" class="pill" id="privacy-open">פרטיות</button>
+      </header>
+
+      <section class="stage-card" aria-labelledby="stage-title">
+        <h2 id="stage-title" class="sr-only">מודל ריאות אנטומי</h2>
+        <div
+          id="lungs-stage"
+          class="lungs-stage"
+          data-model-state="loading"
+          role="img"
+          aria-label="מודל תלת־ממדי של ריאות אדם, נושמות בעדינות"
+        ></div>
+        <canvas id="live-line" class="live-line" aria-hidden="true"></canvas>
+        <button type="button" class="line-toggle" id="line-toggle" data-stage-control="true">הסתר קו</button>
+      </section>
+
+      <div class="wave-card">
+        <canvas id="breath-wave" aria-label="גל נשימה חי"></canvas>
+      </div>
+
+      <section id="view-home" class="view">
+        <p class="lede">קודם להקשיב, אחר כך להתכוונן.</p>
+        <button type="button" class="btn-primary" id="cta-listen">התחל להקשיב לנשימה</button>
+        <button type="button" class="btn-primary btn-alt" id="cta-headset">לנשום עם אוזניות</button>
+        <button type="button" class="btn-primary btn-alt" id="cta-guide">תרגול מודרך בלי מיקרופון</button>
+        <button type="button" class="btn-ghost" id="cta-tap">או הקש בקצב הנשימה</button>
+        <button type="button" class="btn-ghost" id="cta-belly">או הניחו את הטלפון על הבטן</button>
+        <article class="card recommend" id="recommend-card">
+          <p class="hint" id="recommend-title">המלצת היום</p>
+          <p class="tile-title" id="recommend-detail"></p>
+          <div class="row-actions">
+            <button type="button" class="btn-primary" id="recommend-start">נסו את זה</button>
+            <button type="button" class="btn-ghost" id="continue-last" hidden>המשך תרגול אחרון</button>
+          </div>
+        </article>
+        <article class="card trend" id="trend-card" hidden>
+          <h2>המגמה שלך</h2>
+          <svg id="trend-svg" viewBox="0 0 300 90" preserveAspectRatio="none" aria-hidden="true"></svg>
+          <p id="trend-copy"></p>
+          <p class="hint trend-key"><span class="swatch start"></span>בתחילת הסבב <span class="swatch end"></span>בסוף הסבב</p>
+          <p class="hint">מדד תרגול אישי, לא מדד רפואי.</p>
+        </article>
+        <p class="hint" id="home-hint">אפשר להקשיב, לשים אוזניות, או להניח את הטלפון על הבטן.</p>
+      </section>
+
+      <section id="view-exercises" class="view" hidden>
+        <h2 class="screen-title">תרגילים</h2>
+        <p class="lede">בחרו קצב רגוע. הירוקים בלי עצירה ארוכה, והצהובים עם החזקה קצרה.</p>
+        <div class="presets" id="goal-filters" role="group" aria-label="סינון לפי מטרה">
+          <button type="button" class="chip" data-goal="all" aria-pressed="true">הכל</button>
+          <button type="button" class="chip" data-goal="calm" aria-pressed="false">הרגעה</button>
+          <button type="button" class="chip" data-goal="focus" aria-pressed="false">ריכוז</button>
+          <button type="button" class="chip" data-goal="sleep" aria-pressed="false">שינה</button>
+          <button type="button" class="chip" data-goal="favorites" aria-pressed="false">מועדפים</button>
+        </div>
+        <div class="tiles" id="exercise-grid"></div>
+      </section>
+
+      <section id="view-listen" class="view" hidden>
+        <p class="phase" id="phase-label" aria-live="polite">שומע נשימה...</p>
+        <p class="bpm" id="bpm-readout" hidden>
+          <span id="bpm-num" class="bpm-num">–</span>
+          <span class="bpm-unit">נשימות בדקה</span>
+        </p>
+        <button type="button" class="btn-toggle" id="sensitivity" aria-pressed="false">
+          רגישות: רגילה
+        </button>
+        <label class="slider" for="sensitivity-range">סף זיהוי <span id="sensitivity-db">6</span> דציבל</label>
+        <input id="sensitivity-range" type="range" min="3" max="12" step="1" value="6" />
+        <button type="button" class="btn-ghost" id="calibrate-mic">כיול מחדש — הישארו בשקט</button>
+        <article class="card tips" id="mic-tips" hidden>
+          <p>האות חלש. כדאי לבדוק:</p>
+          <ul class="signs">
+            <li>Control Center ← מצב מיקרופון ← רגיל (לא בידוד קולי)</li>
+            <li>נשפו אל הקצה התחתון של האייפון, שם המיקרופון הראשי</li>
+            <li>הגדרות Safari לאתר ← מיקרופון מותר</li>
+            <li>הסירו כיסוי שמכסה את המיקרופון</li>
+          </ul>
+          <button type="button" class="btn-primary" id="tips-belly">נסו את הטלפון על הבטן</button>
+        </article>
+        <p class="hint" id="mic-used"></p>
+        <p class="hint" id="headset-note" hidden>הקול יוצא לאוזניות. אם הנשימה מואצת, נרגע יחד.</p>
+        <p class="hint" id="cal-hint" hidden>לשתי שניות ראשונות, הישארו בשקט.</p>
+        <p class="hint" id="silence-hint" hidden>
+          לא נקלט צליל — נשוף בעדינות לכיוון המסך או עבור להקשה באצבע
+        </p>
+        <button type="button" class="btn-ghost" id="hint-tap" hidden>עבור להקשה באצבע</button>
+        <button type="button" class="btn-primary" id="go-guide" hidden>בוא נתכוונן ביחד</button>
+        <button type="button" class="btn-stop" id="stop-listen">עצור</button>
+      </section>
+
+      <section id="view-tap" class="view" hidden>
+        <p class="phase" id="tap-status">החזיקו בזמן השאיפה</p>
+        <p class="hint">החזיקו את הכפתור בשאיפה, ושחררו בנשיפה.</p>
+        <button type="button" class="btn-tap" id="tap-breath">הקשה</button>
+        <p class="bpm" id="tap-bpm" aria-live="polite"></p>
+        <button type="button" class="btn-primary" id="tap-to-guide" hidden>בוא נתכוונן ביחד</button>
+        <button type="button" class="btn-stop" id="stop-tap">עצור</button>
+      </section>
+
+      <section id="view-guide" class="view" hidden>
+        <p class="pace" id="pace-copy"></p>
+        <div class="ring-wrap" id="ring-wrap" hidden>
+          <svg class="ring" viewBox="0 0 120 120" aria-hidden="true">
+            <circle class="ring-track" cx="60" cy="60" r="52"></circle>
+            <circle id="ring-progress" cx="60" cy="60" r="52"></circle>
+          </svg>
+          <div class="ring-label" id="ring-label">שאיפה</div>
+        </div>
+        <div id="guide-setup">
+          <button type="button" class="btn-primary" id="start-together">בוא נתכוונן ביחד</button>
+          <div class="presets" role="group" aria-label="בחירת קצב רגוע">
+            <button type="button" class="chip" data-preset="relax" aria-pressed="true">רגיעה 4-6</button>
+            <button type="button" class="chip" data-preset="balance" aria-pressed="false">איזון 5.5-5.5</button>
+            <button type="button" class="chip" data-preset="box" aria-pressed="false">קופסה 4-4-4-4</button>
+            <button type="button" class="chip" data-preset="winddown" aria-pressed="false">שינה הדרגתית</button>
+            <button type="button" class="chip" data-preset="custom" aria-pressed="false">קצב שלי</button>
+            <button type="button" class="chip" data-preset="sleep" aria-pressed="false">שינה 4-7-8</button>
+            <button type="button" class="chip" data-preset="anxiety" aria-pressed="false">איפוס רגוע</button>
+          </div>
+          <div class="presets" id="durations" role="group" aria-label="משך התרגול">
+            <button type="button" class="chip" data-minutes="1" aria-pressed="false">דקה אחת</button>
+            <button type="button" class="chip" data-minutes="2" aria-pressed="true">שתי דקות</button>
+            <button type="button" class="chip" data-minutes="5" aria-pressed="false">5 דקות</button>
+          </div>
+          <div id="custom-pace" class="card" hidden>
+            <label class="slider" for="bpm-range">קצב <span id="bpm-pick">6</span> נשימות בדקה</label>
+            <input id="bpm-range" type="range" min="3" max="10" step="0.5" value="6" />
+            <label class="slider" for="ratio-range">יחס נשיפה לשאיפה <span id="ratio-pick">1.5</span></label>
+            <input id="ratio-range" type="range" min="1" max="2" step="0.1" value="1.5" />
+            <p class="hint" id="custom-readout"></p>
+          </div>
+          <p class="lede">איך את/ה מרגיש/ה עכשיו?</p>
+          <div class="feelings" id="feeling-before" role="group" aria-label="הרגשה לפני התרגול"></div>
+        </div>
+        <button type="button" class="btn-ghost" id="pause-guide" hidden>להשהות</button>
+        <button type="button" class="btn-ghost" id="eyes-open" hidden>לנשום בעיניים עצומות</button>
+        <button type="button" class="btn-stop" id="stop-guide" hidden>עצור</button>
+      </section>
+
+      <section id="view-diagnostics" class="view" hidden>
+        <h2 class="screen-title">בדיקת מיקרופון</h2>
+        <button type="button" class="btn-primary" id="diag-start">התחל בדיקה</button>
+        <div class="meter" aria-hidden="true"><span id="diag-bar"></span></div>
+        <pre class="diag" id="diag-readout">לחצו להתחלה. הכול נשאר במכשיר.</pre>
+        <button type="button" class="btn-stop" id="diag-copy">העתקת אבחון</button>
+        <button type="button" class="btn-ghost" id="diag-back">חזרה להגדרות</button>
+      </section>
+
+      <section id="view-belly" class="view" hidden>
+        <div id="belly-intro">
+          <h2 class="screen-title">הטלפון על הבטן</h2>
+          <p class="lede">שכבו, הניחו את הטלפון על הבטן עם המסך למעלה, והוא ירגיש את הנשימה. אחרי שתי נשימות הוא נושם איתכם ומאט.</p>
+          <button type="button" class="btn-primary" id="belly-start">הטלפון על הבטן</button>
+          <button type="button" class="btn-ghost" id="belly-cancel">חזרה</button>
+        </div>
+        <div id="belly-live" hidden>
+          <p class="phase" id="belly-status">מכיילים. הישארו בשקט.</p>
+          <button type="button" class="btn-stop" id="belly-stop">עצור</button>
+        </div>
+      </section>
+
+      <section id="view-summary" class="view" hidden>
+        <article class="card summary" id="summary">
+          <h2>סיכום קצר</h2>
+          <p id="summary-protocol"></p>
+          <p id="summary-duration"></p>
+          <p id="summary-cycles"></p>
+          <p id="summary-bpm"></p>
+          <p class="lede">איך את/ה מרגיש/ה עכשיו?</p>
+          <div class="feelings" id="feeling-after" role="group" aria-label="הרגשה אחרי התרגול"></div>
+          <p class="hint" id="summary-saved"></p>
+          <figure class="print" id="breath-print" hidden>
+            <button type="button" class="print-hit" id="print-open" aria-label="הגדלת טביעת הנשימה">
+              <canvas id="print-canvas" width="640" height="800"></canvas>
+            </button>
+            <figcaption id="print-caption"></figcaption>
+            <button type="button" class="btn-stop" id="print-share">לשמור או לשתף</button>
+          </figure>
+          <button type="button" class="btn-primary" id="summary-again">עוד תרגול רגוע</button>
+          <button type="button" class="btn-ghost" id="summary-finish">סיום</button>
+          <button type="button" class="btn-stop" id="summary-share">שיתוף כרטיס</button>
+        </article>
+      </section>
+
+      <section id="view-history" class="view" hidden>
+        <h2 class="screen-title">היסטוריה</h2>
+        <article class="card stat-row">
+          <div>
+            <p class="stat-num" id="streak-num">0</p>
+            <p class="hint">ימים ברצף</p>
+          </div>
+          <div>
+            <p class="stat-num" id="minutes-num">0</p>
+            <p class="hint">דקות השבוע</p>
+          </div>
+          <div>
+            <p class="stat-num" id="score-num">0</p>
+            <p class="hint">התקדמות רגיעה</p>
+          </div>
+        </article>
+        <article class="card">
+          <h2>השבוע</h2>
+          <div class="week" id="week-chart"></div>
+        </article>
+        <article class="card">
+          <h2>הישגים</h2>
+          <ul class="badges" id="badges"></ul>
+        </article>
+        <article class="card">
+          <h2>תרגולים</h2>
+          <ul class="log" id="session-log"></ul>
+        </article>
+      </section>
+
+      <section id="view-settings" class="view" hidden>
+        <h2 class="screen-title">הגדרות</h2>
+        <article class="card">
+          <label class="switch">
+            <input type="checkbox" id="consent" checked />
+            <span>שמירת היסטוריה במכשיר</span>
+          </label>
+          <p class="hint">הנתונים נשמרים רק בדפדפן הזה, על המכשיר. אין שרת ואין העלאה. אפשר למחוק אותם בכל רגע.</p>
+          <label class="switch">
+            <input type="checkbox" id="chime" />
+            <span>צליל עדין</span>
+          </label>
+          <label class="switch">
+            <input type="checkbox" id="voice" />
+            <span>הנחיה קולית בעברית</span>
+          </label>
+          <label class="switch">
+            <input type="checkbox" id="airflow" checked />
+            <span>אנימציית זרימת אוויר</span>
+          </label>
+          <label class="switch">
+            <input type="checkbox" id="breath-sound" checked />
+            <span>צליל נשימה עמוק</span>
+          </label>
+          <label class="switch">
+            <input type="checkbox" id="breath-pad" />
+            <span>מוזיקת נשימה</span>
+          </label>
+          <label class="switch">
+            <input type="checkbox" id="reduced-motion" />
+            <span>תנועה מופחתת</span>
+          </label>
+          <label class="switch">
+            <input type="checkbox" id="night" />
+            <span>מצב לילה</span>
+          </label>
+          <label class="switch">
+            <input type="checkbox" id="large-text" />
+            <span>טקסט גדול</span>
+          </label>
+          <label class="slider" for="ambience">רקע עדין</label>
+          <select id="ambience">
+            <option value="off">כבוי</option>
+            <option value="ocean">ים</option>
+            <option value="rain">גשם</option>
+          </select>
+          <label class="switch" id="vibrate-row">
+            <input type="checkbox" id="vibrate" />
+            <span>רטט עדין</span>
+          </label>
+        </article>
+        <article class="card">
+          <h2>הנתונים שלך</h2>
+          <button type="button" class="btn-stop" id="export-json">ייצוא JSON</button>
+          <button type="button" class="btn-stop" id="export-csv">ייצוא CSV</button>
+          <button type="button" class="btn-stop danger" id="delete-open">מחיקת כל הנתונים</button>
+          <button type="button" class="btn-stop" id="open-diagnostics">בדיקת מיקרופון</button>
+          <button type="button" class="btn-stop" id="open-help">הוראות הפעלה</button>
+          <button type="button" class="btn-stop" id="save-ics">תזכורת ביומן</button>
+          <button type="button" class="btn-stop" id="enable-notify">התראה במכשיר</button>
+        </article>
+        <article class="card">
+          <h2>אודות ופרטיות</h2>
+          <p>שזם נשימות הוא כלי לתרגול והרגעה. ההקשבה נעשית בדפדפן ולא נשלחת לשום מקום.</p>
+          <p class="about-credit">מודל ריאות תלת־ממדי: Visible Human Male (NIH 3D 3DPX-013408, Kristen Browne, CC-BY)</p>
+          <button type="button" class="btn-ghost" id="about-privacy">פרטיות מלאה</button>
+        </article>
+      </section>
+
+      <div class="dock">
+        <p class="install-hint" id="install-hint" hidden>
+          <span>להתקנה: שיתוף ← הוסף למסך הבית</span>
+          <button type="button" id="install-dismiss" aria-label="סגירה">×</button>
+        </p>
+        <p class="safety-line">כלי לתרגול והרגעה בלבד. אינו מכשיר רפואי ואינו מיועד לאבחון או לטיפול.</p>
+        <button type="button" class="safety-btn" id="safety-open" hidden>איני מרגיש/ה טוב</button>
+        <nav class="tabbar" id="tabbar" aria-label="ניווט ראשי">
+          <button type="button" class="tab" data-tab="home" aria-current="page">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10.5 12 4l8 6.5V20a1 1 0 0 1-1 1h-5v-6H10v6H5a1 1 0 0 1-1-1z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>
+            <span>בית</span>
+          </button>
+          <button type="button" class="tab" data-tab="exercises">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="2" fill="none" stroke="currentColor" stroke-width="1.7"/><rect x="13.5" y="3.5" width="7" height="7" rx="2" fill="none" stroke="currentColor" stroke-width="1.7"/><rect x="3.5" y="13.5" width="7" height="7" rx="2" fill="none" stroke="currentColor" stroke-width="1.7"/><rect x="13.5" y="13.5" width="7" height="7" rx="2" fill="none" stroke="currentColor" stroke-width="1.7"/></svg>
+            <span>תרגילים</span>
+          </button>
+          <button type="button" class="tab" data-tab="history">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M12 8v4.5l3 2" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+            <span>היסטוריה</span>
+          </button>
+          <button type="button" class="tab" data-tab="settings">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><circle cx="8" cy="7" r="2" fill="#fff" stroke="currentColor" stroke-width="1.7"/><circle cx="15" cy="12" r="2" fill="#fff" stroke="currentColor" stroke-width="1.7"/><circle cx="10" cy="17" r="2" fill="#fff" stroke="currentColor" stroke-width="1.7"/></svg>
+            <span>הגדרות</span>
+          </button>
+        </nav>
+      </div>
+    </main>
+
+    <div id="eyes-overlay" class="eyes" hidden>
+      <i class="eyes-glow" id="eyes-glow"></i>
+      <p id="eyes-phase">עוצמים עיניים. הקול מוביל את הנשימה.</p>
+      <button type="button" class="btn-ghost" id="eyes-back">להחזיר את המסך</button>
+    </div>
+
+    <dialog id="print-dialog" class="sheet print-zoom">
+      <canvas id="print-large" width="1080" height="1350"></canvas>
+      <p id="print-meta"></p>
+      <button type="button" class="btn-primary" id="print-close">סגירה</button>
+    </dialog>
+
+    <dialog id="onboard-dialog" class="sheet onboard">
+      <p class="hint" id="onboard-step"></p>
+      <h2 id="onboard-title"></h2>
+      <p id="onboard-body"></p>
+      <div class="row-actions">
+        <button type="button" class="btn-ghost" id="onboard-back">הקודם</button>
+        <button type="button" class="btn-primary" id="onboard-next">הבא</button>
+      </div>
+      <button type="button" class="btn-ghost" id="onboard-skip">דלג</button>
+    </dialog>
+
+    <dialog id="privacy-dialog" class="sheet">
+      <h2>הכל נשאר אצלך</h2>
+      <p>
+        ההקשבה מתבצעת במלואה כאן בדפדפן. הנשימה עצמה לא מוקלטת ולא נשלחת. היסטוריית התרגול, אם בחרת לשמור אותה, נשמרת רק במכשיר הזה.
+      </p>
+      <p class="credit">
+        מודל ריאות תלת־ממדי: Visible Human Male (NIH 3D 3DPX-013408, Kristen Browne, CC-BY)
+      </p>
+      <button type="button" class="btn-primary" id="privacy-close">הבנתי</button>
+    </dialog>
+
+    <dialog id="safety-dialog" class="sheet">
+      <h2>בוא/י ננוח</h2>
+      <p>נשום/י כרגיל, ושב/י בנוחות.</p>
+      <ul class="signs">
+        <li>סחרחורת</li>
+        <li>כאב בחזה</li>
+        <li>קוצר נשימה</li>
+        <li>דפיקות לב חזקות</li>
+      </ul>
+      <p>אם התסמינים נמשכים — פנה/י לעזרה רפואית, במצב חירום חייג/י 101</p>
+      <button type="button" class="btn-primary" id="safety-close">הבנתי, אני נח/ה</button>
+    </dialog>
+
+    <dialog id="caution-dialog" class="sheet">
+      <h2>החזקת נשימה קצרה</h2>
+      <p>התרגיל הזה כולל עצירת נשימה קצרה. אם זה לא נעים, חזור/י לנשימה רגילה.</p>
+      <button type="button" class="btn-primary" id="caution-ok">הבנתי, נמשיך</button>
+      <button type="button" class="btn-ghost" id="caution-no">לא עכשיו</button>
+    </dialog>
+
+    <dialog id="delete-dialog" class="sheet">
+      <h2>למחוק את כל הנתונים?</h2>
+      <p>ההיסטוריה, הרצף וההישגים יימחקו מהמכשיר. אי אפשר לשחזר אותם אחר כך.</p>
+      <button type="button" class="btn-stop danger" id="delete-confirm">מחק הכל</button>
+      <button type="button" class="btn-ghost" id="delete-cancel">ביטול</button>
+    </dialog>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
