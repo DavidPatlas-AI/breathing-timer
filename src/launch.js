@@ -20,7 +20,7 @@ export function launchPlan(source) {
       requestMic: false,
       start: false,
       arm: true,
-      note: "תרגול מודרך בלי מיקרופון. בחרו דקה, 2 או 5 דקות.",
+      note: "תרגול מודרך בלי מיקרופון. בחרו דקה אחת, שתי דקות או 5 דקות.",
     };
   }
   return { mode: "guide", requestMic: false, start: false, arm: false, note: "" };

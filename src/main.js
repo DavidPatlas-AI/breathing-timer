@@ -4,11 +4,14 @@ import { createFeatureDetector, sensitivityRise } from "./dsp/mic-features.js";
 import { createMicSession, startMicPipeline, unlockAudioContext } from "./audio/mic-pipeline.js";
 import { createAmbience } from "./audio/ambience.js";
 import { createBreathTone } from "./audio/breath-sound.js";
+import { breathSpedUp, describeMic, echoSafeGain, pickHeadsetOutput } from "./audio/headset.js";
+import { createBreathPad } from "./audio/pad.js";
 import { CHIME_FREQ, playChime, playSessionBell } from "./audio/chime.js";
 import {
   activePreset,
   chimeForTransition,
   cycleLength,
+  elapsedMinusPause,
   greeting,
   guideFrame,
   idleBreath,
@@ -34,8 +37,10 @@ import {
   weeklyMinutes,
 } from "./history.js";
 import { launchPlan } from "./launch.js";
+import { createBellyDetector, followPace } from "./motion/belly.js";
 import { mountLungs } from "./scene/lungs-stage.js";
-import { ONBOARDING, calmScore, dailyRecommendation, reminderIcs } from "./practice.js";
+import { ONBOARDING, calmScore, dailyRecommendation, protocolsForGoal, reminderIcs } from "./practice.js";
+import { hebrewDuration, hebrewMinutes, hebrewSeconds, paintBreathPrint, printCaption, trendMath, trendSvg } from "./session-art.js";
 import { isIos, speakHebrew, stopSpeech, vibrateSupported } from "./voice.js";
 
 const app = document.querySelector("#app");
@@ -43,7 +48,7 @@ const stage = mountLungs(document.querySelector("#lungs-stage"));
 const waveCanvas = document.querySelector("#breath-wave");
 const wave = Array.from({ length: 160 }, () => 0.16);
 const FEELINGS = ["😣", "😕", "😐", "🙂", "😄"];
-const VIEWS = ["home", "exercises", "history", "settings", "listen", "tap", "guide", "summary", "diagnostics"];
+const VIEWS = ["home", "exercises", "history", "settings", "listen", "tap", "guide", "summary", "diagnostics", "belly"];
 
 const engine = createBreathEngine();
 const taps = createTapPace();
@@ -86,6 +91,36 @@ const featureDet = createFeatureDetector();
 let armGuide = false;
 let breathPhase = "idle";
 let breathProgress = 0;
+let breathPad = null;
+let headsetMode = false;
+let headsetCalm = false;
+let headsetRates = [];
+let micLabel = "";
+let guidePausedAt = null;
+let guidePausedMs = 0;
+let pausedInhale = 0.35;
+let breathIntervals = [];
+let cycleStartedAt = 0;
+let goalFilter = "all";
+let belly = null;
+let bellyLive = false;
+let bellyJoined = false;
+let bellySnap = null;
+let bellySamples = 0;
+let bellyStarted = 0;
+let bellyTimer = 0;
+let togetherBpm = 10;
+let togetherStep = 0;
+let togetherStarted = 0;
+let togetherPhase = null;
+let lineUser = [];
+let lineGuide = [];
+let lineAt = 0;
+let eyesOn = false;
+let eyesTaps = 0;
+let lastEyesTap = 0;
+let tapHolding = false;
+let summaryRecord = null;
 
 const $ = (id) => document.getElementById(id);
 
@@ -122,22 +157,41 @@ function gestureAudio() {
 function applyChromeTheme() {
   document.documentElement.classList.toggle("night", store.night === true);
   document.documentElement.classList.toggle("large-text", store.largeText === true);
+  document.documentElement.classList.toggle("reduced", motionReduced());
+  document.querySelector(".stage-card")?.classList.toggle("line-hidden", store.lineHidden === true);
+  const toggle = $("line-toggle");
+  if (toggle) {
+    toggle.textContent = store.lineHidden ? "הצג קו" : "הסתר קו";
+    toggle.setAttribute("aria-pressed", String(store.lineHidden === true));
+  }
+}
+
+function motionReduced() {
+  if (store.reducedChoice === "on" || store.reducedMotion === true) return true;
+  if (store.reducedChoice === "off") return false;
+  return Boolean(window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches);
 }
 
 function ensureTone() {
   const ctx = gestureAudio();
   if (!ctx) return null;
   if (!breathTone) breathTone = createBreathTone(ctx);
+  if (!breathPad) breathPad = createBreathPad(ctx);
   if (!ambience) ambience = createAmbience(ctx);
   return ctx;
 }
 
 function silenceBreath() {
   breathTone?.silence();
+  breathPad?.silence();
+}
+
+function speakerListening() {
+  return mode === "listen" && !headsetMode;
 }
 
 function applyAmbience() {
-  if (mode === "listen" || mode === "diagnostics" || document.hidden) {
+  if (speakerListening() || mode === "diagnostics" || document.hidden || guidePausedAt) {
     ambience?.stop();
     return;
   }
@@ -149,7 +203,7 @@ function applyAmbience() {
 }
 
 function syncChrome() {
-  const live = mode === "listen" || mode === "tap" || (mode === "guide" && guiding);
+  const live = mode === "listen" || mode === "tap" || (mode === "guide" && guiding) || (mode === "belly" && bellyLive);
   $("safety-open").hidden = !live;
   $("tabbar").hidden = live;
   document.querySelectorAll(".tab").forEach((tab) => {
@@ -168,7 +222,13 @@ function show(name) {
   if (safetyHold || still) releaseSafetyHold();
   silenceBreath();
   if ((mode === "listen" || mode === "diagnostics") && name !== mode) stopMic();
-  if (name !== "guide") guiding = false;
+  if (name !== "guide") {
+    guiding = false;
+    guidePausedAt = null;
+  }
+  if (name !== "belly") stopBelly();
+  if (name !== "listen") headsetMode = false;
+  if (name !== "guide" && name !== "belly" && name !== "tap") setEyes(false);
   mode = name;
   app.dataset.screen = name;
   for (const id of VIEWS) {
@@ -177,8 +237,10 @@ function show(name) {
   }
   syncChrome();
   if (name === "home") renderHomeExtras();
+  if (name === "exercises") renderExercises();
   if (name === "history") renderHistory();
   if (name === "settings") renderSettings();
+  applyChromeTheme();
   if (name !== "listen" && name !== "diagnostics") {
     $("mic-tips").hidden = true;
     $("cal-hint").hidden = true;
@@ -284,19 +346,25 @@ async function beginListen() {
   $("hint-tap").hidden = true;
   $("phase-label").textContent = "שומע נשימה...";
   micMuted = false;
+  headsetRates = [];
+  headsetCalm = false;
+  const keepHeadset = headsetMode;
   show("listen");
+  headsetMode = keepHeadset;
+  $("headset-note").hidden = !headsetMode;
   silenceBreath();
   ambience?.stop();
   featureDet.calibrate(performance.now());
   featureDet.setRiseDb(store.sensitivityDb || 6);
   const ctx = gestureAudio();
   if (!ctx) {
-    if (attempt.isCurrent()) startGuidedFrom("mic-denied");
+    if (attempt.isCurrent()) openBelly();
     return;
   }
   try {
     const next = await startMicPipeline({
       audioContext: ctx,
+      preferHeadset: headsetMode,
       isCancelled: () => !attempt.isCurrent(),
       onFrame(energy, detail) {
         if (mode !== "listen" || !attempt.isCurrent() || !detail) return;
@@ -312,6 +380,12 @@ async function beginListen() {
         engine.push(performance.now(), combined);
         latestEnergy = clamp(combined * 12, 0, 1);
         micMuted = detail.muted === true;
+        if (detail.label) micLabel = detail.label;
+        if (headsetMode && snap.bpm != null) {
+          headsetRates.push(snap.bpm);
+          if (headsetRates.length > 6) headsetRates.shift();
+          if (breathSpedUp(headsetRates)) headsetCalm = true;
+        }
         updateListen(snap);
       },
       onSample(detail) {
@@ -326,8 +400,27 @@ async function beginListen() {
       return;
     }
     micLive = true;
+    micLabel = next.label || micLabel;
+    $("mic-used").textContent = describeMic(micLabel);
+    if (headsetMode) {
+      ensureTone();
+      breathTone?.resume();
+      breathPad?.resume();
+      void routeHeadsetOutput(ctx);
+    }
   } catch {
-    if (attempt.isCurrent() && mode === "listen") startGuidedFrom("mic-denied");
+    if (attempt.isCurrent() && mode === "listen") openBelly();
+  }
+}
+
+async function routeHeadsetOutput(ctx) {
+  if (!headsetMode || typeof ctx?.setSinkId !== "function" || !navigator.mediaDevices?.enumerateDevices) return;
+  try {
+    const outputs = await navigator.mediaDevices.enumerateDevices();
+    const picked = pickHeadsetOutput(outputs);
+    if (picked?.deviceId) await ctx.setSinkId(picked.deviceId);
+  } catch {
+    /* the phone may already be playing into connected headphones */
   }
 }
 
@@ -354,17 +447,144 @@ function startGuidedFrom(source) {
   }
 }
 
-function openTap() {
+function openTap(message) {
   stopMic();
   taps.reset();
   tapLevel = 0;
   tapTarget = 0;
+  tapHolding = false;
   listenStartedAt = performance.now();
   tapCount = 0;
-  $("tap-status").textContent = "הקש בכל נשיפה, בקצב שלך";
+  breathIntervals = [];
+  $("tap-status").textContent = message || "החזיקו בזמן השאיפה";
   $("tap-bpm").textContent = "";
   $("tap-to-guide").hidden = true;
   show("tap");
+}
+
+function stopBelly() {
+  bellyLive = false;
+  window.removeEventListener("devicemotion", onBellyMotion);
+  if (bellyTimer) clearTimeout(bellyTimer);
+  bellyTimer = 0;
+}
+
+function openBelly() {
+  stopMic();
+  stopBelly();
+  headsetMode = false;
+  bellyLive = false;
+  bellyJoined = false;
+  bellySnap = null;
+  bellySamples = 0;
+  $("belly-intro").hidden = false;
+  $("belly-live").hidden = true;
+  $("belly-status").textContent = "מכיילים. הישארו בשקט.";
+  show("belly");
+}
+
+function fallbackToHold(message) {
+  stopBelly();
+  openTap(message || "בלי חיישן תנועה ממשיכים בהחזקה. החזיקו בזמן השאיפה.");
+}
+
+function onBellyMotion(event) {
+  const z = event.accelerationIncludingGravity?.z;
+  if (!belly || !Number.isFinite(z)) return;
+  bellySamples += 1;
+  bellySnap = belly.feed(performance.now() / 1000, z);
+  if (bellySnap.event === "inhale" && bellySnap.breaths >= 2) {
+    const previous = breathIntervals.at(-1);
+    if (bellySnap.bpm) breathIntervals.push(60 / bellySnap.bpm);
+    else if (previous) breathIntervals.push(previous);
+  }
+}
+
+async function startBelly() {
+  gestureAudio();
+  const Motion = window.DeviceMotionEvent;
+  if (!Motion) {
+    fallbackToHold();
+    return;
+  }
+  if (typeof Motion.requestPermission === "function") {
+    try {
+      const result = await Motion.requestPermission();
+      if (result !== "granted") {
+        fallbackToHold("בלי אישור לחיישן ממשיכים בהחזקה. החזיקו בזמן השאיפה.");
+        return;
+      }
+    } catch {
+      fallbackToHold("בלי אישור לחיישן ממשיכים בהחזקה. החזיקו בזמן השאיפה.");
+      return;
+    }
+  }
+  belly = createBellyDetector();
+  bellyLive = true;
+  bellyJoined = false;
+  bellySamples = 0;
+  bellyStarted = performance.now();
+  bellySnap = null;
+  breathIntervals = [];
+  togetherStep = 0;
+  togetherPhase = null;
+  $("belly-intro").hidden = true;
+  $("belly-live").hidden = false;
+  $("belly-status").textContent = "מכיילים. הישארו בשקט.";
+  show("belly");
+  bellyLive = true;
+  syncChrome();
+  window.addEventListener("devicemotion", onBellyMotion);
+  bellyTimer = window.setTimeout(() => {
+    if (bellyLive && bellySamples === 0) fallbackToHold();
+  }, 2500);
+}
+
+function setEyes(on) {
+  eyesOn = Boolean(on) && (guiding || bellyLive || mode === "tap" || headsetMode);
+  $("eyes-overlay").hidden = !eyesOn;
+  if (eyesOn) {
+    ensureTone();
+    speakHebrew("עוצמים עיניים. אני כאן", window.speechSynthesis);
+  }
+}
+
+function finishBelly(endedBy = "stop") {
+  const elapsed = Math.max(1, Math.round((performance.now() - (bellyStarted || performance.now())) / 1000));
+  const breaths = Math.max(bellySnap?.breaths || 0, breathIntervals.length);
+  stopBelly();
+  silenceBreath();
+  if (breaths <= 0) {
+    show("home");
+    return;
+  }
+  openSummary({
+    protocolId: "belly",
+    protocolLabel: "הטלפון על הבטן",
+    startedAt: new Date(Date.now() - elapsed * 1000).toISOString(),
+    durationSec: Math.max(elapsed, 1),
+    cycles: breaths,
+    breaths,
+    breathIntervals,
+    bpmBefore: togetherBpm,
+    bpmPracticed: followPace(togetherBpm, togetherStep),
+    feelingBefore: null,
+    feelingAfter: null,
+    endedBy,
+  });
+}
+
+function joinBelly(now) {
+  bellyJoined = true;
+  togetherBpm = bellySnap?.bpm || 10;
+  togetherStep = 0;
+  togetherStarted = now;
+  togetherPhase = null;
+  cycleStartedAt = now;
+  $("belly-status").textContent = "נושם איתך, ומאט בעדינות.";
+  ensureTone();
+  breathTone?.resume();
+  if (store.breathPad) breathPad?.resume();
 }
 
 function openGuide(options = {}) {
@@ -414,7 +634,7 @@ function renderCustomReadout() {
   const pace = paceFromBpm(customBpm, customRatio);
   $("bpm-pick").textContent = String(pace.bpm);
   $("ratio-pick").textContent = String(pace.ratio);
-  $("custom-readout").textContent = `שאיפה ${pace.inhale.toFixed(1)} שנ׳ · נשיפה ${pace.exhale.toFixed(1)} שנ׳`;
+  $("custom-readout").textContent = `שאיפה ${hebrewSeconds(pace.inhale)} · נשיפה ${hebrewSeconds(pace.exhale)}`;
 }
 
 function currentPreset(elapsed) {
@@ -429,18 +649,27 @@ function startGuide() {
     return;
   }
   armGuide = false;
-  if (store.chime || store.voice || store.breathSound !== false || (store.ambience && store.ambience !== "off")) gestureAudio();
+  if (store.chime || store.voice || store.breathSound !== false || store.breathPad || (store.ambience && store.ambience !== "off")) gestureAudio();
   ensureTone();
   breathTone?.resume();
+  if (store.breathPad) breathPad?.resume();
   applyAmbience();
   guiding = true;
   still = false;
+  guidePausedAt = null;
+  guidePausedMs = 0;
   guideStartedAt = performance.now();
+  cycleStartedAt = guideStartedAt;
   lastGuidePhase = null;
   cyclesDone = 0;
+  breathIntervals = [];
+  eyesTaps = 0;
   $("guide-setup").hidden = true;
   $("ring-wrap").hidden = false;
   $("stop-guide").hidden = false;
+  $("pause-guide").hidden = false;
+  $("pause-guide").textContent = "להשהות";
+  $("eyes-open").hidden = false;
   $("pace-copy").textContent = guidePreset.label;
   syncChrome();
 }
@@ -452,6 +681,26 @@ function practicedBpm(preset) {
   return cycle > 0 ? Math.round((60 / cycle) * 10) / 10 : null;
 }
 
+function paintSummaryPrint(record) {
+  summaryRecord = record;
+  const intervals = record.breathIntervals || [];
+  const caption = printCaption({
+    name: record.protocolLabel || "תרגול",
+    durationSec: record.durationSec || 0,
+    date: record.startedAt ? new Date(record.startedAt) : new Date(),
+  });
+  const showPrint = intervals.length > 0;
+  $("breath-print").hidden = !showPrint;
+  if (!showPrint) return;
+  const canvas = $("print-canvas");
+  paintBreathPrint(canvas.getContext("2d"), canvas.width, canvas.height, {
+    intervals,
+    endPace: record.bpmPracticed ?? record.bpmBefore,
+    caption,
+  });
+  $("print-caption").textContent = `${caption.name} · ${caption.duration} · ${caption.date}`;
+}
+
 function openSummary(record) {
   const result = rememberSession(store, record);
   store = result.state;
@@ -460,7 +709,8 @@ function openSummary(record) {
   const minutes = Math.floor(record.durationSec / 60);
   const seconds = record.durationSec % 60;
   $("summary-protocol").textContent = record.protocolLabel || "תרגול חופשי";
-  $("summary-duration").textContent = `משך: ${minutes}:${String(seconds).padStart(2, "0")}`;
+  $("summary-duration").textContent = `משך: ${hebrewDuration(record.durationSec)} (${minutes}:${String(seconds).padStart(2, "0")})`;
+  paintSummaryPrint(record);
   $("summary-cycles").textContent = `מחזורים: ${record.cycles} · נשימות: ${record.breaths}`;
   const bits = [];
   if (record.bpmBefore != null) bits.push(`לפני: ${Math.round(record.bpmBefore)} נשימות בדקה`);
@@ -492,7 +742,8 @@ function finishGuide(endedBy) {
     startedAt: new Date(Date.now() - elapsed * 1000).toISOString(),
     durationSec: elapsed,
     cycles: cyclesDone,
-    breaths: sessionBreaths("guide", { cycles: cyclesDone }),
+    breaths: sessionBreaths("guide", { cycles: cyclesDone }) + eyesTaps,
+    breathIntervals,
     bpmBefore: measuredBpm,
     bpmPracticed: practicedBpm(preset),
     progressive: Boolean(guidePreset.progressive),
@@ -579,10 +830,14 @@ function openSafety() {
 }
 
 function renderGuide(now) {
-  const elapsed = (now - guideStartedAt) / 1000;
+  if (guidePausedAt) return pausedInhale;
+  const elapsed = elapsedMinusPause(now, guideStartedAt, guidePausedAt, guidePausedMs) / 1000;
   const preset = currentPreset(elapsed);
   const frame = guideFrame(elapsed, preset);
-  if (lastGuidePhase && lastGuidePhase !== "inhale" && frame.phase === "inhale") cyclesDone += 1;
+  if (lastGuidePhase && lastGuidePhase !== "inhale" && frame.phase === "inhale") {
+    cyclesDone += 1;
+    breathIntervals.push(frame.cycle || preset.cycle || cycleLength(preset));
+  }
   if (elapsed >= guideMinutes * 60) {
     finishGuide("complete");
     return 0;
@@ -593,7 +848,8 @@ function renderGuide(now) {
   ring.style.strokeDashoffset = `${RING * (1 - Math.min(1, frame.progress))}`;
   $("ring-label").textContent = phaseLabel(frame.phase);
   if (lastGuidePhase && lastGuidePhase !== frame.phase) {
-    const spoken = store.voice && speakHebrew(voiceCue(frame.phase), window.speechSynthesis);
+    const cue = voiceCue(frame.phase);
+    const spoken = (store.voice || eyesOn) && cue && speakHebrew(cue, window.speechSynthesis);
     const edge = chimeForTransition(lastGuidePhase, frame, Number.POSITIVE_INFINITY);
     const freq = edge ? CHIME_FREQ[edge] : CHIME_FREQ.hold;
     if (!spoken && (store.chime || store.voice) && (edge || frame.phase === "hold" || frame.phase === "holdAfter")) {
@@ -606,6 +862,35 @@ function renderGuide(now) {
   lastGuidePhase = frame.phase;
   breathPhase = frame.phase;
   breathProgress = frame.progress;
+  pausedInhale = frame.inhaleAmount;
+  if (eyesOn) $("eyes-phase").textContent = phaseLabel(frame.phase);
+  return frame.inhaleAmount;
+}
+
+function renderTogether(now) {
+  if (guidePausedAt) return pausedInhale;
+  const preset = {
+    inhale: (60 / togetherBpm) * 0.4,
+    exhale: (60 / togetherBpm) * 0.6,
+    hold: 0,
+    holdAfter: 0,
+  };
+  const elapsed = (now - togetherStarted) / 1000;
+  const frame = guideFrame(elapsed, preset);
+  if (togetherPhase && togetherPhase !== "inhale" && frame.phase === "inhale") {
+    togetherStep += 1;
+    breathIntervals.push(frame.cycle);
+    togetherBpm = followPace(bellySnap?.bpm || togetherBpm, togetherStep);
+    togetherStarted = now;
+  }
+  if (togetherPhase && togetherPhase !== frame.phase && (eyesOn || headsetMode)) {
+    const cue = voiceCue(frame.phase);
+    if (cue) speakHebrew(cue, window.speechSynthesis);
+    if (eyesOn) $("eyes-phase").textContent = phaseLabel(frame.phase);
+  }
+  togetherPhase = frame.phase;
+  breathPhase = frame.phase;
+  pausedInhale = frame.inhaleAmount;
   return frame.inhaleAmount;
 }
 
@@ -614,9 +899,88 @@ function paintLungs(amount, phase, progress, immediate = false) {
     amount,
     phase,
     progress,
-    airflow: store.airflow !== false,
-    immediate,
+    airflow: store.airflow !== false && !motionReduced(),
+    immediate: immediate || motionReduced(),
   });
+}
+
+function pushLines(user, guide) {
+  const now = performance.now();
+  if (now - lineAt < 50) return;
+  lineAt = now;
+  lineUser.push(user);
+  lineGuide.push(guide);
+  if (lineUser.length > 300) {
+    lineUser.shift();
+    lineGuide.shift();
+  }
+}
+
+function drawLiveLine() {
+  const canvas = $("live-line");
+  if (!canvas || store.lineHidden) return;
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const width = canvas.clientWidth || 300;
+  const height = canvas.clientHeight || 52;
+  const pixelW = Math.floor(width * dpr);
+  const pixelH = Math.floor(height * dpr);
+  if (canvas.width !== pixelW || canvas.height !== pixelH) {
+    canvas.width = pixelW;
+    canvas.height = pixelH;
+  }
+  const ctx = canvas.getContext("2d");
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, width, height);
+  const stroke = (series, color, widthPx) => {
+    if (series.length < 2) return;
+    ctx.beginPath();
+    series.forEach((value, index) => {
+      const x = (index / (series.length - 1)) * width;
+      const y = height - 6 - Math.min(1, Math.max(0, value)) * (height - 12);
+      if (index === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    });
+    ctx.strokeStyle = color;
+    ctx.lineWidth = widthPx;
+    ctx.lineJoin = "round";
+    ctx.lineCap = "round";
+    ctx.stroke();
+  };
+  stroke(lineGuide, "rgba(15, 37, 55, 0.55)", 4.5);
+  stroke(lineGuide, "#ffffff", 2);
+  stroke(lineUser, "#e45b8d", 2.6);
+}
+
+function playPracticeAudio(inhale, phase, now, { quiet = false, forcePad = false } = {}) {
+  if (document.hidden || guidePausedAt || speakerListening()) {
+    silenceBreath();
+    return;
+  }
+  if (store.breathSound !== false && breathTone) {
+    breathTone.update({
+      expansion: inhale,
+      phase,
+      timeMs: now,
+      enabled: true,
+      gainScale: quiet ? 0.28 : 1,
+    });
+  } else breathTone?.silence();
+  if ((store.breathPad || forcePad) && breathPad) {
+    breathPad.update({
+      expansion: inhale,
+      phase,
+      cycle: cyclesDone + togetherStep,
+      enabled: true,
+      gainCap: quiet ? echoSafeGain(inhale) : 0.045,
+    });
+  } else breathPad?.silence();
+}
+
+function glowEyes(amount) {
+  const glow = $("eyes-glow");
+  if (!glow || !eyesOn) return;
+  glow.style.opacity = (0.15 + 0.7 * amount).toFixed(3);
+  glow.style.transform = `scale(${(0.72 + 0.28 * amount).toFixed(3)})`;
 }
 
 function tick(now) {
@@ -629,33 +993,59 @@ function tick(now) {
     drawWave();
     return;
   }
-  let inhale = idleBreath(now);
+  let inhale = motionReduced() ? 0.35 : idleBreath(now);
+  let guideLine = inhale;
 
   if (mode === "listen") {
-    inhale = micLive ? latestEnergy : idleBreath(now) * 0.35;
+    inhale = micLive ? latestEnergy : (motionReduced() ? 0.35 : idleBreath(now) * 0.35);
+    guideLine = inhale;
+    if (headsetMode && headsetCalm && !guidePausedAt) {
+      if (!togetherStarted) togetherStarted = now;
+      guideLine = renderTogether(now);
+      playPracticeAudio(guideLine, breathPhase, now, { quiet: true, forcePad: true });
+      if (store.voice || eyesOn) {
+        /* voice cues are spoken inside renderTogether when the phase changes */
+      }
+    } else if (headsetMode) {
+      playPracticeAudio(inhale, inhale > 0.55 ? "inhale" : "exhale", now, { quiet: true, forcePad: false });
+    } else silenceBreath();
     pushWave(micLive ? 0.08 + latestEnergy * 0.9 : 0.1);
-    paintLungs(inhale, "listen", inhale, false);
+    paintLungs(inhale, "listen", inhale, motionReduced());
   } else if (mode === "tap") {
     tapLevel += (tapTarget - tapLevel) * (1 - Math.exp(-dt / 160));
-    tapTarget *= Math.exp(-dt / 520);
+    if (!tapHolding) tapTarget *= Math.exp(-dt / 520);
     inhale = tapLevel;
+    guideLine = inhale;
     pushWave(0.1 + tapLevel * 0.85);
     paintLungs(inhale, "listen", inhale, false);
+  } else if (mode === "belly" && bellyLive) {
+    const user = bellySnap?.calibrated ? bellySnap.expansion : 0.35;
+    if (bellyTimer && bellySamples > 0) {
+      clearTimeout(bellyTimer);
+      bellyTimer = 0;
+    }
+    if (bellySnap?.calibrated && !bellyJoined && bellySnap.breaths >= 2) joinBelly(now);
+    if (!bellySnap?.calibrated) $("belly-status").textContent = "מכיילים. הישארו בשקט.";
+    guideLine = bellyJoined ? renderTogether(now) : user;
+    inhale = user;
+    pushWave(0.1 + user * 0.8);
+    paintLungs(inhale, breathPhase || "inhale", inhale, false);
+    playPracticeAudio(guideLine, breathPhase || "inhale", now, { quiet: false, forcePad: false });
   } else if (mode === "guide" && guiding) {
     inhale = renderGuide(now);
+    guideLine = inhale;
     pushWave(0.1 + inhale * 0.75);
     paintLungs(inhale, breathPhase, breathProgress, true);
-    if (store.breathSound !== false && breathTone && !document.hidden) {
-      breathTone.update({ expansion: inhale, phase: breathPhase, timeMs: now, enabled: true });
-    } else {
-      silenceBreath();
-    }
+    playPracticeAudio(inhale, breathPhase, now);
   } else {
-    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    inhale = reduced ? 0.35 : idleBreath(now);
+    inhale = motionReduced() ? 0.35 : idleBreath(now);
+    guideLine = inhale;
     pushWave(0.12 + inhale * 0.32);
-    paintLungs(inhale, "idle", inhale, false);
+    paintLungs(inhale, "idle", inhale, motionReduced());
   }
+  pushLines(inhale, guideLine);
+  drawLiveLine();
+  glowEyes(inhale);
   drawWave();
 }
 
@@ -680,7 +1070,12 @@ function paintFeelings(root, selected, onPick) {
 function renderExercises() {
   const grid = $("exercise-grid");
   grid.innerHTML = "";
-  PROTOCOLS.forEach((protocol) => {
+  const protocols = protocolsForGoal(PROTOCOLS, goalFilter, store.favorites);
+  if (!protocols.length) {
+    grid.innerHTML = `<p class="hint">אין כאן תרגילים עדיין. סמנו כוכב על תרגיל שאהבתם.</p>`;
+    return;
+  }
+  protocols.forEach((protocol) => {
     const button = document.createElement("button");
     button.type = "button";
     button.className = "tile";
@@ -750,7 +1145,7 @@ function renderHistory() {
         .slice(0, 20)
         .map((item) => {
           const when = new Date(item.startedAt);
-          const clock = `${when.getDate()}.${when.getMonth() + 1} · ${item.durationSec < 60 ? `${item.durationSec} שנ׳` : `${Math.round(item.durationSec / 60)} דק׳`}`;
+          const clock = `${when.getDate()}.${when.getMonth() + 1} · ${item.durationSec < 60 ? hebrewSeconds(item.durationSec) : hebrewMinutes(Math.max(1, Math.round(item.durationSec / 60)))}`;
           return `<li><strong>${item.protocolLabel || "תרגול"}</strong><span>${clock}</span></li>`;
         })
         .join("")
@@ -764,6 +1159,8 @@ function renderSettings() {
   $("vibrate").checked = Boolean(store.vibrate);
   $("airflow").checked = store.airflow !== false;
   $("breath-sound").checked = store.breathSound !== false;
+  $("breath-pad").checked = store.breathPad === true;
+  $("reduced-motion").checked = motionReduced();
   $("night").checked = store.night === true;
   $("large-text").checked = store.largeText === true;
   $("ambience").value = store.ambience || "off";
@@ -797,6 +1194,12 @@ function renderHomeExtras() {
   const known = last && PROTOCOLS.some((item) => item.id === last.protocolId);
   $("continue-last").hidden = !known;
   if (known) $("continue-last").dataset.preset = last.protocolId;
+  const trend = trendMath(store.sessions);
+  $("trend-card").hidden = !trend.show;
+  if (trend.show) {
+    $("trend-svg").innerHTML = trendSvg(trend.points);
+    $("trend-copy").textContent = `בתחילת הסבב בערך ${trend.start} נשימות בדקה, ובסופו בערך ${trend.end}. ${trend.note}`;
+  }
 }
 
 function paintShareCard(canvas, record) {
@@ -858,6 +1261,7 @@ function renderDiag(detail, snap) {
     `autoGainControl: ${settings.autoGainControl}`,
     `sampleRate: ${settings.sampleRate || detail.sampleRate || ""}`,
     `device: ${settings.deviceId || ""} ${detail.label || ""}`,
+    describeMic(detail.label || micLabel),
     `rms: ${Number.isFinite(db) ? db.toFixed(1) : ""} dBFS`,
     `peak: ${Number.isFinite(detail.peakDbfs) ? Number(detail.peakDbfs).toFixed(1) : ""} dBFS`,
     `low 80-350: ${(detail.low || 0).toFixed(5)}`,
@@ -929,9 +1333,22 @@ if (isIos() && !store.hintDismissed && !window.matchMedia("(display-mode: standa
 }
 
 $("cta-listen").addEventListener("click", () => {
+  headsetMode = false;
   gestureAudio();
   void beginListen();
 });
+$("cta-headset").addEventListener("click", () => {
+  headsetMode = true;
+  gestureAudio();
+  void beginListen();
+});
+$("cta-belly").addEventListener("click", openBelly);
+$("tips-belly").addEventListener("click", openBelly);
+$("belly-start").addEventListener("click", () => {
+  void startBelly();
+});
+$("belly-cancel").addEventListener("click", () => show("home"));
+$("belly-stop").addEventListener("click", () => finishBelly("stop"));
 $("cta-guide").addEventListener("click", () => startGuidedFrom("home"));
 $("recommend-start").addEventListener("click", () => {
   measuredBpm = null;
@@ -982,7 +1399,7 @@ $("sensitivity").addEventListener("click", () => {
 
 $("go-guide").addEventListener("click", openGuide);
 $("tap-to-guide").addEventListener("click", openGuide);
-$("tap-breath").addEventListener("click", () => {
+function countTap() {
   tapTarget = 1;
   const result = taps.tap(performance.now());
   tapCount = result.count;
@@ -995,6 +1412,18 @@ $("tap-breath").addEventListener("click", () => {
   $("tap-status").textContent = "נשיפה מזוהה";
   $("tap-bpm").innerHTML = `<span class="bpm-num">${Math.round(result.bpm)}</span><span class="bpm-unit">נשימות בדקה</span>`;
   $("tap-to-guide").hidden = false;
+}
+$("tap-breath").addEventListener("pointerdown", (event) => {
+  tapHolding = true;
+  tapTarget = 1;
+  event.currentTarget.setPointerCapture?.(event.pointerId);
+});
+$("tap-breath").addEventListener("pointerup", () => {
+  tapHolding = false;
+  countTap();
+});
+$("tap-breath").addEventListener("pointercancel", () => {
+  tapHolding = false;
 });
 
 $("start-together").addEventListener("click", startGuide);
@@ -1002,6 +1431,99 @@ $("summary-again").addEventListener("click", () => {
   openGuide();
 });
 $("summary-finish").addEventListener("click", () => show("home"));
+$("pause-guide").addEventListener("click", () => {
+  if (!guiding) return;
+  if (!guidePausedAt) {
+    guidePausedAt = performance.now();
+    silenceBreath();
+    stopSpeech(window.speechSynthesis);
+    $("pause-guide").textContent = "להמשיך";
+    return;
+  }
+  guidePausedMs += performance.now() - guidePausedAt;
+  guidePausedAt = null;
+  $("pause-guide").textContent = "להשהות";
+  breathTone?.resume();
+  if (store.breathPad) breathPad?.resume();
+});
+$("eyes-open").addEventListener("click", () => setEyes(true));
+$("eyes-back").addEventListener("pointerdown", (event) => event.stopPropagation());
+$("eyes-back").addEventListener("click", () => setEyes(false));
+$("eyes-overlay").addEventListener("pointerdown", (event) => {
+  if (event.target.closest("button")) return;
+  const now = performance.now();
+  eyesTaps += 1;
+  if (lastEyesTap) breathIntervals.push(Math.max(0.4, (now - lastEyesTap) / 1000));
+  lastEyesTap = now;
+  if (mode === "tap") countTap();
+  else tapTarget = 1;
+});
+$("line-toggle").addEventListener("pointerdown", (event) => event.stopPropagation());
+$("line-toggle").addEventListener("click", (event) => {
+  event.stopPropagation();
+  store = { ...store, lineHidden: !store.lineHidden };
+  persist();
+  applyChromeTheme();
+});
+document.querySelectorAll("[data-goal]").forEach((chip) => {
+  chip.addEventListener("click", () => {
+    goalFilter = chip.dataset.goal || "all";
+    document.querySelectorAll("[data-goal]").forEach((item) => {
+      item.setAttribute("aria-pressed", String(item === chip));
+    });
+    renderExercises();
+  });
+});
+$("print-open").addEventListener("click", () => {
+  if (!summaryRecord) return;
+  const canvas = $("print-large");
+  const caption = printCaption({
+    name: summaryRecord.protocolLabel,
+    durationSec: summaryRecord.durationSec,
+    date: summaryRecord.startedAt ? new Date(summaryRecord.startedAt) : new Date(),
+  });
+  paintBreathPrint(canvas.getContext("2d"), canvas.width, canvas.height, {
+    intervals: summaryRecord.breathIntervals || [],
+    endPace: summaryRecord.bpmPracticed ?? summaryRecord.bpmBefore,
+    caption,
+  });
+  $("print-meta").textContent = `${caption.name} · ${caption.duration} · ${caption.date}`;
+  $("print-dialog").showModal();
+});
+$("print-close").addEventListener("click", () => closeDialog($("print-dialog")));
+$("print-share").addEventListener("click", async () => {
+  if (!summaryRecord) return;
+  const canvas = document.createElement("canvas");
+  canvas.width = 1080;
+  canvas.height = 1350;
+  const caption = printCaption({
+    name: summaryRecord.protocolLabel,
+    durationSec: summaryRecord.durationSec,
+    date: summaryRecord.startedAt ? new Date(summaryRecord.startedAt) : new Date(),
+  });
+  paintBreathPrint(canvas.getContext("2d"), 1080, 1350, {
+    intervals: summaryRecord.breathIntervals || [],
+    endPace: summaryRecord.bpmPracticed ?? summaryRecord.bpmBefore,
+    caption,
+  });
+  const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/png"));
+  if (!blob) return;
+  const file = new File([blob], "tviyat-neshima.png", { type: "image/png" });
+  try {
+    if (navigator.canShare?.({ files: [file] })) {
+      await navigator.share({ files: [file], title: "טביעת נשימה" });
+      return;
+    }
+  } catch (error) {
+    if (error?.name === "AbortError") return;
+  }
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = "tviyat-neshima.png";
+  link.click();
+  URL.revokeObjectURL(url);
+});
 $("stop-guide").addEventListener("click", () => {
   if (!guiding) {
     show("home");
@@ -1050,6 +1572,20 @@ bindToggle("vibrate", "vibrate");
 bindToggle("airflow", "airflow");
 $("airflow").addEventListener("change", () => stage.setAirflow($("airflow").checked));
 bindToggle("breath-sound", "breathSound");
+bindToggle("breath-pad", "breathPad");
+$("breath-pad").addEventListener("change", () => {
+  if ($("breath-pad").checked) {
+    ensureTone();
+    breathPad?.resume();
+  } else breathPad?.silence();
+});
+$("reduced-motion").addEventListener("change", () => {
+  const on = $("reduced-motion").checked;
+  store = { ...store, reducedMotion: on, reducedChoice: on ? "on" : "off" };
+  persist();
+  applyChromeTheme();
+  stage.setAirflow(store.airflow !== false && !motionReduced());
+});
 $("breath-sound").addEventListener("change", () => {
   if (!$("breath-sound").checked) silenceBreath();
   else breathTone?.resume();

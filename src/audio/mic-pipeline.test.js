@@ -244,6 +244,54 @@ test("replacing a silent track does not report the microphone as ended", async (
   }
 });
 
+test("headset mode switches to an AirPods input and keeps echo cancellation off", async () => {
+  const calls = [];
+  const realRaf = globalThis.requestAnimationFrame;
+  const realCancel = globalThis.cancelAnimationFrame;
+  globalThis.requestAnimationFrame = () => 1;
+  globalThis.cancelAnimationFrame = () => {};
+  const streamFor = (id, label) => ({
+    getTracks: () => [
+      {
+        label,
+        stop() {},
+        getSettings: () => ({ deviceId: id, echoCancellation: false }),
+      },
+    ],
+  });
+  const handle = await startMicPipeline({
+    audioContext: {
+      state: "running",
+      destination: {},
+      resume() {},
+      createMediaStreamSource: () => ({ connect() {}, disconnect() {} }),
+      createAnalyser: () => ({ fftSize: 2048, smoothingTimeConstant: 0, frequencyBinCount: 8 }),
+      createGain: () => ({ gain: { value: 1 }, connect() {} }),
+    },
+    preferHeadset: true,
+    mediaDevices: {
+      async getUserMedia(constraints) {
+        calls.push(constraints);
+        const id = constraints.audio?.deviceId?.exact || "built-in";
+        return streamFor(id, id === "pods" ? "AirPods" : "iPhone Microphone");
+      },
+      async enumerateDevices() {
+        return [
+          { kind: "audioinput", deviceId: "built-in", label: "iPhone Microphone" },
+          { kind: "audioinput", deviceId: "pods", label: "AirPods" },
+        ];
+      },
+    },
+    isCancelled: () => false,
+  });
+  handle.stop();
+  globalThis.requestAnimationFrame = realRaf;
+  globalThis.cancelAnimationFrame = realCancel;
+  assert.equal(calls.length, 2);
+  assert.equal(calls[1].audio.deviceId.exact, "pods");
+  assert.equal(calls[1].audio.echoCancellation, false);
+});
+
 test("webkitAudioContext is used when AudioContext is missing", () => {
   const calls = [];
   class FakeWebkit {

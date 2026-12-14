@@ -218,6 +218,10 @@ try {
   const guideText = await mobile.locator("#ring-label").textContent();
   const safetyVisible = await mobile.getByRole("button", { name: "איני מרגיש/ה טוב" }).isVisible();
   report.viewports.guide = { ring: guideText, safetyVisible };
+  await mobile.getByRole("button", { name: "לנשום בעיניים עצומות" }).click();
+  await mobile.waitForTimeout(400);
+  report.screenshots.push(await shoot(mobile, "eyes-closed"));
+  await mobile.getByRole("button", { name: "להחזיר את המסך" }).click();
   await mobile.getByRole("button", { name: "איני מרגיש/ה טוב" }).click();
   const safetyShot = await shoot(mobile, "safety-sheet");
   report.screenshots.push(safetyShot);
@@ -225,6 +229,12 @@ try {
   await mobile.getByRole("button", { name: "תרגילים" }).click();
   const exercisesShot = await shoot(mobile, "exercises");
   report.screenshots.push(exercisesShot);
+  await mobile.locator('button.tile[data-preset="sigh"]').click();
+  await mobile.getByRole("button", { name: "בוא נתכוונן ביחד" }).click();
+  await mobile.waitForFunction(() => document.querySelector("#ring-label")?.textContent === "ועוד שאיפה קטנה", null, { timeout: 8000 });
+  report.screenshots.push(await shoot(mobile, "cyclic-sigh"));
+  await mobile.getByRole("button", { name: "עצור" }).click();
+  await mobile.getByRole("button", { name: "תרגילים" }).click();
   await mobile.evaluate(() => {
     window.__gum = 0;
     const devices = navigator.mediaDevices;
@@ -259,6 +269,61 @@ try {
   await mobile.getByRole("button", { name: "בית" }).click();
   await mobile.locator("#recommend-card").scrollIntoViewIfNeeded();
   report.screenshots.push(await shoot(mobile, "home-recommendation"));
+  await mobile.getByRole("button", { name: "לנשום עם אוזניות" }).click();
+  await mobile.waitForTimeout(700);
+  report.screenshots.push(await shoot(mobile, "headphones-mode"));
+  await mobile.getByRole("button", { name: "עצור" }).click();
+  await mobile.getByRole("button", { name: "בית" }).click();
+  await mobile.getByRole("button", { name: "או הניחו את הטלפון על הבטן" }).click();
+  report.screenshots.push(await shoot(mobile, "hands-free-intro"));
+  await mobile.getByRole("button", { name: "הטלפון על הבטן" }).click();
+  await mobile.evaluate(async () => {
+    const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+    const send = (z) => {
+      const ev = new Event("devicemotion");
+      ev.accelerationIncludingGravity = { x: 0, y: 0, z };
+      window.dispatchEvent(ev);
+    };
+    for (let i = 0; i < 48; i += 1) {
+      send(9.81);
+      await sleep(50);
+    }
+    for (let i = 0; i < 220; i += 1) {
+      send(9.81 + 0.5 * Math.sin(2 * Math.PI * 0.28 * i * 0.05));
+      await sleep(50);
+    }
+  });
+  await mobile.locator("#belly-status").waitFor({ state: "visible" });
+  report.screenshots.push(await shoot(mobile, "hands-free-session"));
+  report.bellyStatus = (await mobile.locator("#belly-status").textContent()) || "";
+  await mobile.getByRole("button", { name: "עצור" }).click();
+  const print = mobile.locator("#breath-print");
+  report.fingerprintVisible = await print.isVisible().catch(() => false);
+  if (report.fingerprintVisible) await print.scrollIntoViewIfNeeded();
+  report.screenshots.push(await shoot(mobile, "summary-fingerprint"));
+  await mobile.evaluate(() => {
+    const key = "shazam-neshimot.v1";
+    const prev = JSON.parse(localStorage.getItem(key) || "{}");
+    const now = Date.now();
+    prev.onboarded = true;
+    prev.sessions = [0, 1, 2].map((i) => ({
+      id: `trend-${i}`,
+      protocolId: "relax",
+      protocolLabel: "רגיעה 4-6",
+      startedAt: new Date(now - i * 86400000).toISOString(),
+      durationSec: 120,
+      cycles: 8,
+      breaths: 8,
+      bpmBefore: 16 - i,
+      bpmPracticed: 10 - i,
+      endedBy: "complete",
+    }));
+    localStorage.setItem(key, JSON.stringify(prev));
+  });
+  await mobile.reload({ waitUntil: "networkidle" });
+  await mobile.waitForSelector('#lungs-stage[data-model-state="ready"]');
+  await mobile.locator("#trend-card").evaluate((el) => el.scrollIntoView({ block: "center" }));
+  report.screenshots.push(await shoot(mobile, "home-trend"));
   report.consoleErrors.push(...listenErrors);
   await mobile.getByRole("button", { name: "פרטיות", exact: true }).click();
   const credit = await mobile.locator(".credit").textContent();
@@ -289,11 +354,13 @@ try {
   if (report.viewports.listen?.errors?.length) {
     problems.push(`listen errors ${report.viewports.listen.errors.join(" | ")}`);
   }
-  if (report.viewports.guide?.ring?.trim() !== "שאיפה" && report.viewports.guide?.ring?.trim() !== "נשיפה" && report.viewports.guide?.ring?.trim() !== "החזקה") {
+  if (report.viewports.guide?.ring?.trim() !== "שאיפה" && report.viewports.guide?.ring?.trim() !== "נשיפה" && report.viewports.guide?.ring?.trim() !== "החזקה" && report.viewports.guide?.ring?.trim() !== "ועוד שאיפה קטנה") {
     problems.push(`guide ring ${report.viewports.guide?.ring}`);
   }
   if (!report.viewports.guide?.safetyVisible) problems.push("safety button hidden");
   if (report.guidedFromTileMicCalls !== 0) problems.push(`tile mic calls ${report.guidedFromTileMicCalls}`);
+  if (!String(report.bellyStatus || "").includes("נושם")) problems.push(`belly ${report.bellyStatus}`);
+  if (!report.fingerprintVisible) problems.push("fingerprint hidden");
   if (report.shell?.manifest !== 200 || report.shell?.sw !== 200) problems.push(`shell ${JSON.stringify(report.shell)}`);
   if (report.shell?.name !== "שזם נשימות" || report.shell?.dir !== "rtl") problems.push(`manifest ${JSON.stringify(report.shell)}`);
   report.ok = problems.length === 0;

@@ -16,6 +16,10 @@ export function emptyState() {
     vibrate: false,
     airflow: true,
     breathSound: true,
+    breathPad: false,
+    reducedMotion: false,
+    reducedChoice: "",
+    lineHidden: false,
     night: false,
     largeText: false,
     ambience: "off",
@@ -39,6 +43,10 @@ export function loadState(storage) {
       consent: parsed.consent !== false,
       airflow: parsed.airflow !== false,
       breathSound: parsed.breathSound !== false,
+      breathPad: parsed.breathPad === true,
+      reducedMotion: parsed.reducedMotion === true,
+      reducedChoice: parsed.reducedChoice === "on" || parsed.reducedChoice === "off" ? parsed.reducedChoice : "",
+      lineHidden: parsed.lineHidden === true,
       night: parsed.night === true,
       largeText: parsed.largeText === true,
       ambience: parsed.ambience === "ocean" || parsed.ambience === "rain" ? parsed.ambience : "off",
@@ -80,6 +88,9 @@ export function rememberSession(state, session) {
     feelingBefore: session.feelingBefore ?? null,
     feelingAfter: session.feelingAfter ?? null,
     endedBy: session.endedBy || "stop",
+    breathIntervals: Array.isArray(session.breathIntervals)
+      ? session.breathIntervals.filter((value) => Number(value) > 0).slice(0, 80)
+      : [],
   };
   return { state: { ...state, sessions: [...state.sessions, saved] }, saved };
 }

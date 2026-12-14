@@ -54,6 +54,8 @@
           role="img"
           aria-label="מודל תלת־ממדי של ריאות אדם, נושמות בעדינות"
         ></div>
+        <canvas id="live-line" class="live-line" aria-hidden="true"></canvas>
+        <button type="button" class="line-toggle" id="line-toggle" data-stage-control="true">הסתר קו</button>
       </section>
 
       <div class="wave-card">
@@ -63,8 +65,10 @@
       <section id="view-home" class="view">
         <p class="lede">קודם להקשיב, אחר כך להתכוונן.</p>
         <button type="button" class="btn-primary" id="cta-listen">התחל להקשיב לנשימה</button>
+        <button type="button" class="btn-primary btn-alt" id="cta-headset">לנשום עם אוזניות</button>
         <button type="button" class="btn-primary btn-alt" id="cta-guide">תרגול מודרך בלי מיקרופון</button>
         <button type="button" class="btn-ghost" id="cta-tap">או הקש בקצב הנשימה</button>
+        <button type="button" class="btn-ghost" id="cta-belly">או הניחו את הטלפון על הבטן</button>
         <article class="card recommend" id="recommend-card">
           <p class="hint" id="recommend-title">המלצת היום</p>
           <p class="tile-title" id="recommend-detail"></p>
@@ -73,12 +77,26 @@
             <button type="button" class="btn-ghost" id="continue-last" hidden>המשך תרגול אחרון</button>
           </div>
         </article>
-        <p class="hint" id="home-hint">אפשר להקשיב, או לתרגל בלי מיקרופון.</p>
+        <article class="card trend" id="trend-card" hidden>
+          <h2>המגמה שלך</h2>
+          <svg id="trend-svg" viewBox="0 0 300 90" preserveAspectRatio="none" aria-hidden="true"></svg>
+          <p id="trend-copy"></p>
+          <p class="hint trend-key"><span class="swatch start"></span>בתחילת הסבב <span class="swatch end"></span>בסוף הסבב</p>
+          <p class="hint">מדד תרגול אישי, לא מדד רפואי.</p>
+        </article>
+        <p class="hint" id="home-hint">אפשר להקשיב, לשים אוזניות, או להניח את הטלפון על הבטן.</p>
       </section>
 
       <section id="view-exercises" class="view" hidden>
         <h2 class="screen-title">תרגילים</h2>
         <p class="lede">בחרו קצב רגוע. הירוקים בלי עצירה ארוכה, והצהובים עם החזקה קצרה.</p>
+        <div class="presets" id="goal-filters" role="group" aria-label="סינון לפי מטרה">
+          <button type="button" class="chip" data-goal="all" aria-pressed="true">הכל</button>
+          <button type="button" class="chip" data-goal="calm" aria-pressed="false">הרגעה</button>
+          <button type="button" class="chip" data-goal="focus" aria-pressed="false">ריכוז</button>
+          <button type="button" class="chip" data-goal="sleep" aria-pressed="false">שינה</button>
+          <button type="button" class="chip" data-goal="favorites" aria-pressed="false">מועדפים</button>
+        </div>
         <div class="tiles" id="exercise-grid"></div>
       </section>
 
@@ -102,7 +120,10 @@
             <li>הגדרות Safari לאתר ← מיקרופון מותר</li>
             <li>הסירו כיסוי שמכסה את המיקרופון</li>
           </ul>
+          <button type="button" class="btn-primary" id="tips-belly">נסו את הטלפון על הבטן</button>
         </article>
+        <p class="hint" id="mic-used"></p>
+        <p class="hint" id="headset-note" hidden>הקול יוצא לאוזניות. אם הנשימה מואצת, נרגע יחד.</p>
         <p class="hint" id="cal-hint" hidden>לשתי שניות ראשונות, הישארו בשקט.</p>
         <p class="hint" id="silence-hint" hidden>
           לא נקלט צליל — נשוף בעדינות לכיוון המסך או עבור להקשה באצבע
@@ -113,7 +134,8 @@
       </section>
 
       <section id="view-tap" class="view" hidden>
-        <p class="phase" id="tap-status">הקש בכל נשיפה, בקצב שלך</p>
+        <p class="phase" id="tap-status">החזיקו בזמן השאיפה</p>
+        <p class="hint">החזיקו את הכפתור בשאיפה, ושחררו בנשיפה.</p>
         <button type="button" class="btn-tap" id="tap-breath">הקשה</button>
         <p class="bpm" id="tap-bpm" aria-live="polite"></p>
         <button type="button" class="btn-primary" id="tap-to-guide" hidden>בוא נתכוונן ביחד</button>
@@ -141,8 +163,8 @@
             <button type="button" class="chip" data-preset="anxiety" aria-pressed="false">איפוס רגוע</button>
           </div>
           <div class="presets" id="durations" role="group" aria-label="משך התרגול">
-            <button type="button" class="chip" data-minutes="1" aria-pressed="false">דקה</button>
-            <button type="button" class="chip" data-minutes="2" aria-pressed="true">2 דקות</button>
+            <button type="button" class="chip" data-minutes="1" aria-pressed="false">דקה אחת</button>
+            <button type="button" class="chip" data-minutes="2" aria-pressed="true">שתי דקות</button>
             <button type="button" class="chip" data-minutes="5" aria-pressed="false">5 דקות</button>
           </div>
           <div id="custom-pace" class="card" hidden>
@@ -155,6 +177,8 @@
           <p class="lede">איך את/ה מרגיש/ה עכשיו?</p>
           <div class="feelings" id="feeling-before" role="group" aria-label="הרגשה לפני התרגול"></div>
         </div>
+        <button type="button" class="btn-ghost" id="pause-guide" hidden>להשהות</button>
+        <button type="button" class="btn-ghost" id="eyes-open" hidden>לנשום בעיניים עצומות</button>
         <button type="button" class="btn-stop" id="stop-guide" hidden>עצור</button>
       </section>
 
@@ -167,6 +191,19 @@
         <button type="button" class="btn-ghost" id="diag-back">חזרה להגדרות</button>
       </section>
 
+      <section id="view-belly" class="view" hidden>
+        <div id="belly-intro">
+          <h2 class="screen-title">הטלפון על הבטן</h2>
+          <p class="lede">שכבו, הניחו את הטלפון על הבטן עם המסך למעלה, והוא ירגיש את הנשימה. אחרי שתי נשימות הוא נושם איתכם ומאט.</p>
+          <button type="button" class="btn-primary" id="belly-start">הטלפון על הבטן</button>
+          <button type="button" class="btn-ghost" id="belly-cancel">חזרה</button>
+        </div>
+        <div id="belly-live" hidden>
+          <p class="phase" id="belly-status">מכיילים. הישארו בשקט.</p>
+          <button type="button" class="btn-stop" id="belly-stop">עצור</button>
+        </div>
+      </section>
+
       <section id="view-summary" class="view" hidden>
         <article class="card summary" id="summary">
           <h2>סיכום קצר</h2>
@@ -177,6 +214,13 @@
           <p class="lede">איך את/ה מרגיש/ה עכשיו?</p>
           <div class="feelings" id="feeling-after" role="group" aria-label="הרגשה אחרי התרגול"></div>
           <p class="hint" id="summary-saved"></p>
+          <figure class="print" id="breath-print" hidden>
+            <button type="button" class="print-hit" id="print-open" aria-label="הגדלת טביעת הנשימה">
+              <canvas id="print-canvas" width="640" height="800"></canvas>
+            </button>
+            <figcaption id="print-caption"></figcaption>
+            <button type="button" class="btn-stop" id="print-share">לשמור או לשתף</button>
+          </figure>
           <button type="button" class="btn-primary" id="summary-again">עוד תרגול רגוע</button>
           <button type="button" class="btn-ghost" id="summary-finish">סיום</button>
           <button type="button" class="btn-stop" id="summary-share">שיתוף כרטיס</button>
@@ -236,6 +280,14 @@
           <label class="switch">
             <input type="checkbox" id="breath-sound" checked />
             <span>צליל נשימה עמוק</span>
+          </label>
+          <label class="switch">
+            <input type="checkbox" id="breath-pad" />
+            <span>מוזיקת נשימה</span>
+          </label>
+          <label class="switch">
+            <input type="checkbox" id="reduced-motion" />
+            <span>תנועה מופחתת</span>
           </label>
           <label class="switch">
             <input type="checkbox" id="night" />
@@ -301,6 +353,18 @@
         </nav>
       </div>
     </main>
+
+    <div id="eyes-overlay" class="eyes" hidden>
+      <i class="eyes-glow" id="eyes-glow"></i>
+      <p id="eyes-phase">עוצמים עיניים. הקול מוביל את הנשימה.</p>
+      <button type="button" class="btn-ghost" id="eyes-back">להחזיר את המסך</button>
+    </div>
+
+    <dialog id="print-dialog" class="sheet print-zoom">
+      <canvas id="print-large" width="1080" height="1350"></canvas>
+      <p id="print-meta"></p>
+      <button type="button" class="btn-primary" id="print-close">סגירה</button>
+    </dialog>
 
     <dialog id="onboard-dialog" class="sheet onboard">
       <p class="hint" id="onboard-step"></p>

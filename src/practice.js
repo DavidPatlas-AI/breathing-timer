@@ -2,7 +2,7 @@
 export function dailyRecommendation(date) {
   const hour = date.getHours();
   if (hour < 11) {
-    return { id: "balance", title: "המלצת הבוקר", detail: "איזון קצר לריכוז", preset: "balance" };
+    return { id: "balance", title: "תרגיל הבוקר", detail: "איזון קצר לריכוז", preset: "balance" };
   }
   if (hour < 18) {
     return { id: "relax", title: "איפוס אחר הצהריים", detail: "רגיעה 4-6", preset: "relax" };
@@ -40,10 +40,26 @@ export function reminderIcs({ hour = 21, minute = 0 } = {}) {
   ].join("\r\n");
 }
 
+export const GOALS = [
+  { id: "all", label: "הכל" },
+  { id: "calm", label: "הרגעה" },
+  { id: "focus", label: "ריכוז" },
+  { id: "sleep", label: "שינה" },
+  { id: "favorites", label: "מועדפים" },
+];
+
+export function protocolsForGoal(protocols, goal, favorites = []) {
+  const list = protocols || [];
+  if (goal === "favorites") return list.filter((item) => favorites.includes(item.id));
+  if (!goal || goal === "all") return list;
+  return list.filter((item) => item.goal === goal || item.custom);
+}
+
 export const ONBOARDING = [
   { title: "שזם נשימות", body: "תרגול נשימה קצר עם מודל ריאות. זה כלי להרגעה, לא מכשיר רפואי." },
-  { title: "שתי דרכים", body: "אפשר להקשיב לנשימה, או להתחיל תרגול מודרך בלי מיקרופון." },
-  { title: "איך להחזיק", body: "החזיקו את האייפון רגיל, ונשפו בעדינות אל הקצה התחתון, שם המיקרופון." },
+  { title: "בלי ידיים", body: "אפשר להניח את הטלפון על הבטן. הוא מרגיש את הנשימה, ואחרי שתי נשימות נושם איתך ומאט. אם אין חיישן, חוזרים להחזיק בזמן השאיפה." },
+  { title: "עם אוזניות", body: "«לנשום עם אוזניות» משתמש במיקרופון שקרוב לפה. הקול והמוזיקה יוצאים לאוזניות, ואם הנשימה מואצת התרגול מרגיע." },
+  { title: "איך להחזיק", body: "בלי אוזניות, נשפו בעדינות אל הקצה התחתון, שם המיקרופון." },
   { title: "אם לא מרגישים טוב", body: "כפתור «איני מרגיש/ה טוב» עוצר הכל מיד. שובים, נושמים כרגיל, ובחירום 101." },
   { title: "הכל נשאר כאן", body: "אין שרת ואין העלאה. להתקנה: שיתוף ← הוסף למסך הבית." },
 ];

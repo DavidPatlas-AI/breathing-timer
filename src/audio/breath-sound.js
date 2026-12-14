@@ -19,7 +19,7 @@ export function createBreathEnvelope() {
   let silenced = false;
 
   return {
-    step({ expansion = 0, phase = "inhale", timeMs = 0, enabled = true } = {}) {
+    step({ expansion = 0, phase = "inhale", timeMs = 0, enabled = true, gainScale = 1 } = {}) {
       const e = clamp01(expansion);
       const sec = timeMs / 1000;
       const dt = prevSec == null ? 0.016 : Math.max(0.016, sec - prevSec);
@@ -28,7 +28,8 @@ export function createBreathEnvelope() {
       prevSec = sec;
       const held = phase === "hold" || phase === "holdAfter";
       const audible = enabled && !silenced && !held;
-      const gain = audible ? BREATH_PEAK_GAIN * speed : 0;
+      const scale = Math.min(1, Math.max(0, Number(gainScale)));
+      const gain = audible ? BREATH_PEAK_GAIN * speed * (Number.isFinite(scale) ? scale : 1) : 0;
       const subGain = audible ? Math.min(SUB_PEAK_GAIN, SUB_PEAK_GAIN * speed) : 0;
       return {
         gain,

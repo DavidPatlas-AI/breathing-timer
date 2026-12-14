@@ -1,3 +1,4 @@
+import { pickHeadsetInput } from "./headset.js";
 import { BREATH, bandEnergyFromDecibels } from "../dsp/breath-engine.js";
 import { bandLevels, dbfsFromSamples, shouldRetrySilentStream, spectralFlatness } from "../dsp/mic-features.js";
 
@@ -127,6 +128,7 @@ export async function startMicPipeline({
   mediaDevices,
   audioSession,
   constraints = MIC_CONSTRAINTS,
+  preferHeadset = false,
 }) {
   if (!audioContext) throw new Error("missing-audio-context");
   const restoreSession = setPlayAndRecord(audioSession ?? globalThis.navigator?.audioSession);
@@ -141,6 +143,32 @@ export async function startMicPipeline({
   } catch (error) {
     restoreSession();
     throw error;
+  }
+  if (isCancelled?.()) {
+    releaseStream(stream);
+    restoreSession();
+    return { stop() {} };
+  }
+  if (preferHeadset && typeof devices.enumerateDevices === "function") {
+    try {
+      const picked = pickHeadsetInput(await devices.enumerateDevices());
+      const currentId = stream.getTracks?.()[0]?.getSettings?.().deviceId;
+      if (picked?.deviceId && picked.deviceId !== currentId) {
+        const audio = constraints?.audio && typeof constraints.audio === "object" ? { ...constraints.audio } : { ...MIC_CONSTRAINTS.audio };
+        audio.deviceId = { exact: picked.deviceId };
+        const next = await devices.getUserMedia({ audio });
+        if (isCancelled?.()) {
+          releaseStream(stream);
+          releaseStream(next);
+          restoreSession();
+          return { stop() {} };
+        }
+        releaseStream(stream);
+        stream = next;
+      }
+    } catch {
+      /* keep the microphone that already opened */
+    }
   }
   if (isCancelled?.()) {
     releaseStream(stream);
@@ -250,6 +278,7 @@ export async function startMicPipeline({
 
   return {
     stream,
+    label: stream.getTracks?.()[0]?.label || "",
     stop() {
       running = false;
       cancelAnimationFrame(raf);

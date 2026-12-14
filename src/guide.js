@@ -6,6 +6,7 @@ export const PROTOCOLS = [
     label: "רגיעה 4-6",
     detail: "שאיפה 4 · נשיפה 6",
     level: "green",
+    goal: "calm",
     inhale: 4,
     hold: 0,
     exhale: 6,
@@ -17,6 +18,7 @@ export const PROTOCOLS = [
     label: "איזון 5.5-5.5",
     detail: "שאיפה 5.5 · נשיפה 5.5",
     level: "green",
+    goal: "focus",
     inhale: 5.5,
     hold: 0,
     exhale: 5.5,
@@ -28,6 +30,7 @@ export const PROTOCOLS = [
     label: "קופסה 4-4-4-4",
     detail: "שאיפה, החזקה, נשיפה, החזקה",
     level: "green",
+    goal: "focus",
     inhale: 4,
     hold: 4,
     exhale: 4,
@@ -39,6 +42,7 @@ export const PROTOCOLS = [
     label: "שינה הדרגתית",
     detail: "מ־4-6 אל 4-8",
     level: "green",
+    goal: "sleep",
     progressive: true,
     inhale: 4,
     hold: 0,
@@ -51,6 +55,7 @@ export const PROTOCOLS = [
     label: "קצב שלי",
     detail: "בחירת קצב לפי דקה",
     level: "green",
+    goal: "calm",
     custom: true,
     inhale: 5,
     hold: 0,
@@ -59,10 +64,24 @@ export const PROTOCOLS = [
     minutes: 2,
   },
   {
+    id: "sigh",
+    label: "אנחה מחזורית",
+    detail: "שאיפה, עוד שאיפה קטנה, נשיפה ארוכה",
+    level: "green",
+    goal: "calm",
+    inhale: 2,
+    inhale2: 1,
+    hold: 0,
+    exhale: 6,
+    holdAfter: 0,
+    minutes: 5,
+  },
+  {
     id: "sleep",
     label: "שינה 4-7-8",
     detail: "שאיפה 4 · החזקה 7 · נשיפה 8",
     level: "yellow",
+    goal: "sleep",
     inhale: 4,
     hold: 7,
     exhale: 8,
@@ -72,8 +91,9 @@ export const PROTOCOLS = [
   {
     id: "anxiety",
     label: "איפוס רגוע",
-    detail: "4-4-8 · כשתי דקות",
+    detail: "4-4-8 · שתי דקות",
     level: "yellow",
+    goal: "calm",
     inhale: 4,
     hold: 4,
     exhale: 8,
@@ -96,29 +116,42 @@ function smoother(progress) {
 }
 
 export function cycleLength(preset) {
-  return (preset.inhale || 0) + (preset.hold || 0) + (preset.exhale || 0) + (preset.holdAfter || 0);
+  return (preset.inhale || 0) + (preset.inhale2 || 0) + (preset.hold || 0) + (preset.exhale || 0) + (preset.holdAfter || 0);
+}
+
+/** Elapsed practice time, with a pause frozen in place. */
+export function elapsedMinusPause(nowMs, startedAt, pausedAt, pausedMs = 0) {
+  const frozen = pausedAt ? Math.max(0, nowMs - pausedAt) : 0;
+  return Math.max(0, nowMs - startedAt - (Number(pausedMs) || 0) - frozen);
 }
 
 export function guideFrame(elapsedSec, preset) {
-  const inhale = preset.inhale;
+  const inhale = preset.inhale || 0;
+  const inhale2 = preset.inhale2 || 0;
   const hold = preset.hold || 0;
-  const exhale = preset.exhale;
+  const exhale = preset.exhale || 0;
   const holdAfter = preset.holdAfter || 0;
-  const cycle = cycleLength(preset);
+  const cycle = cycleLength(preset) || 1;
   const safe = ((elapsedSec % cycle) + cycle) % cycle;
   const inhaleEnd = inhale;
-  const holdEnd = inhaleEnd + hold;
+  const topEnd = inhaleEnd + inhale2;
+  const holdEnd = topEnd + hold;
   const exhaleEnd = holdEnd + exhale;
   let phase;
   let progress;
   let inhaleAmount;
-  if (safe < inhaleEnd || inhale <= 0) {
+  if (safe < inhaleEnd || (inhale <= 0 && inhale2 <= 0)) {
     phase = "inhale";
     progress = inhale > 0 ? safe / inhale : 1;
-    inhaleAmount = smoother(progress);
+    const eased = smoother(progress);
+    inhaleAmount = inhale2 > 0 ? 0.8 * eased : eased;
+  } else if (safe < topEnd) {
+    phase = "inhale2";
+    progress = inhale2 > 0 ? (safe - inhaleEnd) / inhale2 : 1;
+    inhaleAmount = 0.8 + 0.2 * smoother(progress);
   } else if (safe < holdEnd) {
     phase = "hold";
-    progress = hold > 0 ? (safe - inhaleEnd) / hold : 1;
+    progress = hold > 0 ? (safe - topEnd) / hold : 1;
     inhaleAmount = 1;
   } else if (holdAfter <= 0 || safe < exhaleEnd) {
     phase = "exhale";
@@ -175,18 +208,21 @@ export function activePreset(protocol, elapsedSec, durationSec, custom = {}) {
 export function chimeForTransition(previousPhase, frame, cycleLimit = GUIDE_CYCLES) {
   if (!frame || frame.cycleIndex >= cycleLimit) return null;
   if (!previousPhase || previousPhase === frame.phase) return null;
+  if (frame.phase === "inhale2") return "inhale";
   if (frame.phase === "inhale" || frame.phase === "exhale") return frame.phase;
   return null;
 }
 
 export function phaseLabel(phase) {
   if (phase === "inhale") return "שאיפה";
+  if (phase === "inhale2") return "ועוד שאיפה קטנה";
   if (phase === "hold" || phase === "holdAfter") return "החזקה";
   return "נשיפה";
 }
 
 export function voiceCue(phase) {
   if (phase === "inhale") return "שאיפה";
+  if (phase === "inhale2") return "ועוד שאיפה קטנה";
   if (phase === "hold" || phase === "holdAfter") return "החזק";
   if (phase === "exhale") return "נשיפה";
   return "";

@@ -256,6 +256,7 @@ export function mountLungs(container) {
   }
 
   function onDown(event) {
+    if (event.target?.closest?.("button, [data-stage-control]")) return;
     pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
     view.begin();
     container.setPointerCapture?.(event.pointerId);

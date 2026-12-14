@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
+  elapsedMinusPause,
   GUIDE_CYCLES,
   PRESETS,
   PROTOCOLS,
@@ -128,6 +129,25 @@ test("sleep wind-down lengthens the exhale and yellow protocols are the only cau
   assert.equal(needsCaution(PROTOCOLS.find((item) => item.id === "box"), {}), false);
   assert.equal(PROTOCOLS.some((item) => /wim|hof|הוף/i.test(`${item.id} ${item.label}`)), false);
   assert.ok(PROTOCOLS.every((item) => (item.hold || 0) <= 8 && (item.holdAfter || 0) <= 8));
+});
+
+test("cyclic sigh inhales twice and then exhales for a long time", () => {
+  const sigh = PROTOCOLS.find((item) => item.id === "sigh");
+  assert.equal(sigh.label, "אנחה מחזורית");
+  assert.equal(sigh.minutes, 5);
+  assert.equal(sigh.level, "green");
+  assert.equal(needsCaution(sigh, {}), false);
+  assert.equal(/אגחה|אוניברסיט|מחקר|סטנפורד/.test(`${sigh.label} ${sigh.detail}`), false);
+  assert.equal(guideFrame(1, sigh).phase, "inhale");
+  assert.ok(guideFrame(1, sigh).inhaleAmount < 0.8);
+  const top = guideFrame(2.5, sigh);
+  assert.equal(top.phase, "inhale2");
+  assert.ok(top.inhaleAmount > 0.85);
+  assert.equal(phaseLabel("inhale2"), "ועוד שאיפה קטנה");
+  assert.equal(voiceCue("inhale2"), "ועוד שאיפה קטנה");
+  assert.equal(guideFrame(4, sigh).phase, "exhale");
+  assert.equal(elapsedMinusPause(5000, 1000, null, 0), 4000);
+  assert.equal(elapsedMinusPause(5000, 1000, 4000, 500), 2500);
 });
 
 test("greeting follows the local hour", () => {
