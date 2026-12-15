@@ -1,4 +1,6 @@
 node_modules/
+.preview-*/
+.netlify/
 test-results/*.png
 test-results/browser-progress.json
 test-results/browser-failure.json

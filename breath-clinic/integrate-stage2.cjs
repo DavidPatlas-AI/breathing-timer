@@ -1,7 +1,9 @@
 // Reproducible static-page assembly. Only writes files inside breath-clinic.
 const fs=require('fs'),path=require('path');process.chdir(__dirname);
 let html=fs.readFileSync('index.html','utf8');
-if(!html.includes('id="pilotTitle"'))html=html.replace('<section id="savedPractices"',fs.readFileSync('pilot.html','utf8')+'<section id="savedPractices"');
+const pilot=fs.readFileSync('pilot.html','utf8').trimEnd();
+if(html.includes('id="pilotTitle"'))html=html.replace(/<section id="pilot"[\s\S]*?<\/dialog>/,()=>pilot);
+else html=html.replace('<section id="savedPractices"',pilot+'<section id="savedPractices"');
 if(!html.includes('id="clinicDemoLaunch"'))html=html.replace('<div class="hero-tags">','<button id="clinicDemoLaunch" class="clinic-launch">הדגמה למטפל · 45 שניות</button><div class="hero-tags">');
 if(!html.includes('<option value="pilot">'))html=html.replace('<option value="reports">','<option value="pilot">פיילוט 20 משתתפים</option><option value="reports">');
 if(!html.includes('<button data-view="pilot">'))html=html.replace('</nav>','<button data-view="pilot"><span>פיילוט קליניקה</span></button></nav>');

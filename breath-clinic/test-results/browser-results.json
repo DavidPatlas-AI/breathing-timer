@@ -1,5 +1,5 @@
 {
-  "browser": "158.0.8127.108",
+  "browser": "159.0.8154.58",
   "results": [
     {
       "viewport": {
@@ -13,18 +13,26 @@
       "externalRequests": [],
       "checks": [
         "45-second labelled demo",
+        "pause/resume with elapsed time preserved",
+        "demo-to-pilot transition",
         "restart/stop",
         "demo storage isolation",
         "participant codes and cap",
+        "participant filter without narrowing CSV",
+        "undo entry deletion",
+        "dirty and saved states",
+        "storage failure recovery",
+        "mobile shortcuts preserve consent",
         "weekly manual entries",
         "subjective ratings",
         "explicit local save",
-        "reload",
+        "reload with existing schema",
         "CSV with missing-week rows",
         "clear confirmation",
         "responsive layout",
         "guided global stop",
-        "six advanced modes"
+        "six advanced modes",
+        "external glTF blocked before network"
       ]
     },
     {
@@ -39,18 +47,26 @@
       "externalRequests": [],
       "checks": [
         "45-second labelled demo",
+        "pause/resume with elapsed time preserved",
+        "demo-to-pilot transition",
         "restart/stop",
         "demo storage isolation",
         "participant codes and cap",
+        "participant filter without narrowing CSV",
+        "undo entry deletion",
+        "dirty and saved states",
+        "storage failure recovery",
+        "mobile shortcuts preserve consent",
         "weekly manual entries",
         "subjective ratings",
         "explicit local save",
-        "reload",
+        "reload with existing schema",
         "CSV with missing-week rows",
         "clear confirmation",
         "responsive layout",
         "guided global stop",
-        "six advanced modes"
+        "six advanced modes",
+        "external glTF blocked before network"
       ]
     }
   ]

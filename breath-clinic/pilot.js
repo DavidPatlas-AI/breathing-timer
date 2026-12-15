@@ -1,10 +1,12 @@
 (function(){
   'use strict';const M=window.ClinicPilotModel,$=id=>document.getElementById(id),KEY='breath-clinic-pilot-v1';
-  let state=M.empty(),demoTimer=null,demoStarted=0;
-  const text=(id,value)=>$(id).textContent=value;
+  let state=M.empty(),demoTimer=null,demoStarted=0,demoElapsed=0,demoPaused=false,dirty=false,undoEntry=null;
+  const text=(id,value)=>{if($(id).textContent!==String(value))$(id).textContent=value};
   const element=(tag,value,cls)=>{const n=document.createElement(tag);if(value!==undefined)n.textContent=value;if(cls)n.className=cls;return n};
-  function message(fn){try{fn();text('pilotStatus','')}catch(e){text('pilotStatus',e.message||'הפעולה לא הושלמה.')}}
-  function changed(){text('pilotStorage','יש שינויים בזיכרון בלבד. לשמירה במכשיר נדרשת בחירה מפורשת ולחיצה על שמירה.');render()}
+  function message(fn){text('pilotStatus','');try{fn()}catch(e){text('pilotStatus',e.message||'הפעולה לא הושלמה.')}}
+  function workStatus(value){text('pilotWorkStatus',value);$('pilotWorkStatus').dataset.dirty=String(dirty)}
+  function changed(){dirty=true;workStatus('יש שינויים שלא נשמרו');text('pilotStorage','יש שינויים בזיכרון בלבד. לשמירה במכשיר נדרשת בחירה מפורשת ולחיצה על שמירה.');render()}
+  function jump(id){$(id).scrollIntoView({block:'start',behavior:'instant'})}
   function render(){
     $('pilotStart').value=state.start;$('pilotStart').disabled=state.entries.length>0;
     $('pilotDate').min=state.start;const end=new Date((M.day(state.start)+27)*86400000).toISOString().slice(0,10);$('pilotDate').max=end<M.today()?end:M.today();
@@ -12,44 +14,56 @@
     const selected=$('pilotCode').value;$('pilotCode').replaceChildren();
     for(const code of state.participants){const option=element('option',code);option.value=code;$('pilotCode').append(option)}
     if(state.participants.includes(selected))$('pilotCode').value=selected;
+    const filter=$('pilotFilter').value,all=element('option','כל המשתתפים');all.value='';$('pilotFilter').replaceChildren(all);
+    for(const code of state.participants){const option=element('option',code);option.value=code;$('pilotFilter').append(option)}
+    $('pilotFilter').value=state.participants.includes(filter)?filter:'';const code=$('pilotFilter').value;
+    text('pilotFilterStatus',code?'מוצגים רישומי '+code+' בלבד · הייצוא עדיין כולל את כל הפיילוט':'מוצג כל הפיילוט · אפשר לבחור קוד למעקב ממוקד');
     $('pilotForm').querySelector('button[type=submit]').disabled=!state.participants.length;
     $('pilotExport').disabled=!state.participants.length;
-    const weeks=$('pilotWeeks');weeks.replaceChildren();for(const w of M.totals(state)){const card=element('article',undefined,'pilot-week');card.append(element('h3','שבוע '+w.week),element('strong',w.count+' תרגולים'),element('p',w.minutes+' דקות מדווחות'));weeks.append(card)}
+    const weeks=$('pilotWeeks');weeks.replaceChildren();for(const w of M.totals(state,code||undefined)){const card=element('article',undefined,'pilot-week');card.append(element('h3','שבוע '+w.week),element('strong',w.count+' תרגולים'),element('p',w.minutes+' דקות מדווחות'));weeks.append(card)}
     const people=$('pilotParticipants');people.replaceChildren();
-    for(const code of state.participants){const row=element('article',undefined,'pilot-person');row.append(element('strong',code));for(const w of M.totals(state,code))row.append(element('span','שבוע '+w.week+': '+w.count+' תרגולים'));people.append(row)}
+    for(const participant of state.participants.filter(p=>!code||p===code)){const row=element('article',undefined,'pilot-person');row.append(element('strong',participant));for(const w of M.totals(state,participant))row.append(element('span','שבוע '+w.week+': '+w.count+' תרגולים'));const record=element('button','רישום ל־'+participant);record.type='button';record.onclick=()=>{$('pilotCode').value=participant;jump('pilotForm');$('pilotCode').focus({preventScroll:true})};row.append(record);people.append(row)}
     if(!state.participants.length)people.append(element('p','אין עדיין משתתפים. אפשר ליצור קוד ראשון או לפתוח הדגמה.'));
     const entries=$('pilotEntries');entries.replaceChildren();
-    for(const e of state.entries.slice(-30).reverse()){
+    for(const e of state.entries.filter(e=>!code||e.code===code).slice(-30).reverse()){
       const row=element('article',undefined,'pilot-entry');const rating=n=>n===null?'ללא דירוג':n+'/10';
       row.append(element('p',e.code+' · '+e.date+' · שבוע '+M.week(state.start,e.date)+' · '+e.minutes+' דקות'),element('p','דיווח עצמי · לפני: '+rating(e.before)+' · אחרי: '+rating(e.after)));
-      const remove=element('button','מחיקת רישום '+e.code+' מ־'+e.date);remove.type='button';remove.onclick=()=>{state={...state,entries:state.entries.filter(x=>x.id!==e.id)};changed()};row.append(remove);entries.append(row);
+      const remove=element('button','מחיקת רישום '+e.code+' מ־'+e.date);remove.type='button';remove.onclick=()=>{undoEntry=e;state={...state,entries:state.entries.filter(x=>x.id!==e.id)};changed();$('pilotUndo').hidden=false;text('pilotStatus','הרישום הוסר מהטיוטה. אפשר לבטל את המחיקה.');$('pilotUndo').focus()};row.append(remove);entries.append(row);
     }
-    if(!state.entries.length)entries.append(element('p','אין רישומי תרגול. הנתונים אינם נוצרים אוטומטית.'));
+    if(!state.entries.some(e=>!code||e.code===code))entries.append(element('p',code?'אין עדיין רישומים לקוד '+code+'.':'אין רישומי תרגול. הנתונים אינם נוצרים אוטומטית.'));
   }
   for(const id of ['pilotBefore','pilotAfter']){const blank=element('option','ללא דירוג');blank.value='';$(id).append(blank);for(let i=1;i<=10;i++){const o=element('option',String(i));o.value=String(i);$(id).append(o)}}
   $('pilotDate').value=M.today();
-  try{const raw=localStorage.getItem(KEY);if(raw){state=M.validate(JSON.parse(raw));text('pilotStorage','נטען פיילוט שנשמר קודם במכשיר. שינויים נוספים לא יישמרו בלי לחיצה מפורשת.')}}catch{text('pilotStorage','לא ניתן לטעון את הפיילוט המקומי. נתונים קיימים לא נדרסו. אפשר לעבוד בזיכרון בלבד.')}
-  $('pilotAdd').onclick=()=>message(()=>{state=M.addParticipant(state);changed()});
+  try{const raw=localStorage.getItem(KEY);if(raw){state=M.validate(JSON.parse(raw));workStatus('נטען העותק השמור במכשיר');text('pilotStorage','נטען פיילוט שנשמר קודם במכשיר. שינויים נוספים לא יישמרו בלי לחיצה מפורשת.')}}catch{text('pilotStorage','לא ניתן לטעון את הפיילוט המקומי. נתונים קיימים לא נדרסו. אפשר לעבוד בזיכרון בלבד.')}
+  $('pilotAdd').onclick=()=>message(()=>{state=M.addParticipant(state);changed();$('pilotCode').value=state.participants[state.participants.length-1];text('pilotStatus','נוצר קוד '+$('pilotCode').value+'. הוא נבחר לרישום הבא.')});
   $('pilotStart').onchange=()=>message(()=>{if(state.entries.length)throw Error('לא משנים התחלה לאחר רישום תרגולים.');state=M.validate({...state,start:$('pilotStart').value});changed()});
-  $('pilotForm').onsubmit=e=>{e.preventDefault();message(()=>{state=M.addEntry(state,{code:$('pilotCode').value,date:$('pilotDate').value,minutes:$('pilotMinutes').value,before:$('pilotBefore').value,after:$('pilotAfter').value});$('pilotBefore').value='';$('pilotAfter').value='';changed();text('pilotStatus','התרגול נוסף למעקב המקומי בזיכרון.')})};
-  $('pilotSave').onclick=()=>message(()=>{if(!$('pilotConsent').checked)throw Error('לשמירה מקומית יש לסמן את הבחירה בשמירה.');localStorage.setItem(KEY,JSON.stringify(M.validate(state)));text('pilotStorage','הפיילוט נשמר במכשיר הזה בלבד. ניתן לייצא CSV ולמחוק את העותק המקומי.')});
-  $('pilotClear').onclick=()=>{if(!confirm('למחוק את כל קודי ורישומי הפיילוט במכשיר ובזיכרון? הפעולה אינה מוחקת קובצי CSV שכבר ייצאתם.'))return;message(()=>{localStorage.removeItem(KEY);state=M.empty();$('pilotConsent').checked=false;render();text('pilotStorage','הפיילוט נמחק. אין שמירה אוטומטית.');$('pilotStart').focus()})};
+  $('pilotForm').onsubmit=e=>{e.preventDefault();message(()=>{state=M.addEntry(state,{code:$('pilotCode').value,date:$('pilotDate').value,minutes:$('pilotMinutes').value,before:$('pilotBefore').value,after:$('pilotAfter').value});undoEntry=null;$('pilotUndo').hidden=true;$('pilotBefore').value='';$('pilotAfter').value='';changed();text('pilotStatus','התרגול נוסף למעקב המקומי בזיכרון.')})};
+  $('pilotSave').onclick=()=>message(()=>{if(!$('pilotConsent').checked)throw Error('לשמירה מקומית יש לסמן את הבחירה בשמירה.');const value=JSON.stringify(M.validate(state));try{localStorage.setItem(KEY,value)}catch{throw Error('לא ניתן לשמור במכשיר כעת. הנתונים עדיין בזיכרון; אפשר לייצא CSV מקומי.')}dirty=false;workStatus('כל השינויים נשמרו במכשיר');text('pilotStorage','הפיילוט נשמר במכשיר הזה בלבד. ניתן לייצא CSV ולמחוק את העותק המקומי.')});
+  $('pilotClear').onclick=()=>{if(!confirm('למחוק את כל קודי ורישומי הפיילוט במכשיר ובזיכרון? הפעולה אינה מוחקת קובצי CSV שכבר ייצאתם.'))return;message(()=>{localStorage.removeItem(KEY);state=M.empty();dirty=false;undoEntry=null;$('pilotUndo').hidden=true;$('pilotConsent').checked=false;render();workStatus('עבודה בזיכרון בלבד');text('pilotStorage','הפיילוט נמחק. אין שמירה אוטומטית.');$('pilotStart').focus()})};
+  $('pilotFilter').onchange=render;
+  $('pilotUndo').onclick=()=>message(()=>{if(!undoEntry)return;state=M.validate({...state,entries:[...state.entries,undoEntry].sort((a,b)=>a.id-b.id)});undoEntry=null;$('pilotUndo').hidden=true;changed();text('pilotStatus','הרישום הוחזר לטיוטה. לשמירה במכשיר לחצו על שמירה.')});
+  $('pilotJumpEntry').onclick=()=>{jump('pilotForm');$('pilotCode').focus({preventScroll:true})};$('pilotJumpOverview').onclick=()=>jump('pilotOverview');
+  $('pilotQuickSave').onclick=()=>{if(!$('pilotConsent').checked){jump('pilotConsent');$('pilotConsent').focus({preventScroll:true});text('pilotStatus','סמנו את הבחירה בשמירה לפני שמירה במכשיר.');return}$('pilotSave').click()};
   $('pilotExport').onclick=()=>message(()=>{const blob=new Blob([M.csv(state)],{type:'text/csv;charset=utf-8'}),url=URL.createObjectURL(blob),a=element('a');a.href=url;a.download='breath-clinic-pilot-'+state.start+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);text('pilotStatus','סיכום CSV הוכן מקומית. ההדגמה אינה נכללת בו.')});
   $('pilotStop').onclick=()=>$('globalStop').click();
   function stopDemo(){if(demoTimer!==null)clearInterval(demoTimer);demoTimer=null;if($('clinicDemo').open)$('clinicDemo').close()}
   function updateDemo(){
-    const elapsed=Math.min(45,Math.floor((performance.now()-demoStarted)/1000));
-    text('demoTimer',(45-elapsed)+' שניות נותרו');
+    const elapsed=Math.min(45,Math.floor((demoPaused?demoElapsed:performance.now()-demoStarted)/1000));
+    text('demoTimer',(demoPaused?'ההדגמה מושהית · ':'')+(45-elapsed)+' שניות נותרו');
+    $('demoPause').disabled=elapsed===45;text('demoPause',demoPaused?'המשך הדגמה':'השהיה');
+    Array.from($('demoSteps').children).forEach((step,i)=>{if(i===Math.min(2,Math.floor(elapsed/15)))step.setAttribute('aria-current','step');else step.removeAttribute('aria-current')});
     text('demoNarrative',elapsed<15?'נתונים לדוגמה: המטפל רואה ארבעה שבועות של רישומי תרגול בין פגישות.':elapsed<30?'נתונים לדוגמה: ספירת תרגולים וימי רישום עוזרת לפתוח שיחה על התמדה, בלי להסיק תוצאה רפואית.':elapsed<45?'נתונים לדוגמה: המשתתף מדרג רגיעה בעצמו. אפשר לייצא CSV מקומי לפגישת הסיכום.':'ההדגמה הסתיימה. כל הנתונים נשארים לדוגמה בלבד; לא נשמר דבר.');
     if(elapsed===45){clearInterval(demoTimer);demoTimer=null;text('demoTimer','45 שניות · ההדגמה הסתיימה')}
   }
   function startDemo(){
     if(!$('practice').hidden)return;if(demoTimer!==null)clearInterval(demoTimer);demoTimer=null;
-    const weeks=$('demoWeeks');weeks.replaceChildren();[1,3,4,5].forEach((count,i)=>{const card=element('article',undefined,'pilot-week');const bar=element('div',undefined,'demo-bar');bar.style.height=(count*15)+'px';card.append(element('h3','שבוע '+(i+1)),element('strong',count+' תרגולים לדוגמה'),bar);weeks.append(card)});
-    demoStarted=performance.now();if(!$('clinicDemo').open)$('clinicDemo').showModal();updateDemo();demoTimer=setInterval(updateDemo,250);$('demoStop').focus();
+    const weeks=$('demoWeeks');weeks.replaceChildren();[1,3,4,5].forEach((count,i)=>{const card=element('article',undefined,'pilot-week');const bar=element('div',undefined,'demo-bar');bar.style.setProperty('--demo-count',count);card.append(element('h3','שבוע '+(i+1)),element('strong',String(count)),element('p','תרגולים לדוגמה'),bar);weeks.append(card)});
+    demoPaused=false;demoElapsed=0;demoStarted=performance.now();if(!$('clinicDemo').open)$('clinicDemo').showModal();updateDemo();demoTimer=setInterval(updateDemo,250);$('demoStop').focus();
   }
   $('clinicDemo').addEventListener('close',()=>{if(!$('clinicDemo').open){if(demoTimer!==null)clearInterval(demoTimer);demoTimer=null}});
   $('clinicDemo').addEventListener('cancel',stopDemo);
+  $('demoPause').onclick=()=>{if(demoPaused){demoPaused=false;demoStarted=performance.now()-demoElapsed;demoTimer=setInterval(updateDemo,250)}else{demoElapsed=performance.now()-demoStarted;demoPaused=true;clearInterval(demoTimer);demoTimer=null}updateDemo()};
+  $('demoToPilot').onclick=()=>{stopDemo();document.querySelector('[data-view="pilot"]').click()};
   $('demoStop').onclick=stopDemo;$('demoAgain').onclick=startDemo;$('pilotDemo').onclick=startDemo;$('clinicDemoLaunch').onclick=startDemo;
   $('globalStop').addEventListener('click',stopDemo);
   document.addEventListener('visibilitychange',()=>{if(document.hidden)stopDemo()});window.addEventListener('pagehide',stopDemo);
