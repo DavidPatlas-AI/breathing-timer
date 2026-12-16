@@ -1,5 +1,5 @@
 {
-  "browser": "159.0.8154.58",
+  "browser": "159.0.8154.60",
   "results": [
     {
       "viewport": {
@@ -23,6 +23,9 @@
         "dirty and saved states",
         "storage failure recovery",
         "mobile shortcuts preserve consent",
+        "completed pilot date defaults",
+        "inline entry confirmation",
+        "cohort overview and recorded days",
         "weekly manual entries",
         "subjective ratings",
         "explicit local save",
@@ -57,6 +60,9 @@
         "dirty and saved states",
         "storage failure recovery",
         "mobile shortcuts preserve consent",
+        "completed pilot date defaults",
+        "inline entry confirmation",
+        "cohort overview and recorded days",
         "weekly manual entries",
         "subjective ratings",
         "explicit local save",

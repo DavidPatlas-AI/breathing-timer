@@ -34,6 +34,7 @@ const results=[];let browser;
   await page.locator('#pilotBefore').selectOption('4');await page.locator('#pilotAfter').selectOption('6');await page.locator('#pilotForm button[type=submit]').click();
   await page.waitForFunction(()=>document.getElementById('pilotEntries').textContent.includes('P01'));
   assert.equal(await page.evaluate(()=>localStorage.getItem('breath-clinic-pilot-v1')),null);
+  assert.match(await page.locator('#pilotFormStatus').innerText(),/P01/);assert.match(await page.locator('#pilotOverviewSummary').innerText(),/1 מתוך 1/);
   await page.locator('#pilotSave').click();assert.ok((await page.locator('#pilotStatus').innerText()).includes('לסמן'));
   await page.locator('#pilotConsent').check();await page.locator('#pilotSave').click();
   const stored=await page.evaluate(()=>JSON.parse(localStorage.getItem('breath-clinic-pilot-v1')));assert.equal(stored.entries[0].before,4);assert.equal(stored.entries[0].after,6);assert.deepEqual(stored.participants,['P01']);
@@ -58,6 +59,12 @@ const results=[];let browser;
   for(let i=2;i<20;i++)await page.locator('#pilotAdd').click();assert.equal(await page.locator('#pilotAdd').isDisabled(),true);assert.equal(await page.locator('#pilotParticipants .pilot-person').count(),20);
   phase('clear cancelled');page.once('dialog',d=>d.dismiss());await page.locator('#pilotClear').click();assert.equal(await page.locator('#pilotParticipants .pilot-person').count(),20);
   phase('clear confirmed');page.once('dialog',d=>d.accept());await page.locator('#pilotClear').click();assert.equal(await page.locator('#pilotParticipants .pilot-person').count(),0);assert.equal(await page.evaluate(()=>localStorage.getItem('breath-clinic-pilot-v1')),null);
+  phase('completed pilot date defaults');await page.locator('#pilotAdd').click();
+  const oldStart=await page.evaluate(()=>{const d=new Date();d.setDate(d.getDate()-35);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')});
+  await page.locator('#pilotStart').fill(oldStart);await page.locator('#pilotStart').dispatchEvent('change');
+  assert.equal(await page.locator('#pilotDate').inputValue(),await page.locator('#pilotDate').getAttribute('max'));
+  await page.locator('#pilotForm button[type=submit]').click();assert.match(await page.locator('#pilotFormStatus').innerText(),/P01/);
+  page.once('dialog',d=>d.accept());await page.locator('#pilotClear').click();assert.equal(await page.locator('#pilotFormStatus').innerText(),'');
   await page.locator('#pilotDemo').click();await page.locator('#demoStop').click();await page.locator('#pilotStop').click();assert.ok(await page.locator('#setup').isVisible());
   // Exercise the existing guided flow and locally bundled advanced screens too.
   phase('guided global stop');await page.locator('#quickStart').click();await page.locator('#globalStop').click();assert.ok(await page.locator('#summary').isVisible());
@@ -76,7 +83,7 @@ const results=[];let browser;
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
   }
   await page.locator('#globalStop').click();
-  results.push({viewport,consoleErrors,pageErrors,failedRequests,badResponses,externalRequests:external,checks:['45-second labelled demo','pause/resume with elapsed time preserved','demo-to-pilot transition','restart/stop','demo storage isolation','participant codes and cap','participant filter without narrowing CSV','undo entry deletion','dirty and saved states','storage failure recovery','mobile shortcuts preserve consent','weekly manual entries','subjective ratings','explicit local save','reload with existing schema','CSV with missing-week rows','clear confirmation','responsive layout','guided global stop','six advanced modes','external glTF blocked before network']});
+  results.push({viewport,consoleErrors,pageErrors,failedRequests,badResponses,externalRequests:external,checks:['45-second labelled demo','pause/resume with elapsed time preserved','demo-to-pilot transition','restart/stop','demo storage isolation','participant codes and cap','participant filter without narrowing CSV','undo entry deletion','dirty and saved states','storage failure recovery','mobile shortcuts preserve consent','completed pilot date defaults','inline entry confirmation','cohort overview and recorded days','weekly manual entries','subjective ratings','explicit local save','reload with existing schema','CSV with missing-week rows','clear confirmation','responsive layout','guided global stop','six advanced modes','external glTF blocked before network']});
   phase('closing context');await context.close();
  }
  fs.writeFileSync(path.join(resultDir,'browser-results.json'),JSON.stringify({browser:await browser.version(),results},null,2)+'\n');

@@ -1,64 +1,21 @@
-TAP version 13
-# Subtest: exactly twenty generated codes; no names or duplicated codes accepted
-ok 1 - exactly twenty generated codes; no names or duplicated codes accepted
-  ---
-  duration_ms: 5.1368
-  type: 'test'
-  ...
-# Subtest: four calendar weeks include days 1–28, reject outside and invalid dates
-ok 2 - four calendar weeks include days 1–28, reject outside and invalid dates
-  ---
-  duration_ms: 0.7092
-  type: 'test'
-  ...
-# Subtest: weekly usage and subjective ratings retain provenance, omit unknown personal fields
-ok 3 - weekly usage and subjective ratings retain provenance, omit unknown personal fields
-  ---
-  duration_ms: 3.6448
-  type: 'test'
-  ...
-# Subtest: invalid duration, ratings, unknown participants, duplicates and future records fail
-ok 4 - invalid duration, ratings, unknown participants, duplicates and future records fail
-  ---
-  duration_ms: 1.4574
-  type: 'test'
-  ...
-# Subtest: CSV is local UTF-8 with explicit blank weeks and manual self-report labels
-ok 5 - CSV is local UTF-8 with explicit blank weeks and manual self-report labels
-  ---
-  duration_ms: 6.3823
-  type: 'test'
-  ...
-# Subtest: every app page blocks network connections, external fonts and external scripts
-ok 6 - every app page blocks network connections, external fonts and external scripts
-  ---
-  duration_ms: 8.7303
-  type: 'test'
-  ...
-# Subtest: application sources contain no recording or upload API
-ok 7 - application sources contain no recording or upload API
-  ---
-  duration_ms: 11.4863
-  type: 'test'
-  ...
-# Subtest: existing local glTF guard rejects external and nested URLs without changing stage 1
-ok 8 - existing local glTF guard rejects external and nested URLs without changing stage 1
-  ---
-  duration_ms: 3.7184
-  type: 'test'
-  ...
-# Subtest: pilot has fixed codes, no free-text identity field, no demo storage or external dependency
-ok 9 - pilot has fixed codes, no free-text identity field, no demo storage or external dependency
-  ---
-  duration_ms: 2.2864
-  type: 'test'
-  ...
-1..9
-# tests 9
-# suites 0
-# pass 9
-# fail 0
-# cancelled 0
-# skipped 0
-# todo 0
-# duration_ms 807.4663
+
+> breath-clinic-stage2@0.2.0 test
+> node --test tests/model.test.cjs tests/safety.test.cjs
+
+✔ exactly twenty generated codes; no names or duplicated codes accepted (16.5361ms)
+✔ four calendar weeks include days 1–28, reject outside and invalid dates (1.2344ms)
+✔ weekly usage and subjective ratings retain provenance, omit unknown personal fields (3.9193ms)
+✔ invalid duration, ratings, unknown participants, duplicates and future records fail (1.4737ms)
+✔ CSV is local UTF-8 with explicit blank weeks and manual self-report labels (3.5146ms)
+✔ every app page blocks network connections, external fonts and external scripts (10.8668ms)
+✔ application sources contain no recording or upload API (23.397ms)
+✔ existing local glTF guard rejects external and nested URLs without changing stage 1 (4.9817ms)
+✔ pilot has fixed codes, no free-text identity field, no demo storage or external dependency (4.8494ms)
+ℹ tests 9
+ℹ suites 0
+ℹ pass 9
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1323.1628

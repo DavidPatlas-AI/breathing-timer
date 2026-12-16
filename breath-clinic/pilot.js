@@ -10,6 +10,9 @@
   function render(){
     $('pilotStart').value=state.start;$('pilotStart').disabled=state.entries.length>0;
     $('pilotDate').min=state.start;const end=new Date((M.day(state.start)+27)*86400000).toISOString().slice(0,10);$('pilotDate').max=end<M.today()?end:M.today();
+    if($('pilotDate').max<state.start)$('pilotDate').max=state.start;
+    if(!$('pilotDate').value||$('pilotDate').value<state.start)$('pilotDate').value=state.start;
+    if($('pilotDate').value>$('pilotDate').max)$('pilotDate').value=$('pilotDate').max;
     text('pilotCount',state.participants.length+' / 20 קודי משתתפים');$('pilotAdd').disabled=state.participants.length===20;
     const selected=$('pilotCode').value;$('pilotCode').replaceChildren();
     for(const code of state.participants){const option=element('option',code);option.value=code;$('pilotCode').append(option)}
@@ -20,7 +23,9 @@
     text('pilotFilterStatus',code?'מוצגים רישומי '+code+' בלבד · הייצוא עדיין כולל את כל הפיילוט':'מוצג כל הפיילוט · אפשר לבחור קוד למעקב ממוקד');
     $('pilotForm').querySelector('button[type=submit]').disabled=!state.participants.length;
     $('pilotExport').disabled=!state.participants.length;
-    const weeks=$('pilotWeeks');weeks.replaceChildren();for(const w of M.totals(state,code||undefined)){const card=element('article',undefined,'pilot-week');card.append(element('h3','שבוע '+w.week),element('strong',w.count+' תרגולים'),element('p',w.minutes+' דקות מדווחות'));weeks.append(card)}
+    const visibleEntries=state.entries.filter(e=>!code||e.code===code),active=new Set(visibleEntries.map(e=>e.code)).size;
+    text('pilotOverviewSummary',code?code+' · '+visibleEntries.length+' תרגולים · '+visibleEntries.reduce((n,e)=>n+e.minutes,0)+' דקות מדווחות':active+' מתוך '+state.participants.length+' קודים עם רישום · '+state.entries.length+' תרגולים · '+state.entries.reduce((n,e)=>n+e.minutes,0)+' דקות מדווחות');
+    const weeks=$('pilotWeeks');weeks.replaceChildren();for(const w of M.totals(state,code||undefined)){const card=element('article',undefined,'pilot-week');card.append(element('h3','שבוע '+w.week),element('strong',w.count+' תרגולים'),element('p',w.minutes+' דקות מדווחות · '+w.days+' ימים עם רישום'));weeks.append(card)}
     const people=$('pilotParticipants');people.replaceChildren();
     for(const participant of state.participants.filter(p=>!code||p===code)){const row=element('article',undefined,'pilot-person');row.append(element('strong',participant));for(const w of M.totals(state,participant))row.append(element('span','שבוע '+w.week+': '+w.count+' תרגולים'));const record=element('button','רישום ל־'+participant);record.type='button';record.onclick=()=>{$('pilotCode').value=participant;jump('pilotForm');$('pilotCode').focus({preventScroll:true})};row.append(record);people.append(row)}
     if(!state.participants.length)people.append(element('p','אין עדיין משתתפים. אפשר ליצור קוד ראשון או לפתוח הדגמה.'));
@@ -37,9 +42,9 @@
   try{const raw=localStorage.getItem(KEY);if(raw){state=M.validate(JSON.parse(raw));workStatus('נטען העותק השמור במכשיר');text('pilotStorage','נטען פיילוט שנשמר קודם במכשיר. שינויים נוספים לא יישמרו בלי לחיצה מפורשת.')}}catch{text('pilotStorage','לא ניתן לטעון את הפיילוט המקומי. נתונים קיימים לא נדרסו. אפשר לעבוד בזיכרון בלבד.')}
   $('pilotAdd').onclick=()=>message(()=>{state=M.addParticipant(state);changed();$('pilotCode').value=state.participants[state.participants.length-1];text('pilotStatus','נוצר קוד '+$('pilotCode').value+'. הוא נבחר לרישום הבא.')});
   $('pilotStart').onchange=()=>message(()=>{if(state.entries.length)throw Error('לא משנים התחלה לאחר רישום תרגולים.');state=M.validate({...state,start:$('pilotStart').value});changed()});
-  $('pilotForm').onsubmit=e=>{e.preventDefault();message(()=>{state=M.addEntry(state,{code:$('pilotCode').value,date:$('pilotDate').value,minutes:$('pilotMinutes').value,before:$('pilotBefore').value,after:$('pilotAfter').value});undoEntry=null;$('pilotUndo').hidden=true;$('pilotBefore').value='';$('pilotAfter').value='';changed();text('pilotStatus','התרגול נוסף למעקב המקומי בזיכרון.')})};
+  $('pilotForm').onsubmit=e=>{e.preventDefault();message(()=>{text('pilotFormStatus','');state=M.addEntry(state,{code:$('pilotCode').value,date:$('pilotDate').value,minutes:$('pilotMinutes').value,before:$('pilotBefore').value,after:$('pilotAfter').value});undoEntry=null;$('pilotUndo').hidden=true;$('pilotBefore').value='';$('pilotAfter').value='';changed();text('pilotStatus','התרגול נוסף למעקב המקומי בזיכרון.');text('pilotFormStatus','נוסף רישום ל־'+$('pilotCode').value+' · '+$('pilotDate').value+' · '+$('pilotMinutes').value+' דקות. לשמירה במכשיר לחצו על שמירה.')})};
   $('pilotSave').onclick=()=>message(()=>{if(!$('pilotConsent').checked)throw Error('לשמירה מקומית יש לסמן את הבחירה בשמירה.');const value=JSON.stringify(M.validate(state));try{localStorage.setItem(KEY,value)}catch{throw Error('לא ניתן לשמור במכשיר כעת. הנתונים עדיין בזיכרון; אפשר לייצא CSV מקומי.')}dirty=false;workStatus('כל השינויים נשמרו במכשיר');text('pilotStorage','הפיילוט נשמר במכשיר הזה בלבד. ניתן לייצא CSV ולמחוק את העותק המקומי.')});
-  $('pilotClear').onclick=()=>{if(!confirm('למחוק את כל קודי ורישומי הפיילוט במכשיר ובזיכרון? הפעולה אינה מוחקת קובצי CSV שכבר ייצאתם.'))return;message(()=>{localStorage.removeItem(KEY);state=M.empty();dirty=false;undoEntry=null;$('pilotUndo').hidden=true;$('pilotConsent').checked=false;render();workStatus('עבודה בזיכרון בלבד');text('pilotStorage','הפיילוט נמחק. אין שמירה אוטומטית.');$('pilotStart').focus()})};
+  $('pilotClear').onclick=()=>{if(!confirm('למחוק את כל קודי ורישומי הפיילוט במכשיר ובזיכרון? הפעולה אינה מוחקת קובצי CSV שכבר ייצאתם.'))return;message(()=>{localStorage.removeItem(KEY);state=M.empty();dirty=false;undoEntry=null;$('pilotUndo').hidden=true;$('pilotConsent').checked=false;render();workStatus('עבודה בזיכרון בלבד');text('pilotStorage','הפיילוט נמחק. אין שמירה אוטומטית.');text('pilotFormStatus','');$('pilotStart').focus()})};
   $('pilotFilter').onchange=render;
   $('pilotUndo').onclick=()=>message(()=>{if(!undoEntry)return;state=M.validate({...state,entries:[...state.entries,undoEntry].sort((a,b)=>a.id-b.id)});undoEntry=null;$('pilotUndo').hidden=true;changed();text('pilotStatus','הרישום הוחזר לטיוטה. לשמירה במכשיר לחצו על שמירה.')});
   $('pilotJumpEntry').onclick=()=>{jump('pilotForm');$('pilotCode').focus({preventScroll:true})};$('pilotJumpOverview').onclick=()=>jump('pilotOverview');
@@ -49,6 +54,7 @@
   function stopDemo(){if(demoTimer!==null)clearInterval(demoTimer);demoTimer=null;if($('clinicDemo').open)$('clinicDemo').close()}
   function updateDemo(){
     const elapsed=Math.min(45,Math.floor((demoPaused?demoElapsed:performance.now()-demoStarted)/1000));
+    $('demoProgress').value=elapsed;
     text('demoTimer',(demoPaused?'ההדגמה מושהית · ':'')+(45-elapsed)+' שניות נותרו');
     $('demoPause').disabled=elapsed===45;text('demoPause',demoPaused?'המשך הדגמה':'השהיה');
     Array.from($('demoSteps').children).forEach((step,i)=>{if(i===Math.min(2,Math.floor(elapsed/15)))step.setAttribute('aria-current','step');else step.removeAttribute('aria-current')});
