@@ -21,7 +21,10 @@
     for(const code of state.participants){const option=element('option',code);option.value=code;$('pilotFilter').append(option)}
     $('pilotFilter').value=state.participants.includes(filter)?filter:'';const code=$('pilotFilter').value;
     text('pilotFilterStatus',code?'מוצגים רישומי '+code+' בלבד · הייצוא עדיין כולל את כל הפיילוט':'מוצג כל הפיילוט · אפשר לבחור קוד למעקב ממוקד');
-    $('pilotForm').querySelector('button[type=submit]').disabled=!state.participants.length;
+    const hasParticipants=state.participants.length>0;
+    $('pilotFirstCode').hidden=hasParticipants;
+    $('pilotEntryFields').hidden=!hasParticipants;
+    $('pilotEntryFields').disabled=!hasParticipants;
     $('pilotExport').disabled=!state.participants.length;
     const visibleEntries=state.entries.filter(e=>!code||e.code===code),active=new Set(visibleEntries.map(e=>e.code)).size;
     text('pilotOverviewSummary',code?code+' · '+visibleEntries.length+' תרגולים · '+visibleEntries.reduce((n,e)=>n+e.minutes,0)+' דקות מדווחות':active+' מתוך '+state.participants.length+' קודים עם רישום · '+state.entries.length+' תרגולים · '+state.entries.reduce((n,e)=>n+e.minutes,0)+' דקות מדווחות');
@@ -47,7 +50,15 @@
   $('pilotClear').onclick=()=>{if(!confirm('למחוק את כל קודי ורישומי הפיילוט במכשיר ובזיכרון? הפעולה אינה מוחקת קובצי CSV שכבר ייצאתם.'))return;message(()=>{localStorage.removeItem(KEY);state=M.empty();dirty=false;undoEntry=null;$('pilotUndo').hidden=true;$('pilotConsent').checked=false;render();workStatus('עבודה בזיכרון בלבד');text('pilotStorage','הפיילוט נמחק. אין שמירה אוטומטית.');text('pilotFormStatus','');$('pilotStart').focus()})};
   $('pilotFilter').onchange=render;
   $('pilotUndo').onclick=()=>message(()=>{if(!undoEntry)return;state=M.validate({...state,entries:[...state.entries,undoEntry].sort((a,b)=>a.id-b.id)});undoEntry=null;$('pilotUndo').hidden=true;changed();text('pilotStatus','הרישום הוחזר לטיוטה. לשמירה במכשיר לחצו על שמירה.')});
-  $('pilotJumpEntry').onclick=()=>{jump('pilotForm');$('pilotCode').focus({preventScroll:true})};$('pilotJumpOverview').onclick=()=>jump('pilotOverview');
+  function focusEntry(){
+    jump('pilotForm');
+    $(state.participants.length?'pilotCode':'pilotAddFromForm').focus({preventScroll:true});
+  }
+  $('pilotAddFromForm').onclick=()=>{
+    $('pilotAdd').click();
+    if(state.participants.length)focusEntry();
+  };
+  $('pilotJumpEntry').onclick=focusEntry;$('pilotJumpOverview').onclick=()=>jump('pilotOverview');
   $('pilotQuickSave').onclick=()=>{if(!$('pilotConsent').checked){jump('pilotConsent');$('pilotConsent').focus({preventScroll:true});text('pilotStatus','סמנו את הבחירה בשמירה לפני שמירה במכשיר.');return}$('pilotSave').click()};
   $('pilotExport').onclick=()=>message(()=>{const blob=new Blob([M.csv(state)],{type:'text/csv;charset=utf-8'}),url=URL.createObjectURL(blob),a=element('a');a.href=url;a.download='breath-clinic-pilot-'+state.start+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);text('pilotStatus','סיכום CSV הוכן מקומית. ההדגמה אינה נכללת בו.')});
   $('pilotStop').onclick=()=>$('globalStop').click();

@@ -10,11 +10,12 @@
     <div class="pilot-actions"><button id="pilotSave">שמירת הפיילוט במכשיר</button><button id="pilotExport">ייצוא סיכום CSV מקומי</button><button id="pilotClear" class="danger">מחיקת הפיילוט המקומי</button></div>
     <p id="pilotStorage" role="status">הנתונים בזיכרון בלבד עד שמירה מפורשת. אין גיבוי שרת או סנכרון בין מכשירים.</p>
   </section><form id="pilotForm" class="card"><h2>רישום תרגול ידני</h2>
-    <label for="pilotCode">קוד משתתף</label><select id="pilotCode" required></select>
+    <div id="pilotFirstCode" class="pilot-notice" hidden><p>כדי לרשום תרגול, צרו קוד משתתף ראשון.</p><button id="pilotAddFromForm" type="button">יצירת קוד ראשון</button></div>
+    <fieldset id="pilotEntryFields"><legend class="pilot-sr-only">פרטי התרגול</legend><label for="pilotCode">קוד משתתף</label><select id="pilotCode" required></select>
     <label for="pilotDate">יום התרגול</label><input id="pilotDate" type="date" required>
     <label for="pilotMinutes">משך מדווח בדקות · 1–60</label><input id="pilotMinutes" type="number" min="1" max="60" step="1" value="3" required>
     <div class="pilot-rating"><label for="pilotBefore">רגיעה לפני · דיווח עצמי</label><select id="pilotBefore"></select><label for="pilotAfter">רגיעה אחרי · דיווח עצמי</label><select id="pilotAfter"></select></div>
-    <p class="note">1 = מעט רגיעה, 10 = הרבה רגיעה. ניתן להשאיר ללא דירוג. זהו דיווח המשתתף, לא הערכה של המערכת.</p><button type="submit" class="primary">הוספת תרגול למעקב</button>
+    <p class="note">1 = מעט רגיעה, 10 = הרבה רגיעה. ניתן להשאיר ללא דירוג. זהו דיווח המשתתף, לא הערכה של המערכת.</p><button type="submit" class="primary">הוספת תרגול למעקב</button></fieldset>
   <p id="pilotFormStatus" class="pilot-form-status" role="status"></p></form></div><p id="pilotStatus" role="status"></p><button id="pilotUndo" hidden>ביטול מחיקת הרישום האחרון</button>
   <section class="card" id="pilotOverview"><h2>תמונת ארבעת השבועות</h2><label for="pilotFilter">תצוגה לפי קוד משתתף</label><select id="pilotFilter"><option value="">כל המשתתפים</option></select><p id="pilotFilterStatus" class="note"></p><p id="pilotOverviewSummary" class="pilot-overview-summary"></p><div id="pilotWeeks" class="pilot-weeks"></div><div id="pilotParticipants" class="pilot-participants"></div><p class="note">ספירת תרגולים מבוססת על רישומים ידניים. היעדר רישום אינו מעיד שלא היה תרגול. הסינון משנה את התצוגה בלבד; ה־CSV כולל את כל הפיילוט.</p></section>
   <section class="card"><h2>הרישומים האחרונים</h2><div id="pilotEntries"></div></section>
@@ -24,6 +25,6 @@
  <ol id="demoSteps" class="demo-steps" aria-label="שלבי ההדגמה"><li>1 · מגמת תרגול</li><li>2 · התמדה</li><li>3 · דיווח עצמי</li></ol>
  <div class="eyebrow">תצוגת מטפל · 45 שניות</div><h2 id="demoTitle">בין פגישה לפגישה</h2><p>משתתף לדוגמה · קוד EXAMPLE-01 · כל הערכים במסך זה מומצאים לצורך המחשת הממשק.</p>
  <progress id="demoProgress" max="45" value="0" aria-label="התקדמות ההדגמה"></progress><div id="demoTimer" class="demo-clock" aria-live="off"></div><p id="demoNarrative" role="status"></p>
- <div class="pilot-weeks" id="demoWeeks"></div><div class="pilot-notice"><h3>דיווח עצמי לדוגמה</h3><p>רגיעה לפני: 4 מתוך 10 · רגיעה אחרי: 6 מתוך 10</p><p>הדיווחים אינם מדידה או הוכחת השפעה. מספר התרגולים מציג שימוש מדומה בלבד.</p></div>
- <p>בפיילוט האמיתי רואים קודים, רישומים שבועיים ודירוגים שהוזנו ידנית. נתוני ההדגמה אינם נשמרים ואינם נכנסים לפיילוט או ל־CSV.</p><p class="note">45 שניות של הדגמה פעילה. אפשר להשהות בזמן שיחה ולהמשיך מאותה נקודה.</p><div class="pilot-actions"><button id="demoAgain">הפעלה מחדש · 45 שניות</button><button id="demoToPilot" class="primary">למעקב הפיילוט</button></div>
+ <div class="pilot-weeks" id="demoWeeks"></div><button id="demoToPilot" class="primary demo-pilot-link">למעקב הפיילוט</button><div class="pilot-notice"><h3>דיווח עצמי לדוגמה</h3><p>רגיעה לפני: 4 מתוך 10 · רגיעה אחרי: 6 מתוך 10</p><p>הדיווחים אינם מדידה או הוכחת השפעה. מספר התרגולים מציג שימוש מדומה בלבד.</p></div>
+ <p>בפיילוט האמיתי רואים קודים, רישומים שבועיים ודירוגים שהוזנו ידנית. נתוני ההדגמה אינם נשמרים ואינם נכנסים לפיילוט או ל־CSV.</p><p class="note">45 שניות של הדגמה פעילה. אפשר להשהות בזמן שיחה ולהמשיך מאותה נקודה.</p><div class="pilot-actions"><button id="demoAgain">הפעלה מחדש · 45 שניות</button></div>
 </dialog>
