@@ -1,0 +1,21 @@
+
+> breath-clinic-stage2@0.2.0 test
+> node --test tests/model.test.cjs tests/safety.test.cjs
+
+✔ exactly twenty generated codes; no names or duplicated codes accepted (16.5361ms)
+✔ four calendar weeks include days 1–28, reject outside and invalid dates (1.2344ms)
+✔ weekly usage and subjective ratings retain provenance, omit unknown personal fields (3.9193ms)
+✔ invalid duration, ratings, unknown participants, duplicates and future records fail (1.4737ms)
+✔ CSV is local UTF-8 with explicit blank weeks and manual self-report labels (3.5146ms)
+✔ every app page blocks network connections, external fonts and external scripts (10.8668ms)
+✔ application sources contain no recording or upload API (23.397ms)
+✔ existing local glTF guard rejects external and nested URLs without changing stage 1 (4.9817ms)
+✔ pilot has fixed codes, no free-text identity field, no demo storage or external dependency (4.8494ms)
+ℹ tests 9
+ℹ suites 0
+ℹ pass 9
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1323.1628
