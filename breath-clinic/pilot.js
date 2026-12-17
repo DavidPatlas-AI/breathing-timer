@@ -45,6 +45,16 @@
   try{const raw=localStorage.getItem(KEY);if(raw){state=M.validate(JSON.parse(raw));workStatus('נטען העותק השמור במכשיר');text('pilotStorage','נטען פיילוט שנשמר קודם במכשיר. שינויים נוספים לא יישמרו בלי לחיצה מפורשת.')}}catch{text('pilotStorage','לא ניתן לטעון את הפיילוט המקומי. נתונים קיימים לא נדרסו. אפשר לעבוד בזיכרון בלבד.')}
   $('pilotAdd').onclick=()=>message(()=>{state=M.addParticipant(state);changed();$('pilotCode').value=state.participants[state.participants.length-1];text('pilotStatus','נוצר קוד '+$('pilotCode').value+'. הוא נבחר לרישום הבא.')});
   $('pilotStart').onchange=()=>message(()=>{if(state.entries.length)throw Error('לא משנים התחלה לאחר רישום תרגולים.');state=M.validate({...state,start:$('pilotStart').value});changed()});
+  const minuteButtons=Array.from($('pilotMinutePresets').querySelectorAll('button'));
+  function updateMinutePresets(){
+    for(const button of minuteButtons)button.setAttribute('aria-pressed',String(button.value===$('pilotMinutes').value));
+  }
+  $('pilotMinutes').addEventListener('input',updateMinutePresets);
+  for(const button of minuteButtons)button.addEventListener('click',()=>{
+    $('pilotMinutes').value=button.value;
+    updateMinutePresets();
+  });
+  updateMinutePresets();
   $('pilotForm').onsubmit=e=>{e.preventDefault();message(()=>{text('pilotFormStatus','');state=M.addEntry(state,{code:$('pilotCode').value,date:$('pilotDate').value,minutes:$('pilotMinutes').value,before:$('pilotBefore').value,after:$('pilotAfter').value});undoEntry=null;$('pilotUndo').hidden=true;$('pilotBefore').value='';$('pilotAfter').value='';changed();text('pilotStatus','התרגול נוסף למעקב המקומי בזיכרון.');text('pilotFormStatus','נוסף רישום ל־'+$('pilotCode').value+' · '+$('pilotDate').value+' · '+$('pilotMinutes').value+' דקות. לשמירה במכשיר לחצו על שמירה.')})};
   $('pilotSave').onclick=()=>message(()=>{if(!$('pilotConsent').checked)throw Error('לשמירה מקומית יש לסמן את הבחירה בשמירה.');const value=JSON.stringify(M.validate(state));try{localStorage.setItem(KEY,value)}catch{throw Error('לא ניתן לשמור במכשיר כעת. הנתונים עדיין בזיכרון; אפשר לייצא CSV מקומי.')}dirty=false;workStatus('כל השינויים נשמרו במכשיר');text('pilotStorage','הפיילוט נשמר במכשיר הזה בלבד. ניתן לייצא CSV ולמחוק את העותק המקומי.')});
   $('pilotClear').onclick=()=>{if(!confirm('למחוק את כל קודי ורישומי הפיילוט במכשיר ובזיכרון? הפעולה אינה מוחקת קובצי CSV שכבר ייצאתם.'))return;message(()=>{localStorage.removeItem(KEY);state=M.empty();dirty=false;undoEntry=null;$('pilotUndo').hidden=true;$('pilotConsent').checked=false;render();workStatus('עבודה בזיכרון בלבד');text('pilotStorage','הפיילוט נמחק. אין שמירה אוטומטית.');text('pilotFormStatus','');$('pilotStart').focus()})};
@@ -68,7 +78,7 @@
     $('demoProgress').value=elapsed;
     text('demoTimer',(demoPaused?'ההדגמה מושהית · ':'')+(45-elapsed)+' שניות נותרו');
     $('demoPause').disabled=elapsed===45;text('demoPause',demoPaused?'המשך הדגמה':'השהיה');
-    Array.from($('demoSteps').children).forEach((step,i)=>{if(i===Math.min(2,Math.floor(elapsed/15)))step.setAttribute('aria-current','step');else step.removeAttribute('aria-current')});
+    demoStepButtons.forEach((button,i)=>{if(i===Math.min(2,Math.floor(elapsed/15)))button.setAttribute('aria-current','step');else button.removeAttribute('aria-current')});
     text('demoNarrative',elapsed<15?'נתונים לדוגמה: המטפל רואה ארבעה שבועות של רישומי תרגול בין פגישות.':elapsed<30?'נתונים לדוגמה: ספירת תרגולים וימי רישום עוזרת לפתוח שיחה על התמדה, בלי להסיק תוצאה רפואית.':elapsed<45?'נתונים לדוגמה: המשתתף מדרג רגיעה בעצמו. אפשר לייצא CSV מקומי לפגישת הסיכום.':'ההדגמה הסתיימה. כל הנתונים נשארים לדוגמה בלבד; לא נשמר דבר.');
     if(elapsed===45){clearInterval(demoTimer);demoTimer=null;text('demoTimer','45 שניות · ההדגמה הסתיימה')}
   }
@@ -80,6 +90,13 @@
   $('clinicDemo').addEventListener('close',()=>{if(!$('clinicDemo').open){if(demoTimer!==null)clearInterval(demoTimer);demoTimer=null}});
   $('clinicDemo').addEventListener('cancel',stopDemo);
   $('demoPause').onclick=()=>{if(demoPaused){demoPaused=false;demoStarted=performance.now()-demoElapsed;demoTimer=setInterval(updateDemo,250)}else{demoElapsed=performance.now()-demoStarted;demoPaused=true;clearInterval(demoTimer);demoTimer=null}updateDemo()};
+  const demoStepButtons=Array.from($('demoSteps').querySelectorAll('button'));
+  demoStepButtons.forEach((button,index)=>button.addEventListener('click',()=>{
+    demoElapsed=index*15000;
+    demoStarted=performance.now()-demoElapsed;
+    if(!demoPaused&&demoTimer===null)demoTimer=setInterval(updateDemo,250);
+    updateDemo();
+  }));
   $('demoToPilot').onclick=()=>{stopDemo();document.querySelector('[data-view="pilot"]').click()};
   $('demoStop').onclick=stopDemo;$('demoAgain').onclick=startDemo;$('pilotDemo').onclick=startDemo;$('clinicDemoLaunch').onclick=startDemo;
   $('globalStop').addEventListener('click',stopDemo);

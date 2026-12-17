@@ -13,7 +13,7 @@
     <div id="pilotFirstCode" class="pilot-notice" hidden><p>כדי לרשום תרגול, צרו קוד משתתף ראשון.</p><button id="pilotAddFromForm" type="button">יצירת קוד ראשון</button></div>
     <fieldset id="pilotEntryFields"><legend class="pilot-sr-only">פרטי התרגול</legend><label for="pilotCode">קוד משתתף</label><select id="pilotCode" required></select>
     <label for="pilotDate">יום התרגול</label><input id="pilotDate" type="date" required>
-    <label for="pilotMinutes">משך מדווח בדקות · 1–60</label><input id="pilotMinutes" type="number" min="1" max="60" step="1" value="3" required>
+    <label for="pilotMinutes">משך מדווח בדקות · 1–60</label><input id="pilotMinutes" type="number" min="1" max="60" step="1" value="3" required><div id="pilotMinutePresets" class="pilot-minute-presets" role="group" aria-label="משך תרגול מהיר"><button type="button" value="1">דקה</button><button type="button" value="3">3 דקות</button><button type="button" value="5">5 דקות</button><button type="button" value="10">10 דקות</button></div>
     <div class="pilot-rating"><label for="pilotBefore">רגיעה לפני · דיווח עצמי</label><select id="pilotBefore"></select><label for="pilotAfter">רגיעה אחרי · דיווח עצמי</label><select id="pilotAfter"></select></div>
     <p class="note">1 = מעט רגיעה, 10 = הרבה רגיעה. ניתן להשאיר ללא דירוג. זהו דיווח המשתתף, לא הערכה של המערכת.</p><button type="submit" class="primary">הוספת תרגול למעקב</button></fieldset>
   <p id="pilotFormStatus" class="pilot-form-status" role="status"></p></form></div><p id="pilotStatus" role="status"></p><button id="pilotUndo" hidden>ביטול מחיקת הרישום האחרון</button>
@@ -22,7 +22,7 @@
   <nav class="pilot-mobile-tools" aria-label="קיצורי דרך לפיילוט"><button id="pilotJumpEntry">רישום תרגול</button><button id="pilotJumpOverview">מעקב שבועי</button><button id="pilotQuickSave">שמירה</button></nav>
 </section>
 <dialog id="clinicDemo" aria-labelledby="demoTitle"><div class="demo-sticky"><strong class="demo-badge">מצב הדגמה — נתונים לדוגמה</strong><div class="demo-buttons"><button id="demoPause">השהיה</button><button id="demoStop" class="danger">עצור הדגמה</button></div></div>
- <ol id="demoSteps" class="demo-steps" aria-label="שלבי ההדגמה"><li>1 · מגמת תרגול</li><li>2 · התמדה</li><li>3 · דיווח עצמי</li></ol>
+ <ol id="demoSteps" class="demo-steps" aria-label="שלבי ההדגמה"><li><button type="button">מגמת תרגול</button></li><li><button type="button">התמדה</button></li><li><button type="button">דיווח עצמי</button></li></ol>
  <div class="eyebrow">תצוגת מטפל · 45 שניות</div><h2 id="demoTitle">בין פגישה לפגישה</h2><p>משתתף לדוגמה · קוד EXAMPLE-01 · כל הערכים במסך זה מומצאים לצורך המחשת הממשק.</p>
  <progress id="demoProgress" max="45" value="0" aria-label="התקדמות ההדגמה"></progress><div id="demoTimer" class="demo-clock" aria-live="off"></div><p id="demoNarrative" role="status"></p>
  <div class="pilot-weeks" id="demoWeeks"></div><button id="demoToPilot" class="primary demo-pilot-link">למעקב הפיילוט</button><div class="pilot-notice"><h3>דיווח עצמי לדוגמה</h3><p>רגיעה לפני: 4 מתוך 10 · רגיעה אחרי: 6 מתוך 10</p><p>הדיווחים אינם מדידה או הוכחת השפעה. מספר התרגולים מציג שימוש מדומה בלבד.</p></div>

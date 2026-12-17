@@ -10,3 +10,6 @@
 .pilot-sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 #pilotFirstCode p{margin-top:0}#pilotAddFromForm{min-height:44px}
 @media(max-width:700px){.demo-pilot-link{width:100%}}
+
+.demo-steps li{padding:0;border:0}.demo-steps button{width:100%;padding:6px 4px;font-size:inherit}.demo-steps button[aria-current=step],.pilot-minute-presets button[aria-pressed=true]{border-color:var(--cyan);color:var(--cyan);background:#74f5da16}
+.pilot-minute-presets{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:8px}.pilot-minute-presets button{min-height:44px;padding:6px 3px;font-size:13px}
