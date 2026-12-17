@@ -13,3 +13,5 @@
 
 .demo-steps li{padding:0;border:0}.demo-steps button{width:100%;padding:6px 4px;font-size:inherit}.demo-steps button[aria-current=step],.pilot-minute-presets button[aria-pressed=true]{border-color:var(--cyan);color:var(--cyan);background:#74f5da16}
 .pilot-minute-presets{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:8px}.pilot-minute-presets button{min-height:44px;padding:6px 3px;font-size:13px}
+
+.pilot-entry-actions{display:flex;flex-wrap:wrap;gap:8px}.pilot-entry-actions button{flex:1 1 auto}.demo-report-active{border-color:var(--cyan)}#demoNarrative,#demoSelfReport{scroll-margin-block-start:130px}

@@ -57,7 +57,16 @@ const results=[];let browser;
   await page.locator('#pilotAdd').click();assert.equal(await page.locator('#pilotCode').inputValue(),'P02');await page.locator('#pilotMinutePresets button[value="5"]').click();assert.equal(await page.locator('#pilotMinutes').inputValue(),'5');assert.equal(await page.locator('#pilotMinutePresets button[value="5"]').getAttribute('aria-pressed'),'true');await page.locator('#pilotForm button[type=submit]').click();
   await page.locator('#pilotFilter').selectOption('P01');assert.equal(await page.locator('#pilotParticipants .pilot-person').count(),1);assert.ok(!(await page.locator('#pilotEntries').innerText()).includes('P02'));
   await page.locator('#pilotFilter').selectOption('P02');assert.ok(!(await page.locator('#pilotEntries').innerText()).includes('P01'));
-  await page.locator('#pilotEntries button').click();assert.ok(await page.locator('#pilotUndo').isVisible());assert.ok((await page.locator('#pilotEntries').innerText()).includes('אין עדיין'));
+  await page.locator('#pilotEntries button').filter({hasText:'עריכת'}).click();
+  await page.locator('#pilotMinutes').fill('8');
+  await page.locator('#pilotCancelEdit').click();
+  assert.match(await page.locator('#pilotEntries').innerText(),/5 דקות/);
+  await page.locator('#pilotEntries button').filter({hasText:'עריכת'}).click();
+  await page.locator('#pilotMinutes').fill('8');
+  await page.locator('#pilotSubmit').click();
+  assert.match(await page.locator('#pilotEntries').innerText(),/8 דקות/);
+  assert.equal(await page.locator('#pilotEntries article').count(),1);
+  await page.locator('#pilotEntries button').filter({hasText:'מחיקת'}).click();assert.ok(await page.locator('#pilotUndo').isVisible());assert.ok((await page.locator('#pilotEntries').innerText()).includes('אין עדיין'));
   await page.locator('#pilotUndo').click();assert.ok((await page.locator('#pilotEntries').innerText()).includes('P02'));assert.equal(await page.locator('#pilotUndo').isVisible(),false);
   await page.evaluate(()=>{window.__pilotSetItem=Storage.prototype.setItem;Storage.prototype.setItem=function(key,value){if(key==='breath-clinic-pilot-v1')throw new DOMException('Full','QuotaExceededError');return window.__pilotSetItem.call(this,key,value)}});
   await page.locator('#pilotSave').click();assert.match(await page.locator('#pilotStatus').innerText(),/הנתונים עדיין בזיכרון/);assert.equal(await page.locator('#pilotWorkStatus').getAttribute('data-dirty'),'true');
@@ -97,7 +106,7 @@ const results=[];let browser;
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
   }
   await page.locator('#globalStop').click();
-  results.push({viewport,consoleErrors,pageErrors,failedRequests,badResponses,externalRequests:external,checks:['45-second labelled demo','pause/resume with elapsed time preserved','demo-to-pilot transition','restart/stop','manual demo stage navigation while paused','duration presets','demo storage isolation','first participant from empty entry form','participant codes and cap','participant filter without narrowing CSV','undo entry deletion','dirty and saved states','storage failure recovery','mobile shortcuts preserve consent','completed pilot date defaults','inline entry confirmation','cohort overview and recorded days','weekly manual entries','subjective ratings','explicit local save','reload with existing schema','CSV with missing-week rows','clear confirmation','responsive layout','guided global stop','six advanced modes','external glTF blocked before network']});
+  results.push({viewport,consoleErrors,pageErrors,failedRequests,badResponses,externalRequests:external,checks:['45-second labelled demo','pause/resume with elapsed time preserved','demo-to-pilot transition','restart/stop','manual demo stage navigation while paused','duration presets','demo storage isolation','first participant from empty entry form','participant codes and cap','participant filter without narrowing CSV','edit and cancel without duplicate entries','undo entry deletion','dirty and saved states','storage failure recovery','mobile shortcuts preserve consent','completed pilot date defaults','inline entry confirmation','cohort overview and recorded days','weekly manual entries','subjective ratings','explicit local save','reload with existing schema','CSV with missing-week rows','clear confirmation','responsive layout','guided global stop','six advanced modes','external glTF blocked before network']});
   phase('closing context');await context.close();
  }
  fs.writeFileSync(path.join(resultDir,'browser-results.json'),JSON.stringify({browser:await browser.version(),results},null,2)+'\n');
