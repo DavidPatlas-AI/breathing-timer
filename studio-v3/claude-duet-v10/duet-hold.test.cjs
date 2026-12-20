@@ -139,6 +139,28 @@ const check = (name, ok) => results.push({ name, ok: !!ok });
   check("a real hold after an adopted inhale still counts", s.state().breaths >= 1);
 }
 
+{
+  const s = createDuetSession();
+  s.start("tap");
+  s.holdDown(0);
+  s.holdUp(2);
+  for (let i = 1; i <= 3; i++) {
+    s.holdDown(i * 5);
+    s.holdUp(i * 5 + 2);
+  }
+  const startRate = s.state().guideRate;
+  check("guidance has started at the heard pace", s.state().phase === "guide" && startRate === 12);
+  s.holdDown(20);
+  s.holdUp(20.15);
+  s.holdDown(20.65);
+  s.holdUp(22);
+  s.holdDown(25);
+  s.holdUp(27);
+  s.holdDown(30);
+  const st = s.state();
+  check("a brief re-press still counts as the full breath", st.phase === "guide" && st.guideRate < startRate && !st.edge);
+}
+
 const failed = results.filter(r => !r.ok);
 const out = { suite: "duet-hold", passed: results.length - failed.length, failed: failed.length, total: results.length, checks: results };
 fs.writeFileSync(path.join(__dirname, "HOLD-RESULTS.json"), JSON.stringify(out, null, 2));

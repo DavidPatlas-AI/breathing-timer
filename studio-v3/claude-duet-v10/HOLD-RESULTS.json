@@ -1,8 +1,8 @@
 {
   "suite": "duet-hold",
-  "passed": 27,
+  "passed": 29,
   "failed": 0,
-  "total": 27,
+  "total": 29,
   "checks": [
     {
       "name": "finger down opens the inhale immediately",
@@ -110,6 +110,14 @@
     },
     {
       "name": "a real hold after an adopted inhale still counts",
+      "ok": true
+    },
+    {
+      "name": "guidance has started at the heard pace",
+      "ok": true
+    },
+    {
+      "name": "a brief re-press still counts as the full breath",
       "ok": true
     }
   ]
