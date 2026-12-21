@@ -7,12 +7,34 @@
   function workStatus(value){text('pilotWorkStatus',value);$('pilotWorkStatus').dataset.dirty=String(dirty)}
   function changed(){dirty=true;workStatus('יש שינויים שלא נשמרו');text('pilotStorage','יש שינויים בזיכרון בלבד. לשמירה במכשיר נדרשת בחירה מפורשת ולחיצה על שמירה.');render()}
   function jump(id){$(id).scrollIntoView({block:'start',behavior:'instant'})}
+  function yesterday(){
+    const date=new Date();
+    date.setDate(date.getDate()-1);
+    return [date.getFullYear(),String(date.getMonth()+1).padStart(2,'0'),String(date.getDate()).padStart(2,'0')].join('-');
+  }
+  const dateShortcuts={pilotDateToday:M.today,pilotDateYesterday:yesterday};
+  function availableDate(value){
+    return value>=$('pilotDate').min&&value<=$('pilotDate').max&&value<=M.today();
+  }
+  function updateEntryDate(){
+    for(const [id,getDate] of Object.entries(dateShortcuts))$(id).disabled=!availableDate(getDate());
+    const date=$('pilotDate').value;
+    text('pilotDateWeek',availableDate(date)?'שבוע '+M.week(state.start,date)+' מתוך 4':'בחרו יום בתקופת הפיילוט שאינו בעתיד.');
+  }
+  for(const [id,getDate] of Object.entries(dateShortcuts))$(id).onclick=()=>{
+    const date=getDate();
+    if(!availableDate(date))return;
+    $('pilotDate').value=date;
+    updateEntryDate();
+  };
+  $('pilotDate').addEventListener('input',updateEntryDate);
   function render(){
     $('pilotStart').value=state.start;$('pilotStart').disabled=state.entries.length>0;
     $('pilotDate').min=state.start;const end=new Date((M.day(state.start)+27)*86400000).toISOString().slice(0,10);$('pilotDate').max=end<M.today()?end:M.today();
     if($('pilotDate').max<state.start)$('pilotDate').max=state.start;
     if(!$('pilotDate').value||$('pilotDate').value<state.start)$('pilotDate').value=state.start;
     if($('pilotDate').value>$('pilotDate').max)$('pilotDate').value=$('pilotDate').max;
+    updateEntryDate();
     text('pilotCount',state.participants.length+' / 20 קודי משתתפים');$('pilotAdd').disabled=state.participants.length===20;
     const selected=$('pilotCode').value;$('pilotCode').replaceChildren();
     for(const code of state.participants){const option=element('option',code);option.value=code;$('pilotCode').append(option)}
@@ -64,6 +86,7 @@
   function fillEntry(entry){
     for(const [key,id] of Object.entries(entryFields))$(id).value=entry[key]??'';
     updateMinutePresets();
+    updateEntryDate();
   }
   function setEditMode(id){
     editingId=id;
@@ -158,6 +181,9 @@
   $('demoToPilot').onclick=()=>{stopDemo();document.querySelector('[data-view="pilot"]').click()};
   $('demoStop').onclick=stopDemo;$('demoAgain').onclick=startDemo;$('pilotDemo').onclick=startDemo;$('clinicDemoLaunch').onclick=startDemo;
   $('globalStop').addEventListener('click',stopDemo);
-  document.addEventListener('visibilitychange',()=>{if(document.hidden)stopDemo()});window.addEventListener('pagehide',stopDemo);
+  document.addEventListener('visibilitychange',()=>{
+    if(document.hidden&&$('clinicDemo').open&&!demoPaused&&demoTimer!==null)$('demoPause').click();
+  });
+  window.addEventListener('pagehide',stopDemo);
   window.ClinicPilot={render,stopDemo};render();
 })();
