@@ -48,6 +48,7 @@
     $('pilotEntryFields').hidden=!hasParticipants;
     $('pilotEntryFields').disabled=!hasParticipants;
     $('pilotExport').disabled=!state.participants.length;
+    $('pilotSaveFromEntry').hidden=!hasParticipants||!dirty;
     const visibleEntries=state.entries.filter(e=>!code||e.code===code),active=new Set(visibleEntries.map(e=>e.code)).size;
     text('pilotOverviewSummary',code?code+' · '+visibleEntries.length+' תרגולים · '+visibleEntries.reduce((n,e)=>n+e.minutes,0)+' דקות מדווחות':active+' מתוך '+state.participants.length+' קודים עם רישום · '+state.entries.length+' תרגולים · '+state.entries.reduce((n,e)=>n+e.minutes,0)+' דקות מדווחות');
     const weeks=$('pilotWeeks');weeks.replaceChildren();for(const w of M.totals(state,code||undefined)){const card=element('article',undefined,'pilot-week');card.append(element('h3','שבוע '+w.week),element('strong',w.count+' תרגולים'),element('p',w.minutes+' דקות מדווחות · '+w.days+' ימים עם רישום'));weeks.append(card)}
@@ -129,12 +130,12 @@
         $('pilotAfter').value='';
       }
       changed();
-      text('pilotFormStatus',(editing?'עודכן':'נוסף')+' רישום ל־'+input.code+' · '+input.date+' · '+input.minutes+' דקות. לשמירה במכשיר לחצו על שמירה.');
+      text('pilotFormStatus',(editing?'עודכן':'נוסף')+' רישום ל־'+input.code+' · '+input.date+' · '+input.minutes+' דקות.');
     }catch(error){
       text('pilotFormStatus',error.message||'הפעולה לא הושלמה.');
     }
   };
-  $('pilotSave').onclick=()=>message(()=>{if(!$('pilotConsent').checked)throw Error('לשמירה מקומית יש לסמן את הבחירה בשמירה.');const value=JSON.stringify(M.validate(state));try{localStorage.setItem(KEY,value)}catch{throw Error('לא ניתן לשמור במכשיר כעת. הנתונים עדיין בזיכרון; אפשר לייצא CSV מקומי.')}dirty=false;workStatus('כל השינויים נשמרו במכשיר');text('pilotStorage','הפיילוט נשמר במכשיר הזה בלבד. ניתן לייצא CSV ולמחוק את העותק המקומי.')});
+  $('pilotSave').onclick=()=>message(()=>{if(!$('pilotConsent').checked)throw Error('לשמירה מקומית יש לסמן את הבחירה בשמירה.');const value=JSON.stringify(M.validate(state));try{localStorage.setItem(KEY,value)}catch{throw Error('לא ניתן לשמור במכשיר כעת. הנתונים עדיין בזיכרון; אפשר לייצא CSV מקומי.')}dirty=false;$('pilotSaveFromEntry').hidden=true;workStatus('כל השינויים נשמרו במכשיר');text('pilotStorage','הפיילוט נשמר במכשיר הזה בלבד. ניתן לייצא CSV ולמחוק את העותק המקומי.')});
   $('pilotClear').onclick=()=>{if(!confirm('למחוק את כל קודי ורישומי הפיילוט במכשיר ובזיכרון? הפעולה אינה מוחקת קובצי CSV שכבר ייצאתם.'))return;message(()=>{localStorage.removeItem(KEY);finishEdit();state=M.empty();dirty=false;undoEntry=null;$('pilotUndo').hidden=true;$('pilotConsent').checked=false;render();workStatus('עבודה בזיכרון בלבד');text('pilotStorage','הפיילוט נמחק. אין שמירה אוטומטית.');text('pilotFormStatus','');$('pilotStart').focus()})};
   $('pilotFilter').onchange=render;
   $('pilotUndo').onclick=()=>message(()=>{if(!undoEntry)return;state=M.validate({...state,entries:[...state.entries,undoEntry].sort((a,b)=>a.id-b.id)});undoEntry=null;$('pilotUndo').hidden=true;changed();text('pilotStatus','הרישום הוחזר לטיוטה. לשמירה במכשיר לחצו על שמירה.')});
@@ -147,7 +148,18 @@
     if(state.participants.length)focusEntry();
   };
   $('pilotJumpEntry').onclick=focusEntry;$('pilotJumpOverview').onclick=()=>jump('pilotOverview');
-  $('pilotQuickSave').onclick=()=>{if(!$('pilotConsent').checked){jump('pilotConsent');$('pilotConsent').focus({preventScroll:true});text('pilotStatus','סמנו את הבחירה בשמירה לפני שמירה במכשיר.');return}$('pilotSave').click()};
+  function saveFromShortcut(){
+    if(!$('pilotConsent').checked){
+      jump('pilotConsent');
+      $('pilotConsent').focus({preventScroll:true});
+      text('pilotStatus','סמנו את הבחירה בשמירה לפני שמירה במכשיר.');
+      return;
+    }
+    $('pilotSave').click();
+    text('pilotFormStatus',dirty?'השמירה לא הושלמה. הרישומים עדיין בזיכרון.':'כל הרישומים נשמרו במכשיר.');
+  }
+  $('pilotQuickSave').onclick=saveFromShortcut;
+  $('pilotSaveFromEntry').onclick=saveFromShortcut;
   $('pilotExport').onclick=()=>message(()=>{const blob=new Blob([M.csv(state)],{type:'text/csv;charset=utf-8'}),url=URL.createObjectURL(blob),a=element('a');a.href=url;a.download='breath-clinic-pilot-'+state.start+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);text('pilotStatus','סיכום CSV הוכן מקומית. ההדגמה אינה נכללת בו.')});
   $('pilotStop').onclick=()=>$('globalStop').click();
   function stopDemo(){if(demoTimer!==null)clearInterval(demoTimer);demoTimer=null;if($('clinicDemo').open)$('clinicDemo').close()}
@@ -164,7 +176,7 @@
   function startDemo(){
     if(!$('practice').hidden)return;if(demoTimer!==null)clearInterval(demoTimer);demoTimer=null;
     const weeks=$('demoWeeks');weeks.replaceChildren();[1,3,4,5].forEach((count,i)=>{const card=element('article',undefined,'pilot-week');const bar=element('div',undefined,'demo-bar');bar.style.setProperty('--demo-count',count);card.append(element('h3','שבוע '+(i+1)),element('strong',String(count)),element('p','תרגולים לדוגמה'),bar);weeks.append(card)});
-    demoPaused=false;demoElapsed=0;demoStarted=performance.now();if(!$('clinicDemo').open)$('clinicDemo').showModal();updateDemo();demoTimer=setInterval(updateDemo,250);$('demoStop').focus();
+    demoPaused=false;demoElapsed=0;demoStarted=performance.now();if(!$('clinicDemo').open)$('clinicDemo').showModal();$('clinicDemo').scrollTop=0;updateDemo();demoTimer=setInterval(updateDemo,250);$('demoStop').focus({preventScroll:true});
   }
   $('clinicDemo').addEventListener('close',()=>{if(!$('clinicDemo').open){if(demoTimer!==null)clearInterval(demoTimer);demoTimer=null}});
   $('clinicDemo').addEventListener('cancel',stopDemo);
