@@ -49,6 +49,7 @@
     $('pilotEntryFields').disabled=!hasParticipants;
     $('pilotExport').disabled=!state.participants.length;
     $('pilotSaveFromEntry').hidden=!hasParticipants||!dirty;
+    $('pilotReviewEntry').hidden=!hasParticipants;
     const visibleEntries=state.entries.filter(e=>!code||e.code===code),active=new Set(visibleEntries.map(e=>e.code)).size;
     text('pilotOverviewSummary',code?code+' · '+visibleEntries.length+' תרגולים · '+visibleEntries.reduce((n,e)=>n+e.minutes,0)+' דקות מדווחות':active+' מתוך '+state.participants.length+' קודים עם רישום · '+state.entries.length+' תרגולים · '+state.entries.reduce((n,e)=>n+e.minutes,0)+' דקות מדווחות');
     const weeks=$('pilotWeeks');weeks.replaceChildren();for(const w of M.totals(state,code||undefined)){const card=element('article',undefined,'pilot-week');card.append(element('h3','שבוע '+w.week),element('strong',w.count+' תרגולים'),element('p',w.minutes+' דקות מדווחות · '+w.days+' ימים עם רישום'));weeks.append(card)}
@@ -138,6 +139,12 @@
   $('pilotSave').onclick=()=>message(()=>{if(!$('pilotConsent').checked)throw Error('לשמירה מקומית יש לסמן את הבחירה בשמירה.');const value=JSON.stringify(M.validate(state));try{localStorage.setItem(KEY,value)}catch{throw Error('לא ניתן לשמור במכשיר כעת. הנתונים עדיין בזיכרון; אפשר לייצא CSV מקומי.')}dirty=false;$('pilotSaveFromEntry').hidden=true;workStatus('כל השינויים נשמרו במכשיר');text('pilotStorage','הפיילוט נשמר במכשיר הזה בלבד. ניתן לייצא CSV ולמחוק את העותק המקומי.')});
   $('pilotClear').onclick=()=>{if(!confirm('למחוק את כל קודי ורישומי הפיילוט במכשיר ובזיכרון? הפעולה אינה מוחקת קובצי CSV שכבר ייצאתם.'))return;message(()=>{localStorage.removeItem(KEY);finishEdit();state=M.empty();dirty=false;undoEntry=null;$('pilotUndo').hidden=true;$('pilotConsent').checked=false;render();workStatus('עבודה בזיכרון בלבד');text('pilotStorage','הפיילוט נמחק. אין שמירה אוטומטית.');text('pilotFormStatus','');$('pilotStart').focus()})};
   $('pilotFilter').onchange=render;
+  $('pilotReviewEntry').onclick=()=>{
+    $('pilotFilter').value=$('pilotCode').value;
+    render();
+    jump('pilotOverview');
+    $('pilotFilter').focus({preventScroll:true});
+  };
   $('pilotUndo').onclick=()=>message(()=>{if(!undoEntry)return;state=M.validate({...state,entries:[...state.entries,undoEntry].sort((a,b)=>a.id-b.id)});undoEntry=null;$('pilotUndo').hidden=true;changed();text('pilotStatus','הרישום הוחזר לטיוטה. לשמירה במכשיר לחצו על שמירה.')});
   function focusEntry(){
     jump('pilotForm');

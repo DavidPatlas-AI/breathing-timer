@@ -19,3 +19,5 @@
 .pilot-date-shortcuts{display:flex;gap:8px;margin-block-start:8px}.pilot-date-shortcuts button{min-height:44px;padding:6px 15px}#pilotDateWeek{margin-block:6px 0}
 
 #pilotSaveFromEntry{min-height:44px;margin-block-start:10px}@media(max-width:700px){#pilotSaveFromEntry{width:100%}}
+
+#pilotReviewEntry{min-height:44px;margin-block-start:10px}.demo-buttons{flex-wrap:nowrap}.demo-buttons button{min-inline-size:0;padding-inline:6px}
