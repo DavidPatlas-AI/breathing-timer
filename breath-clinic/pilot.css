@@ -21,3 +21,5 @@
 #pilotSaveFromEntry{min-height:44px;margin-block-start:10px}@media(max-width:700px){#pilotSaveFromEntry{width:100%}}
 
 #pilotReviewEntry{min-height:44px;margin-block-start:10px}.demo-buttons{flex-wrap:nowrap}.demo-buttons button{min-inline-size:0;padding-inline:6px}
+
+#pilotRecordFiltered{min-height:44px}@media(max-width:700px){#pilotRecordFiltered{width:100%}}

@@ -42,6 +42,8 @@
     const filter=$('pilotFilter').value,all=element('option','כל המשתתפים');all.value='';$('pilotFilter').replaceChildren(all);
     for(const code of state.participants){const option=element('option',code);option.value=code;$('pilotFilter').append(option)}
     $('pilotFilter').value=state.participants.includes(filter)?filter:'';const code=$('pilotFilter').value;
+    $('pilotRecordFiltered').hidden=!code;
+    text('pilotRecordFiltered',code?'רישום תרגול ל־'+code:'');
     text('pilotFilterStatus',code?'מוצגים רישומי '+code+' בלבד · הייצוא עדיין כולל את כל הפיילוט':'מוצג כל הפיילוט · אפשר לבחור קוד למעקב ממוקד');
     const hasParticipants=state.participants.length>0;
     $('pilotFirstCode').hidden=hasParticipants;
@@ -139,6 +141,13 @@
   $('pilotSave').onclick=()=>message(()=>{if(!$('pilotConsent').checked)throw Error('לשמירה מקומית יש לסמן את הבחירה בשמירה.');const value=JSON.stringify(M.validate(state));try{localStorage.setItem(KEY,value)}catch{throw Error('לא ניתן לשמור במכשיר כעת. הנתונים עדיין בזיכרון; אפשר לייצא CSV מקומי.')}dirty=false;$('pilotSaveFromEntry').hidden=true;workStatus('כל השינויים נשמרו במכשיר');text('pilotStorage','הפיילוט נשמר במכשיר הזה בלבד. ניתן לייצא CSV ולמחוק את העותק המקומי.')});
   $('pilotClear').onclick=()=>{if(!confirm('למחוק את כל קודי ורישומי הפיילוט במכשיר ובזיכרון? הפעולה אינה מוחקת קובצי CSV שכבר ייצאתם.'))return;message(()=>{localStorage.removeItem(KEY);finishEdit();state=M.empty();dirty=false;undoEntry=null;$('pilotUndo').hidden=true;$('pilotConsent').checked=false;render();workStatus('עבודה בזיכרון בלבד');text('pilotStorage','הפיילוט נמחק. אין שמירה אוטומטית.');text('pilotFormStatus','');$('pilotStart').focus()})};
   $('pilotFilter').onchange=render;
+  $('pilotRecordFiltered').onclick=()=>{
+    const code=$('pilotFilter').value;
+    if(!state.participants.includes(code))return;
+    finishEdit();
+    $('pilotCode').value=code;
+    focusEntry();
+  };
   $('pilotReviewEntry').onclick=()=>{
     $('pilotFilter').value=$('pilotCode').value;
     render();
@@ -195,6 +204,7 @@
     if(!demoPaused&&demoTimer===null)demoTimer=setInterval(updateDemo,250);
     updateDemo();
     if(index===2)$('demoSelfReport').scrollIntoView({block:'nearest'});
+    else if(index===0)$('clinicDemo').scrollTop=0;
     else $('demoNarrative').scrollIntoView({block:'nearest'});
   }));
   $('demoToPilot').onclick=()=>{stopDemo();document.querySelector('[data-view="pilot"]').click()};
