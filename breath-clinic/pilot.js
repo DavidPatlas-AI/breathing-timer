@@ -83,6 +83,13 @@
     updateMinutePresets();
   });
   updateMinutePresets();
+  function updateRatingSummary(){
+    const before=$('pilotBefore').value,after=$('pilotAfter').value;
+    text('pilotRatingSummary','לפני: '+(before?before+' מתוך 10':'ללא דירוג')+' · אחרי: '+(after?after+' מתוך 10':'ללא דירוג'));
+  }
+  $('pilotBefore').addEventListener('change',updateRatingSummary);
+  $('pilotAfter').addEventListener('change',updateRatingSummary);
+  updateRatingSummary();
   const entryFields={code:'pilotCode',date:'pilotDate',minutes:'pilotMinutes',before:'pilotBefore',after:'pilotAfter'};
   function readEntry(){
     return Object.fromEntries(Object.entries(entryFields).map(([key,id])=>[key,$(id).value]));
@@ -91,6 +98,7 @@
     for(const [key,id] of Object.entries(entryFields))$(id).value=entry[key]??'';
     updateMinutePresets();
     updateEntryDate();
+    updateRatingSummary();
   }
   function setEditMode(id){
     editingId=id;
@@ -131,6 +139,7 @@
         $('pilotUndo').hidden=true;
         $('pilotBefore').value='';
         $('pilotAfter').value='';
+        updateRatingSummary();
       }
       changed();
       text('pilotFormStatus',(editing?'עודכן':'נוסף')+' רישום ל־'+input.code+' · '+input.date+' · '+input.minutes+' דקות.');
