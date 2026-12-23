@@ -1,0 +1,30 @@
+<section id="pilot" hidden aria-labelledby="pilotTitle">
+  <div class="eyebrow">שלב 2 · מרחב המטפל</div><h1 id="pilotTitle">פיילוט תרגול · ארבעה שבועות</h1>
+  <p>עד 20 קודי משתתפים. מעקב שימוש והתמדה ודיווח עצמי בלבד — ללא אבחון, מדדים רפואיים או טענת יעילות.</p>
+  <div class="pilot-actions"><button id="pilotDemo" class="primary">הדגמה למטפל · 45 שניות</button><button id="pilotStop" class="danger">עצור וחזור</button></div>
+  <p id="pilotWorkStatus" class="pilot-work-status" role="status" data-dirty="false">עבודה בזיכרון בלבד</p>
+  <div class="pilot-notice">אל תזינו שמות, פרטי קשר או מידע מזהה. הקודים נוצרים כאן. הפיילוט אינו מפעיל מיקרופון או חיישנים ואינו שולח נתונים לשרת.</div>
+  <div class="pilot-layout"><section class="card"><h2>מסגרת הפיילוט</h2><label for="pilotStart">יום תחילת ארבעת השבועות</label><input id="pilotStart" type="date" required><p class="note">לאחר רישום ראשון, תאריך ההתחלה נשאר קבוע כדי לשמור על חלוקת השבועות.</p>
+    <button id="pilotAdd">הוספת קוד משתתף</button><p id="pilotCount"></p>
+    <label class="consent"><input id="pilotConsent" type="checkbox"> אני בוחר/ת לשמור את הנתונים המקומיים במכשיר הזה</label>
+    <div class="pilot-actions"><button id="pilotSave">שמירת הפיילוט במכשיר</button><button id="pilotExport">ייצוא סיכום CSV מקומי</button><button id="pilotClear" class="danger">מחיקת הפיילוט המקומי</button></div>
+    <p id="pilotStorage" role="status">הנתונים בזיכרון בלבד עד שמירה מפורשת. אין גיבוי שרת או סנכרון בין מכשירים.</p>
+  </section><form id="pilotForm" class="card"><h2 id="pilotFormTitle">רישום תרגול ידני</h2>
+    <div id="pilotFirstCode" class="pilot-notice" hidden><p>כדי לרשום תרגול, צרו קוד משתתף ראשון.</p><button id="pilotAddFromForm" type="button">יצירת קוד ראשון</button></div>
+    <fieldset id="pilotEntryFields"><legend class="pilot-sr-only">פרטי התרגול</legend><label for="pilotCode">קוד משתתף</label><select id="pilotCode" required></select>
+    <label for="pilotDate">יום התרגול</label><input id="pilotDate" type="date" aria-describedby="pilotDateWeek" required><div class="pilot-date-shortcuts" role="group" aria-label="בחירת יום מהירה"><button id="pilotDateToday" type="button">היום</button><button id="pilotDateYesterday" type="button">אתמול</button></div><p id="pilotDateWeek" class="note"></p>
+    <label for="pilotMinutes">משך מדווח בדקות · 1–60</label><input id="pilotMinutes" type="number" min="1" max="60" step="1" value="3" required><div id="pilotMinutePresets" class="pilot-minute-presets" role="group" aria-label="משך תרגול מהיר"><button type="button" value="1">דקה</button><button type="button" value="3">3 דקות</button><button type="button" value="5">5 דקות</button><button type="button" value="10">10 דקות</button></div>
+    <div class="pilot-rating"><label for="pilotBefore">רגיעה לפני · דיווח עצמי</label><select id="pilotBefore"></select><label for="pilotAfter">רגיעה אחרי · דיווח עצמי</label><select id="pilotAfter"></select></div>
+    <p id="pilotRatingSummary" class="note" role="status"></p><p class="note">1 = מעט רגיעה, 10 = הרבה רגיעה. ניתן להשאיר ללא דירוג. זהו דיווח המשתתף, לא הערכה של המערכת.</p><div class="pilot-actions"><button id="pilotSubmit" type="submit" class="primary">הוספת תרגול למעקב</button><button id="pilotCancelEdit" type="button" hidden>ביטול עריכה</button></div></fieldset>
+  <p id="pilotFormStatus" class="pilot-form-status" role="status"></p><div class="pilot-entry-actions"><button id="pilotSaveFromEntry" type="button" hidden>שמירה במכשיר</button><button id="pilotReviewEntry" type="button" hidden>מעקב למשתתף</button></div></form></div><p id="pilotStatus" role="status"></p><button id="pilotUndo" hidden>ביטול מחיקת הרישום האחרון</button>
+  <section class="card" id="pilotOverview"><h2>תמונת ארבעת השבועות</h2><label for="pilotFilter">תצוגה לפי קוד משתתף</label><select id="pilotFilter"><option value="">כל המשתתפים</option></select><p id="pilotFilterStatus" class="note"></p><p id="pilotOverviewSummary" class="pilot-overview-summary"></p><button id="pilotRecordFiltered" type="button" hidden></button><div id="pilotWeeks" class="pilot-weeks"></div><div id="pilotParticipants" class="pilot-participants"></div><p class="note">ספירת תרגולים מבוססת על רישומים ידניים. היעדר רישום אינו מעיד שלא היה תרגול. הסינון משנה את התצוגה בלבד; ה־CSV כולל את כל הפיילוט.</p></section>
+  <section class="card"><h2>הרישומים האחרונים</h2><div id="pilotEntries"></div></section>
+  <nav class="pilot-mobile-tools" aria-label="קיצורי דרך לפיילוט"><button id="pilotJumpEntry">רישום תרגול</button><button id="pilotJumpOverview">מעקב שבועי</button><button id="pilotQuickSave">שמירה</button></nav>
+</section>
+<dialog id="clinicDemo" aria-labelledby="demoTitle"><div class="demo-sticky"><strong class="demo-badge">מצב הדגמה — נתונים לדוגמה</strong><div class="demo-buttons"><button id="demoPause">השהיה</button><button id="demoAgain" aria-label="הפעלה מחדש של ההדגמה">התחלה מחדש</button><button id="demoStop" class="danger">עצור הדגמה</button></div></div>
+ <ol id="demoSteps" class="demo-steps" aria-label="שלבי ההדגמה"><li><button type="button">מגמת תרגול</button></li><li><button type="button">התמדה</button></li><li><button type="button">דיווח עצמי</button></li></ol>
+ <div class="eyebrow">תצוגת מטפל · 45 שניות</div><h2 id="demoTitle">בין פגישה לפגישה</h2><p>משתתף לדוגמה · קוד EXAMPLE-01 · כל הערכים במסך זה מומצאים לצורך המחשת הממשק.</p>
+ <progress id="demoProgress" max="45" value="0" aria-label="התקדמות ההדגמה"></progress><div id="demoTimer" class="demo-clock" aria-live="off"></div><p id="demoNarrative" role="status" aria-live="polite"></p>
+ <div class="pilot-weeks" id="demoWeeks"></div><button id="demoToPilot" class="primary demo-pilot-link">למעקב הפיילוט</button><div class="pilot-notice" id="demoSelfReport"><h3>דיווח עצמי לדוגמה</h3><p>רגיעה לפני: 4 מתוך 10 · רגיעה אחרי: 6 מתוך 10</p><p>הדיווחים אינם מדידה או הוכחת השפעה. מספר התרגולים מציג שימוש מדומה בלבד.</p></div>
+ <p>בפיילוט האמיתי רואים קודים, רישומים שבועיים ודירוגים שהוזנו ידנית. נתוני ההדגמה אינם נשמרים ואינם נכנסים לפיילוט או ל־CSV.</p><p class="note">45 שניות של הדגמה פעילה. אפשר להשהות בזמן שיחה ולהמשיך מאותה נקודה.</p>
+</dialog>
